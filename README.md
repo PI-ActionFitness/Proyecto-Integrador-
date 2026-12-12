@@ -1,6 +1,6 @@
-# 💼 PLANILLA-MVP | Action Fitness
+# 💼 Nomiflex
 
-Sistema integral de gestión de nómina y liquidación de turnos diseñado a la medida para **Action Fitness**. Resuelve la complejidad de la liquidación quincenal en Colombia, garantizando precisión matemática al centavo, cumplimiento estricto del Código Sustantivo del Trabajo (CST) y auditoría de cierres contables.
+Plataforma SaaS integral de gestión de nómina, control de turnos y liquidación laboral en Colombia. Diseñada para automatizar el cálculo de recargos nocturnos, horas extras, dominicales, festivos, Ingreso Base de Cotización (IBC) y generación de desprendibles de pago con cumplimiento estricto del Código Sustantivo del Trabajo (CST) y auditoría de cierres contables.
 
 ![Dashboard Ejecutivo](./docs/dashboard.png)
 *(Arriba: Panel de control financiero con analítica de sedes y recargos).*
