@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { calculateShiftWithTimes } from "@/lib/calculations";
 import { isPeriodClosedForDate } from "@/lib/payroll-period-utils";
-import { ShiftType } from "@prisma/client";
+import type { ShiftType } from "@/generated/prisma/client";
 import {
   EXACT_SHIFTS,
   getShiftScheduleForDate,
@@ -20,7 +20,10 @@ export async function GET(request: Request) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user) {
-      return NextResponse.json({ error: "No autorizado. Inicia sesión" }, { status: 401 });
+      return NextResponse.json(
+        { error: "No autorizado. Inicia sesión" },
+        { status: 401 },
+      );
     }
 
     const { searchParams } = new URL(request.url);
@@ -53,7 +56,7 @@ export async function GET(request: Request) {
     console.error("Error fetching work logs:", error);
     return NextResponse.json(
       { error: "Error al consultar los registros de turnos" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -74,7 +77,7 @@ function getShiftIntervals(
   s2?: string | null,
   e2?: string | null,
   isPartido?: boolean,
-  isDescanso?: boolean
+  isDescanso?: boolean,
 ): TimeInterval[] {
   if (isDescanso || (s1 === "00:00" && e1 === "00:00")) {
     return [];
@@ -103,7 +106,10 @@ export async function POST(request: Request) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user) {
-      return NextResponse.json({ error: "No autorizado. Inicia sesión" }, { status: 401 });
+      return NextResponse.json(
+        { error: "No autorizado. Inicia sesión" },
+        { status: 401 },
+      );
     }
 
     const body = await request.json();
@@ -114,9 +120,7 @@ export async function POST(request: Request) {
       WorkLogSchema.parse(body);
     } catch (err: any) {
       const errorMsg =
-        err?.errors?.[0]?.message ||
-        err?.message ||
-        "Datos de turno inválidos";
+        err?.errors?.[0]?.message || err?.message || "Datos de turno inválidos";
       return NextResponse.json({ error: errorMsg }, { status: 400 });
     }
 
@@ -140,7 +144,7 @@ export async function POST(request: Request) {
       if (!session.user.employeeId) {
         return NextResponse.json(
           { error: "Tu usuario no está vinculado a un perfil de empleado" },
-          { status: 403 }
+          { status: 403 },
         );
       }
       employeeId = session.user.employeeId;
@@ -149,14 +153,14 @@ export async function POST(request: Request) {
     if (!employeeId || !date || !shiftType) {
       return NextResponse.json(
         { error: "Empleado, fecha y tipo de turno son requeridos" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (!authorizedBy || !String(authorizedBy).trim()) {
       return NextResponse.json(
         { error: "El campo 'Persona que Autoriza' es obligatorio" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -167,7 +171,7 @@ export async function POST(request: Request) {
     if (!employee) {
       return NextResponse.json(
         { error: "El empleado no existe" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -181,7 +185,7 @@ export async function POST(request: Request) {
         {
           error: `Acción denegada: La quincena ${periodCheck.periodCode} ya ha sido CERRADA y PAGADA por la Gerencia (Cerrada por ${periodCheck.closedByEmail || "Gerencia"}). No se pueden agregar nuevos registros en un período cerrado.`,
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -191,8 +195,12 @@ export async function POST(request: Request) {
       const partidoCheck = isPartidoAllowedOnDate(date);
       if (!partidoCheck.allowed) {
         return NextResponse.json(
-          { error: partidoCheck.reason || "Los turnos partidos solo se laboran de lunes a viernes" },
-          { status: 400 }
+          {
+            error:
+              partidoCheck.reason ||
+              "Los turnos partidos solo se laboran de lunes a viernes",
+          },
+          { status: 400 },
         );
       }
     }
@@ -201,28 +209,44 @@ export async function POST(request: Request) {
     const holidayCheck = isColombianHolidayOrSunday(date);
     const resolvedIsHoliday = holidayCheck.isHoliday;
     const isNextDayHoliday = isNextDayHolidayOrSunday(date);
-    const isWeekendOrHoliday = holidayCheck.isSaturday || holidayCheck.isSunday || holidayCheck.isHoliday;
+    const isWeekendOrHoliday =
+      holidayCheck.isSaturday ||
+      holidayCheck.isSunday ||
+      holidayCheck.isHoliday;
     const isCoach = employee.role === "COACH" || employee.role === "COACH_PRO";
 
     // VALIDACIÓN OPERATIVA ACTION FITNESS: HORARIO ÚNICO DE FIN DE SEMANA PARA COACHES
     // Los sábados, domingos y festivos no hay servicio de coach en la tarde (entrenamiento libre).
     // El único turno permitido es AM (07:00 a 13:00), a menos que se autorice expresamente por novedad.
-    if (isCoach && isWeekendOrHoliday && shiftType === "PM" && !authorizedNovedad) {
+    if (
+      isCoach &&
+      isWeekendOrHoliday &&
+      shiftType === "PM" &&
+      !authorizedNovedad
+    ) {
       return NextResponse.json(
         {
           error:
             "Regla operativa Action Fitness: Los sábados, domingos y festivos no hay servicio de coach en la tarde (gimnasio libre). El turno permitido es AM (07:00 a 13:00). Para registrar turno PM debe autorizarse como novedad por evento especial.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const isDescanso = shiftType === "DESCANSO";
     const defaults = getShiftScheduleForDate(shiftType as ShiftTypeValue, date);
-    const s1 = isDescanso ? "00:00" : (startTime1 || defaults.startTime1);
-    const e1 = isDescanso ? "00:00" : (endTime1 || defaults.endTime1);
-    const s2 = isDescanso ? null : (shiftType === "PARTIDO" ? (startTime2 || defaults.startTime2 || null) : null);
-    const e2 = isDescanso ? null : (shiftType === "PARTIDO" ? (endTime2 || defaults.endTime2 || null) : null);
+    const s1 = isDescanso ? "00:00" : startTime1 || defaults.startTime1;
+    const e1 = isDescanso ? "00:00" : endTime1 || defaults.endTime1;
+    const s2 = isDescanso
+      ? null
+      : shiftType === "PARTIDO"
+        ? startTime2 || defaults.startTime2 || null
+        : null;
+    const e2 = isDescanso
+      ? null
+      : shiftType === "PARTIDO"
+        ? endTime2 || defaults.endTime2 || null
+        : null;
 
     const calculation = calculateShiftWithTimes(
       employee.baseSalary,
@@ -231,23 +255,28 @@ export async function POST(request: Request) {
       s2,
       e2,
       resolvedIsHoliday,
-      isNextDayHoliday
+      isNextDayHoliday,
     );
 
     // VALIDACIÓN LEGAL 1: El turno individual no puede exceder 2 horas extras
-    if (calculation.overtimeHours > PAYROLL_CONSTANTS.MAX_DAILY_OVERTIME_HOURS) {
+    if (
+      calculation.overtimeHours > PAYROLL_CONSTANTS.MAX_DAILY_OVERTIME_HOURS
+    ) {
       return NextResponse.json(
         {
           error: `Infracción legal: No está permitido registrar más de 2 horas extras al día según el Código Sustantivo del Trabajo (Art. 22 Ley 50 de 1990). Este turno calcula ${calculation.overtimeHours} horas extras (jornada de ${calculation.formattedDuration}).`,
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     // VALIDACIÓN LEGAL 2: Acumulado diario en Base de Datos para el empleado
     // Evita registrar múltiples turnos que en conjunto sumen más de 2 horas extras al día
     const targetDate = new Date(date);
-    const dateStr = typeof date === "string" ? date.split("T")[0] : targetDate.toISOString().split("T")[0];
+    const dateStr =
+      typeof date === "string"
+        ? date.split("T")[0]
+        : targetDate.toISOString().split("T")[0];
     const [y, m, d] = dateStr.split("-").map(Number);
     const startOfDay = new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0));
     const endOfDay = new Date(Date.UTC(y, m - 1, d, 23, 59, 59, 999));
@@ -265,7 +294,14 @@ export async function POST(request: Request) {
     // VALIDACIÓN OPERATIVA: Detección y bloqueo estricto de turnos solapados
     // Un empleado no puede registrar dos turnos cuyas horas se crucen el mismo día
     const isNewShiftPartido = shiftType === "PARTIDO";
-    const newIntervals = getShiftIntervals(s1, e1, s2, e2, isNewShiftPartido, isDescanso);
+    const newIntervals = getShiftIntervals(
+      s1,
+      e1,
+      s2,
+      e2,
+      isNewShiftPartido,
+      isDescanso,
+    );
 
     for (const existingLog of existingLogsForDay) {
       const existingIntervals = getShiftIntervals(
@@ -274,7 +310,7 @@ export async function POST(request: Request) {
         existingLog.startTime2,
         existingLog.endTime2,
         existingLog.shiftType === "PARTIDO",
-        existingLog.shiftType === "DESCANSO"
+        existingLog.shiftType === "DESCANSO",
       );
 
       for (const newInt of newIntervals) {
@@ -285,7 +321,7 @@ export async function POST(request: Request) {
                 error:
                   "Error: El empleado ya tiene un turno registrado en este horario. No puede estar en dos sedes al mismo tiempo",
               },
-              { status: 400 }
+              { status: 400 },
             );
           }
         }
@@ -295,15 +331,15 @@ export async function POST(request: Request) {
     // Suma de todas las horas ya laboradas por el empleado en este día calendario
     const existingHoursToday = existingLogsForDay.reduce(
       (acc, log) => acc + log.hoursWorked,
-      0
+      0,
     );
     const totalDayHours =
       Math.round((existingHoursToday + calculation.hoursWorked) * 100) / 100;
     const totalDayOvertime = Math.max(
       0,
       Math.round(
-        (totalDayHours - PAYROLL_CONSTANTS.STANDARD_SHIFT_HOURS) * 100
-      ) / 100
+        (totalDayHours - PAYROLL_CONSTANTS.STANDARD_SHIFT_HOURS) * 100,
+      ) / 100,
     );
 
     if (totalDayOvertime > PAYROLL_CONSTANTS.MAX_DAILY_OVERTIME_HOURS) {
@@ -311,7 +347,7 @@ export async function POST(request: Request) {
         {
           error: `Infracción legal: El empleado ya tiene ${existingHoursToday} horas registradas en esta fecha (${dateStr}). Al sumar este turno registraría un total de ${totalDayHours} horas en el día (${totalDayOvertime}h extras). El Código Sustantivo del Trabajo (Art. 22 Ley 50 de 1990) prohíbe terminantemente exceder 2 horas extras diarias (máximo 10 horas totales por día).`,
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -322,7 +358,9 @@ export async function POST(request: Request) {
     }
 
     // Seguridad en Persona que Autoriza: Si la petición viene de un empleado, queda bloqueado estrictamente en el backend
-    let finalAuthorizedBy = authorizedBy ? String(authorizedBy).trim() : "Gerencia / Coordinación Action Fitness";
+    let finalAuthorizedBy = authorizedBy
+      ? String(authorizedBy).trim()
+      : "Gerencia / Coordinación Action Fitness";
     if (session.user.role === "EMPLOYEE") {
       finalAuthorizedBy = "Gerencia / Coordinación Action Fitness";
     }
@@ -343,7 +381,9 @@ export async function POST(request: Request) {
         startTime2: s2,
         endTime2: e2,
         authorizedBy: finalAuthorizedBy,
-        updatedBy: session.user.email || (session.user.role === "ADMIN" ? "admin@actionfitness.com" : null),
+        updatedBy:
+          session.user.email ||
+          (session.user.role === "ADMIN" ? "admin@actionfitness.com" : null),
         hoursWorked: calculation.hoursWorked,
         isHoliday: resolvedIsHoliday,
         totalPayment: calculation.totalPayment,
@@ -363,7 +403,7 @@ export async function POST(request: Request) {
         workLog,
         calculation,
       },
-      { status: 201 }
+      { status: 201 },
     );
   } catch (error: any) {
     if (error?.code === "P2002") {
@@ -372,13 +412,13 @@ export async function POST(request: Request) {
           error:
             "Error: Ya existe un turno registrado para este colaborador en esta fecha y horario de inicio.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
     console.error("Error creating work log:", error);
     return NextResponse.json(
       { error: "Error al guardar el registro de turno" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

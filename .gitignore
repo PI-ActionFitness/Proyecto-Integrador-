@@ -9,6 +9,7 @@
 # Next.js build output
 /.next/
 /out/
+/src/generated/prisma/
 
 # Production
 /build

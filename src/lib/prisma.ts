@@ -1,30 +1,16 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@/generated/prisma/client";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-const databaseUrl = process.env.DATABASE_URL;
-let runtimeDatabaseUrl: string | undefined;
-
-if (databaseUrl) {
-  try {
-    const url = new URL(databaseUrl);
-    if (url.hostname.includes("pooler")) {
-      url.searchParams.set("pgbouncer", "true");
-    }
-    runtimeDatabaseUrl = url.toString();
-  } catch {
-    runtimeDatabaseUrl = databaseUrl;
-  }
-}
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    ...(runtimeDatabaseUrl
-      ? { datasources: { db: { url: runtimeDatabaseUrl } } }
-      : {}),
+    adapter,
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
   });
 
