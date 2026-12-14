@@ -1,3 +1,5 @@
+@import "../../global.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -5,7 +7,7 @@
 @layer base {
   *, ::before, ::after {
     box-sizing: border-box;
-    border-color: #e2e8f0;
+    border-color: var(--border-subtle);
   }
 
   html {
@@ -17,8 +19,8 @@
   }
 
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     margin: 0;
     padding: 0;
     min-height: 100vh;
@@ -30,4 +32,58 @@
   svg {
     vertical-align: middle;
   }
+}
+
+.bg-slate-50 {
+  background-color: var(--bg-canvas);
+}
+
+.bg-slate-50\/50 {
+  background-color: color-mix(in srgb, var(--bg-canvas) 50%, transparent);
+}
+
+.bg-white {
+  background-color: var(--bg-surface);
+}
+
+.bg-slate-100,
+.bg-slate-200 {
+  background-color: var(--bg-surface-elevated);
+}
+
+.bg-slate-100\/50 {
+  background-color: color-mix(in srgb, var(--bg-surface-elevated) 50%, transparent);
+}
+
+.hover\:bg-slate-100:hover,
+.hover\:bg-slate-200:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.text-slate-900,
+.text-slate-800 {
+  color: var(--text-primary);
+}
+
+.text-slate-700,
+.text-slate-600,
+.text-slate-500 {
+  color: var(--text-secondary);
+}
+
+.border-slate-100,
+.border-slate-200,
+.border-slate-300 {
+  border-color: var(--border-subtle);
+}
+
+input,
+select,
+textarea {
+  color: var(--text-primary);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
 }

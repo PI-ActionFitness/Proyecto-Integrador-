@@ -1,0 +1,168 @@
+/* ==========================================================================
+   FLEXNOM — SISTEMA DE DISEÑO (MODO CLARO & MODO OSCURO)
+   Paleta: Blanco Hueso / Morado Real & Verde Dólar
+   ========================================================================== */
+
+:root {
+  /* --- Superficies y Fondos (Modo Claro por defecto) --- */
+  --bg-canvas: #faf8f5;
+  /* Blanco hueso / arena suave */
+  --bg-surface: #ffffff;
+  /* Blanco puro para tarjetas principales */
+  --bg-surface-elevated: #f3efea;
+  /* Beige crema para columnas internas e inputs */
+  --bg-surface-hover: #eae4dc;
+  /* Hover sutil sobre elementos beige */
+
+  /* --- Bordes y Divisores --- */
+  --border-subtle: #e6e0d6;
+  /* Borde piedra / arena */
+  --border-focus: #6d28d9;
+  /* Borde activo en inputs */
+
+  /* --- Color Primario: Verde Dólar (Acciones de Pago y Finanzas) --- */
+  --color-dollar: #16a34a;
+  /* Verde dólar principal */
+  --color-dollar-hover: #15803d;
+  /* Hover del botón Autorizar Pago */
+  --color-dollar-soft: #dcfce7;
+  /* Fondo badge PAGADO / tarjeta lista */
+  --color-dollar-text: #166534;
+  /* Texto oscuro dentro de badge verde */
+
+  /* --- Color Secundario: Morado Marca (Identidad Multi-Tenant & Gym) --- */
+  --color-brand: #6d28d9;
+  /* Morado real (logo, iconos, acentos) */
+  --color-brand-hover: #5b21b6;
+  /* Hover acentos morados */
+  --color-brand-soft: #ede9fe;
+  /* Fondo lavanda para roles (Head Coach, Yoga) */
+  --color-brand-text: #5b21b6;
+  /* Texto dentro de badge morado */
+
+  /* --- Tipografía --- */
+  --text-primary: #1e1633;
+  /* Morado carbón profundo (títulos y cifras) */
+  --text-secondary: #645c7a;
+  /* Gris malva (etiquetas y subtítulos) */
+  --text-muted: #938ca6;
+  /* Placeholders y textos deshabilitados */
+  --text-on-primary: #ffffff;
+  /* Texto blanco sobre botones sólidos */
+
+  /* --- Estados y Alertas --- */
+  --color-danger: #e11d48;
+  /* Deducciones (-$120.00) y errores */
+  --color-danger-soft: #ffe4e6;
+  /* Fondo alerta roja suave */
+  --color-warning: #d97706;
+  /* Pendientes por validar */
+  --color-warning-soft: #fef3c7;
+  /* Fondo alerta ámbar suave */
+
+  /* --- Sombras --- */
+  --shadow-card: 0 2px 8px rgba(30, 22, 51, 0.04);
+  --shadow-elevated: 0 8px 24px rgba(30, 22, 51, 0.08);
+}
+
+/* ==========================================================================
+   MODO OSCURO (Activar añadiendo data-theme="dark" en <html> o <body>)
+   ========================================================================== */
+[data-theme="dark"] {
+  /* --- Superficies y Fondos --- */
+  --bg-canvas: #161026;
+  /* Morado noche profundo */
+  --bg-surface: #211936;
+  /* Morado pizarra oscuro para paneles */
+  --bg-surface-elevated: #2b2145;
+  /* Morado elevado para tarjetas internas */
+  --bg-surface-hover: #352954;
+  /* Hover sutil en oscuro */
+
+  /* --- Bordes y Divisores --- */
+  --border-subtle: #382c59;
+  /* Borde violeta tenue */
+  --border-focus: #8b5cf6;
+  /* Borde activo brillante */
+
+  /* --- Color Primario: Verde Dólar --- */
+  --color-dollar: #22c55e;
+  /* Verde dólar vibrante (alto contraste en oscuro) */
+  --color-dollar-hover: #16a34a;
+  /* Hover del botón */
+  --color-dollar-soft: rgba(34, 197, 94, 0.16);
+  /* Fondo translúcido badge PAGADO */
+  --color-dollar-text: #4ade80;
+  /* Texto verde brillante en badge */
+
+  /* --- Color Secundario: Morado Marca --- */
+  --color-brand: #7c3aed;
+  /* Violeta eléctrico */
+  --color-brand-hover: #6d28d9;
+  /* Hover acentos */
+  --color-brand-soft: rgba(124, 58, 237, 0.22);
+  /* Fondo translúcido roles */
+  --color-brand-text: #c4b5fd;
+  /* Texto lavanda claro en badge */
+
+  /* --- Tipografía --- */
+  --text-primary: #f8fafc;
+  /* Blanco puro */
+  --text-secondary: #a59ec0;
+  /* Lavanda grisáceo */
+  --text-muted: #6e668a;
+  /* Texto apagado */
+  --text-on-primary: #ffffff;
+  /* Texto sobre botones sólidos */
+
+  /* --- Estados y Alertas --- */
+  --color-danger: #f43f5e;
+  /* Rojo coral vibrante para deducciones */
+  --color-danger-soft: rgba(244, 63, 94, 0.16);
+  --color-warning: #fbbf24;
+  /* Ámbar brillante */
+  --color-warning-soft: rgba(251, 191, 36, 0.16);
+
+  /* --- Sombras --- */
+  --shadow-card: 0 4px 12px rgba(10, 6, 20, 0.25);
+  --shadow-elevated: 0 12px 28px rgba(10, 6, 20, 0.45);
+}
+
+/* ==========================================================================
+   CLASES BASE Y UTILIDADES DE EJEMPLO
+   ========================================================================== */
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Inter", sans-serif;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.card-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  border-radius: 12px;
+}
+
+.btn-autorizar-pago {
+  background-color: var(--color-dollar);
+  color: var(--text-on-primary);
+  font-weight: 600;
+}
+
+.btn-autorizar-pago:hover {
+  background-color: var(--color-dollar-hover);
+}
+
+.badge-pagado {
+  background-color: var(--color-dollar-soft);
+  color: var(--color-dollar-text);
+}
+
+.badge-rol {
+  background-color: var(--color-brand-soft);
+  color: var(--color-brand-text);
+}

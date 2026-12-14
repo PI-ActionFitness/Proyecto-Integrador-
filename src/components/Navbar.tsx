@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
-import { LogOut, User, ShieldCheck, Briefcase, Calendar, KeyRound, ChevronDown } from "lucide-react";
+import { LogOut, User, ShieldCheck, Briefcase, Calendar, KeyRound, ChevronDown, Moon, Sun } from "lucide-react";
 import ChangePasswordModal from "./ChangePasswordModal";
 
 export default function Navbar() {
@@ -12,7 +12,23 @@ export default function Navbar() {
   const { data: session, status } = useSession();
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem("theme");
+    if (savedTheme === "dark") {
+      document.documentElement.dataset.theme = "dark";
+      setTheme("dark");
+    }
+  }, []);
+
+  function toggleTheme() {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    document.documentElement.dataset.theme = nextTheme;
+    window.localStorage.setItem("theme", nextTheme);
+  }
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -30,7 +46,17 @@ export default function Navbar() {
 
   // En las pantallas de login y registro no se debe renderizar el Navbar
   if (pathname === "/login" || pathname === "/register") {
-    return null;
+    return (
+      <button
+        type="button"
+        onClick={toggleTheme}
+        className="fixed right-4 top-4 z-50 rounded-xl bg-slate-900 p-2 text-white shadow-md"
+        aria-label={theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"}
+        title={theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"}
+      >
+        {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+      </button>
+    );
   }
 
   if (status === "loading") {
@@ -74,6 +100,15 @@ export default function Navbar() {
 
         {/* Navegación y Perfil de Usuario */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+            aria-label={theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"}
+            title={theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"}
+          >
+            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
           {session ? (
             <>
               <Link
