@@ -1,131 +1,119 @@
-/* ==========================================================================
-   FLEXNOM — SISTEMA DE DISEÑO (MODO CLARO & MODO OSCURO)
-   Paleta: Blanco Hueso / Morado Real & Verde Dólar
-   ========================================================================== */
+/* ========================================================================== */
+/* FLEXNOM — SISTEMA DE DISEÑO */
+/* ========================================================================== */
 
 :root {
-  /* --- Superficies y Fondos (Modo Claro por defecto) --- */
   --bg-canvas: #faf8f5;
-  /* Blanco hueso / arena suave */
   --bg-surface: #ffffff;
-  /* Blanco puro para tarjetas principales */
   --bg-surface-elevated: #f3efea;
-  /* Beige crema para columnas internas e inputs */
   --bg-surface-hover: #eae4dc;
-  /* Hover sutil sobre elementos beige */
+  --bg-brand-surface: #4b3d5d;
+  --bg-brand-surface-hover: #5c4c70;
 
-  /* --- Bordes y Divisores --- */
   --border-subtle: #e6e0d6;
-  /* Borde piedra / arena */
   --border-focus: #6d28d9;
-  /* Borde activo en inputs */
+  --border-brand: #d9cce9;
+  --border-dollar: #c7e4ce;
+  --border-danger: #f2cbd0;
 
-  /* --- Color Primario: Verde Dólar (Acciones de Pago y Finanzas) --- */
   --color-dollar: #16a34a;
-  /* Verde dólar principal */
   --color-dollar-hover: #15803d;
-  /* Hover del botón Autorizar Pago */
   --color-dollar-soft: #dcfce7;
-  /* Fondo badge PAGADO / tarjeta lista */
+  --color-dollar-tint: #f2faf4;
   --color-dollar-text: #166534;
-  /* Texto oscuro dentro de badge verde */
+  --color-dollar-highlight: #15803d;
 
-  /* --- Color Secundario: Morado Marca (Identidad Multi-Tenant & Gym) --- */
   --color-brand: #6d28d9;
-  /* Morado real (logo, iconos, acentos) */
   --color-brand-hover: #5b21b6;
-  /* Hover acentos morados */
+  --color-brand-mid: #7c3aed;
   --color-brand-soft: #ede9fe;
-  /* Fondo lavanda para roles (Head Coach, Yoga) */
+  --color-brand-tint: #f7f3fc;
   --color-brand-text: #5b21b6;
-  /* Texto dentro de badge morado */
+  --color-brand-highlight: #6d28d9;
+  --color-brand-on-surface: #eee7f7;
 
-  /* --- Tipografía --- */
   --text-primary: #1e1633;
-  /* Morado carbón profundo (títulos y cifras) */
   --text-secondary: #645c7a;
-  /* Gris malva (etiquetas y subtítulos) */
-  --text-muted: #938ca6;
-  /* Placeholders y textos deshabilitados */
+  --text-muted: #817990;
   --text-on-primary: #ffffff;
-  /* Texto blanco sobre botones sólidos */
 
-  /* --- Estados y Alertas --- */
   --color-danger: #e11d48;
-  /* Deducciones (-$120.00) y errores */
   --color-danger-soft: #ffe4e6;
-  /* Fondo alerta roja suave */
+  --color-danger-tint: #fff5f6;
+  --color-danger-highlight: #be123c;
   --color-warning: #d97706;
-  /* Pendientes por validar */
   --color-warning-soft: #fef3c7;
-  /* Fondo alerta ámbar suave */
+  --color-warning-tint: #fffaeb;
 
-  /* --- Sombras --- */
-  --shadow-card: 0 2px 8px rgba(30, 22, 51, 0.04);
-  --shadow-elevated: 0 8px 24px rgba(30, 22, 51, 0.08);
+  --shadow-xs: 0 1px 3px rgba(30, 22, 51, 0.035);
+  --shadow-card: 0 2px 8px rgba(30, 22, 51, 0.055);
+  --shadow-elevated: 0 8px 20px rgba(30, 22, 51, 0.09);
+  --shadow-overlay: 0 14px 36px rgba(30, 22, 51, 0.14);
+  --overlay-backdrop: rgba(30, 22, 51, 0.48);
+
+  --chart-grid: #ddd6e5;
+  --chart-axis: #756b83;
+  --chart-cursor: #e8e1ee;
+  --chart-brand: #7c3aed;
+  --chart-dollar: #16a34a;
+  --chart-warning: #b7791f;
 }
 
-/* ==========================================================================
-   MODO OSCURO (Activar añadiendo data-theme="dark" en <html> o <body>)
-   ========================================================================== */
 [data-theme="dark"] {
-  /* --- Superficies y Fondos --- */
   --bg-canvas: #161026;
-  /* Morado noche profundo */
   --bg-surface: #211936;
-  /* Morado pizarra oscuro para paneles */
   --bg-surface-elevated: #2b2145;
-  /* Morado elevado para tarjetas internas */
   --bg-surface-hover: #352954;
-  /* Hover sutil en oscuro */
+  --bg-brand-surface: #211936;
+  --bg-brand-surface-hover: #302541;
 
-  /* --- Bordes y Divisores --- */
   --border-subtle: #382c59;
-  /* Borde violeta tenue */
   --border-focus: #8b5cf6;
-  /* Borde activo brillante */
+  --border-brand: rgba(167, 139, 250, 0.28);
+  --border-dollar: rgba(74, 222, 128, 0.28);
+  --border-danger: rgba(251, 113, 133, 0.28);
 
-  /* --- Color Primario: Verde Dólar --- */
-  --color-dollar: #22c55e;
-  /* Verde dólar vibrante (alto contraste en oscuro) */
-  --color-dollar-hover: #16a34a;
-  /* Hover del botón */
+  --color-dollar: #15803d;
+  --color-dollar-hover: #166534;
   --color-dollar-soft: rgba(34, 197, 94, 0.16);
-  /* Fondo translúcido badge PAGADO */
+  --color-dollar-tint: rgba(34, 197, 94, 0.08);
   --color-dollar-text: #4ade80;
-  /* Texto verde brillante en badge */
+  --color-dollar-highlight: #86efac;
 
-  /* --- Color Secundario: Morado Marca --- */
   --color-brand: #7c3aed;
-  /* Violeta eléctrico */
   --color-brand-hover: #6d28d9;
-  /* Hover acentos */
+  --color-brand-mid: #8b5cf6;
   --color-brand-soft: rgba(124, 58, 237, 0.22);
-  /* Fondo translúcido roles */
+  --color-brand-tint: rgba(124, 58, 237, 0.1);
   --color-brand-text: #c4b5fd;
-  /* Texto lavanda claro en badge */
+  --color-brand-highlight: #c4b5fd;
+  --color-brand-on-surface: #d8c9f5;
 
-  /* --- Tipografía --- */
   --text-primary: #f8fafc;
-  /* Blanco puro */
-  --text-secondary: #a59ec0;
-  /* Lavanda grisáceo */
-  --text-muted: #6e668a;
-  /* Texto apagado */
+  --text-secondary: #b8b0ca;
+  --text-muted: #a59ec0;
   --text-on-primary: #ffffff;
-  /* Texto sobre botones sólidos */
 
-  /* --- Estados y Alertas --- */
   --color-danger: #f43f5e;
-  /* Rojo coral vibrante para deducciones */
   --color-danger-soft: rgba(244, 63, 94, 0.16);
+  --color-danger-tint: rgba(244, 63, 94, 0.08);
+  --color-danger-highlight: #fda4af;
   --color-warning: #fbbf24;
-  /* Ámbar brillante */
   --color-warning-soft: rgba(251, 191, 36, 0.16);
+  --color-warning-tint: rgba(251, 191, 36, 0.08);
 
-  /* --- Sombras --- */
-  --shadow-card: 0 4px 12px rgba(10, 6, 20, 0.25);
-  --shadow-elevated: 0 12px 28px rgba(10, 6, 20, 0.45);
+  --shadow-xs: 0 1px 3px rgba(10, 6, 20, 0.18);
+  --shadow-card: 0 3px 10px rgba(10, 6, 20, 0.24);
+  --shadow-elevated: 0 10px 24px rgba(10, 6, 20, 0.32);
+  --shadow-overlay: 0 16px 40px rgba(10, 6, 20, 0.4);
+  --overlay-backdrop: rgba(10, 6, 20, 0.68);
+
+  --chart-grid: #493c60;
+  --chart-axis: #b0a5c4;
+  --chart-cursor: #55486a;
+  --chart-brand: #b39af5;
+  --chart-dollar: #4ade80;
+  --chart-warning: #fbbf24;
 }
 
 /* ==========================================================================
