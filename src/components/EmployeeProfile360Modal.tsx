@@ -334,7 +334,7 @@ export default function EmployeeProfile360Modal({
                     <Briefcase className="w-4 h-4 text-slate-600" />
                     <span>Historial de Turnos ({workLogs.length})</span>
                   </h3>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="hidden sm:inline text-[11px] text-slate-400">
                     Edita horarios o elimina registros directamente desde esta tabla
                   </span>
                 </div>
@@ -344,7 +344,95 @@ export default function EmployeeProfile360Modal({
                     Este colaborador aún no cuenta con turnos registrados.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-xs">
+                  <>
+                  <div className="sm:hidden divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
+                    {workLogs.map((log: any) => {
+                      const dateStr = new Date(log.date).toLocaleDateString("es-CO", {
+                        timeZone: "UTC",
+                        weekday: "short",
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      });
+
+                      return (
+                        <article key={log.id} className="space-y-3 p-3.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-slate-900">{dateStr}</p>
+                              <p className="text-sm font-bold text-slate-800">{log.shiftType}</p>
+                              <p className="wrap-break-word text-[11px] font-mono text-slate-600">
+                                {log.shiftType === "DESCANSO"
+                                  ? "Descanso de Ley"
+                                  : log.startTime2
+                                    ? `${log.startTime1}-${log.endTime1} / ${log.startTime2}-${log.endTime2}`
+                                    : `${log.startTime1}-${log.endTime1}`}
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <p className="text-[10px] font-bold uppercase text-slate-500">Liquidado</p>
+                              <p className="font-mono text-sm font-black text-slate-900">
+                                ${log.totalPayment.toLocaleString("es-CO")}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs">
+                            <div>
+                              <p className="text-[10px] font-semibold text-slate-500">Horas</p>
+                              <p className="font-bold text-slate-800">{log.hoursWorked} hrs</p>
+                            </div>
+                            <div>
+                              <p className="text-[10px] font-semibold text-slate-500">Festivo</p>
+                              <p className="font-bold text-slate-800">{log.isHoliday ? "Sí" : "No"}</p>
+                            </div>
+                            <div className="col-span-2 min-w-0">
+                              <p className="text-[10px] font-semibold text-slate-500">Sede · Auditado por</p>
+                              <p className="wrap-break-word text-slate-700">
+                                {log.location?.name || "Sin sede"} · {log.updatedBy || log.authorizedBy || "-"}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex min-h-11 items-center justify-between gap-2">
+                            {log.isClosed ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800">
+                                <Lock className="h-3.5 w-3.5" /> Quincena cerrada
+                              </span>
+                            ) : (
+                              <div className="ml-auto flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => onEditWorkLog(log, emp)}
+                                  title="Editar turno"
+                                  aria-label="Editar turno"
+                                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteShift(log)}
+                                  disabled={deletingId === log.id}
+                                  title="Eliminar turno"
+                                  aria-label="Eliminar turno"
+                                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-40"
+                                >
+                                  {deletingId === log.id ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="h-4 w-4" />
+                                  )}
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  <div className="hidden sm:block overflow-x-auto border border-slate-200 rounded-xl shadow-xs">
                     <table className="w-full text-left text-xs text-slate-600 whitespace-nowrap">
                       <thead className="bg-slate-800 text-slate-100 uppercase tracking-wider text-[10px] font-bold border-b border-slate-700">
                         <tr>
@@ -460,6 +548,7 @@ export default function EmployeeProfile360Modal({
                       </tbody>
                     </table>
                   </div>
+                  </>
                 )}
               </div>
             </>

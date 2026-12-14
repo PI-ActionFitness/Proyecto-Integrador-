@@ -171,11 +171,11 @@ export default function EmployeeConsolidatedTable({
                   </div>
 
                   {/* Botones de Acción */}
-                  <div className="flex items-center gap-1.5 pt-0.5">
+                  <div className="grid grid-cols-2 gap-2 pt-0.5">
                     <button
                       type="button"
                       onClick={() => onSelectEmployeeProfile(item.employee)}
-                      className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer"
+                      className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 px-2 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer"
                     >
                       <Eye className="w-4 h-4" />
                       <span>Detalle</span>
@@ -184,7 +184,7 @@ export default function EmployeeConsolidatedTable({
                     <button
                       type="button"
                       onClick={() => onGeneratePaySlip(item)}
-                      className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer"
+                      className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 px-2 py-2 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer"
                     >
                       <ReceiptText className="w-4 h-4" />
                       <span>Desprendible</span>
@@ -193,7 +193,7 @@ export default function EmployeeConsolidatedTable({
                     <button
                       type="button"
                       onClick={() => onEditEmployee(item.employee)}
-                      className="min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 rounded-xl transition-all cursor-pointer border border-slate-300 shrink-0"
+                      className="w-full min-h-11 p-2.5 flex items-center justify-center bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 rounded-xl transition-all cursor-pointer border border-slate-300"
                       title="Editar colaborador"
                     >
                       <Pencil className="w-4 h-4" />
@@ -202,7 +202,7 @@ export default function EmployeeConsolidatedTable({
                     <button
                       type="button"
                       onClick={() => toggleExpand(item.employee.id)}
-                      className="min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 rounded-xl transition-all cursor-pointer border border-slate-300 shrink-0"
+                      className="w-full min-h-11 p-2.5 flex items-center justify-center bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 rounded-xl transition-all cursor-pointer border border-slate-300"
                       title={isExpanded ? "Ocultar turnos" : "Ver turnos"}
                     >
                       {isExpanded ? <ChevronUp className="w-4 h-4 text-blue-600" /> : <ChevronDown className="w-4 h-4 text-slate-600" />}

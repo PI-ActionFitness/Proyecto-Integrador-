@@ -77,7 +77,7 @@ export default function Navbar() {
 
   return (
     <header className="navbar-surface border-b-2 border-amber-500 text-white sticky top-0 z-40 shadow-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div className="page-shell h-16 flex items-center justify-between gap-2">
         {/* Logo Action Fitness */}
         <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0 min-w-0">
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-base sm:text-lg shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform shrink-0">

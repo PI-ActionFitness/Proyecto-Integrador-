@@ -93,8 +93,8 @@ export default function Home() {
     : null;
 
   return (
-    <main className="bg-slate-50 min-h-screen py-4 sm:py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
+    <main className="bg-slate-50 min-h-screen py-3 sm:py-8">
+      <div className="page-shell min-w-0 space-y-4 sm:space-y-6">
         {/* Barra Superior de Control */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
           <div>
