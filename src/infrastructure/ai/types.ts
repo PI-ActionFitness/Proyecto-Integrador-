@@ -1,64 +1,86 @@
 import { z } from "zod";
 
-export type ParsedShiftType = "AM" | "PM" | "PARTIDO" | "DESCANSO" | null;
-
-export interface ParsedShift {
-  shiftType: ParsedShiftType;
-  startTime1: string | null;
-  endTime1: string | null;
-  startTime2: string | null;
-  endTime2: string | null;
-  confidence: number;
-  notes: string;
-}
-
-const TIME_24H_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-export const ParsedShiftSchema = z.object({
-  shiftType: z.enum(["AM", "PM", "PARTIDO", "DESCANSO"]).nullable(),
-  startTime1: z
-    .string()
-    .regex(TIME_24H_REGEX, "Formato de hora inválido (esperado HH:mm)")
-    .nullable(),
-  endTime1: z
-    .string()
-    .regex(TIME_24H_REGEX, "Formato de hora inválido (esperado HH:mm)")
-    .nullable(),
-  startTime2: z
-    .string()
-    .regex(TIME_24H_REGEX, "Formato de hora inválido (esperado HH:mm)")
-    .nullable(),
-  endTime2: z
-    .string()
-    .regex(TIME_24H_REGEX, "Formato de hora inválido (esperado HH:mm)")
-    .nullable(),
-  confidence: z.number().min(0).max(1),
-  notes: z.string(),
-});
-
 export type AIProviderName = "mock" | "gemini" | "openai";
 
-export interface AIProvider {
+export type PayrollPeriodCode = "Q1" | "Q2" | "ALL";
+
+export type AuditSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
+export const PayrollAuditAlertSchema = z.object({
+  severity: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]),
+  type: z.string().min(1),
+  employeeName: z.string().min(1),
+  description: z.string().min(1),
+  suggestion: z.string().min(1),
+});
+
+export type PayrollAuditAlert = z.infer<typeof PayrollAuditAlertSchema>;
+
+export const PayrollAuditResponseSchema = z.object({
+  alerts: z.array(PayrollAuditAlertSchema),
+});
+
+export interface EmployeePeriodSummary {
+  employeeId: string;
+  employeeName: string;
+  role: string;
+  baseSalary: number;
+  shiftsCount: number;
+  restDaysCount: number;
+  totalHours: number;
+  overtimeHours: number;
+  nightHours: number;
+  holidayHours: number;
+  totalPayment: number;
+  maxConsecutiveWorkDays: number;
+  distinctLocationsCount: number;
+  weekendPartidoCount: number;
+}
+
+export interface PayslipBreakdown {
+  employeeId: string;
+  employeeName: string;
+  role: string;
+  periodLabel: string;
+  basicSalary: number;
+  ibc: number;
+  transportAllowance: number;
+  surchargesTotal: number;
+  overtimeAmount: number;
+  nightSurchargeAmount: number;
+  holidayAmount: number;
+  healthDeduction: number;
+  pensionDeduction: number;
+  otherDeductions: number;
+  totalDeductions: number;
+  netPay: number;
+  shiftsCount: number;
+  totalHours: number;
+}
+
+export interface PayslipExplanationResult {
+  explanation: string;
+  periodLabel: string;
+  provider: AIProviderName;
+  breakdown: PayslipBreakdown;
+}
+
+export interface StructuredJsonRequest<T> {
+  systemPrompt: string;
+  userPrompt: string;
+  schemaName: string;
+  jsonSchema: Record<string, unknown>;
+  mockResponse: () => T;
+}
+
+export interface TextGenerationRequest {
+  systemPrompt: string;
+  userPrompt: string;
+  mockResponse: () => string;
+}
+
+export interface AIClient {
   readonly name: AIProviderName;
-  parseShift(text: string): Promise<unknown>;
+  generateStructuredJSON<T>(request: StructuredJsonRequest<T>): Promise<unknown>;
+  generateText(request: TextGenerationRequest): Promise<string>;
 }
-
-export const AI_SHIFT_SYSTEM_PROMPT = `Eres un asistente de nómina para gimnasios (Nomiflex / Action Fitness Colombia).
-Tu única tarea es interpretar una descripción en lenguaje natural de un turno laboral y devolver EXCLUSIVAMENTE un JSON válido con esta estructura exacta:
-{
-  "shiftType": "AM" | "PM" | "PARTIDO" | "DESCANSO" | null,
-  "startTime1": "HH:mm" | null,
-  "endTime1": "HH:mm" | null,
-  "startTime2": "HH:mm" | null,
-  "endTime2": "HH:mm" | null,
-  "confidence": number (entre 0 y 1),
-  "notes": string (resumen breve en español de lo interpretado o advertencias)
-}
-
-Reglas:
-- Convierte todas las horas a formato 24 horas "HH:mm" (ej. "5:20 am" -> "05:20", "5:10 pm" -> "17:10", "8:20 pm" -> "20:20").
-- Si detectas dos bloques horarios en el día, usa shiftType "PARTIDO" con startTime1/endTime1 y startTime2/endTime2.
-- Si el texto indica día libre o descanso, usa shiftType "DESCANSO", startTime1 "00:00", endTime1 "00:00", startTime2 null, endTime2 null.
-- Si detectas un solo rango horario que inicia antes de las 12:00, usa "AM"; si inicia a las 12:00 o después, usa "PM".
-- Si no puedes identificar horas ni tipo de turno, devuelve shiftType null, horas null y confidence <= 0.3.
-- Nunca inventes cálculos de nómina ni recargos; solo extrae el horario propuesto para confirmación humana.`;

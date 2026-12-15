@@ -105,39 +105,42 @@ Todos los endpoints en `/src/app/api/**` deben responder bajo un contrato JSON u
 
 ## 5. Plan Técnico de Inteligencia Artificial
 
-- **Proveedor:** **Google Gemini API** (`gemini-2.5-flash` por baja latencia y costo eficiente en análisis estructurado JSON) o **OpenAI** (`gpt-4o-mini`) encapsulado detrás de `/src/infrastructure/ai/` para permitir intercambio sin afectar los controladores. Incluye modo **`mock`** determinista por defecto en desarrollo (`AI_MOCK=true` o sin API Key) para no romper build/runtime ni generar costos.
-- **Endpoint de Registro de Turnos por Lenguaje Natural / Voz:** `POST /api/ai/parse-shift`
-  - **Seguridad:** Protegido por sesión (`getServerSession`); solo usuarios autenticados pueden invocarlo. Las API Keys (`GEMINI_API_KEY`, `OPENAI_API_KEY`) permanecen exclusivamente en el servidor y nunca se exponen al cliente.
-  - **Validación y control de costos:** Body validado con Zod (`{ text: string }`, máximo **500 caracteres**). Si `AI_MOCK=true` o falta la key, no realiza ninguna llamada externa.
-  - **Contrato de respuesta:**
-    ```json
-    // 200 OK
-    {
-      "success": true,
-      "data": {
-        "shiftType": "PARTIDO",
-        "startTime1": "05:20",
-        "endTime1": "09:35",
-        "startTime2": "17:10",
-        "endTime2": "20:20",
-        "confidence": 0.95,
-        "notes": "Modo mock: se detectaron dos bloques horarios..."
-      }
-    }
+- **Infraestructura Común (`src/infrastructure/ai/client.ts`):**
+  - Soporta **Google Gemini API** (`gemini-2.5-flash`) y **OpenAI** (`gpt-4o-mini`) detrás de una capa común desacoplada de los controladores.
+  - Incluye modo **`mock`** determinista automático cuando `AI_MOCK=true` o falta la API Key (`GEMINI_API_KEY` / `OPENAI_API_KEY`), garantizando que ni el build ni el runtime se rompan ni generen costos en desarrollo.
+  - Las API Keys nunca se exponen al cliente.
 
-    // 400 / 401 / 500
-    {
-      "success": false,
-      "error": "Mensaje descriptivo y seguro"
-    }
-    ```
-  - **Flujo de Confirmación Humana (Human-in-the-Loop):**
-    1. El usuario escribe o dicta su turno (usando Web Speech API en `AiShiftQuickInput.tsx`) y pulsa **"Interpretar con IA"**.
-    2. `POST /api/ai/parse-shift` parsea el texto, valida el JSON resultante con Zod y **nunca escribe en base de datos**.
-    3. El componente muestra una **vista previa editable** con los campos propuestos (`shiftType`, `startTime1`, `endTime1`, `startTime2`, `endTime2`, nivel de confianza y notas).
-    4. Al pulsar **"Usar estos datos"**, los valores rellenan el formulario estándar (`WorkLogForm.tsx`) **sin guardar automáticamente**.
-    5. El usuario revisa y confirma manualmente; el cálculo de horas, recargos legales (CST), festivos y validaciones anti-solapamiento siguen siendo **100% deterministas** en el backend (`POST /api/work-logs`).
-- **Endpoint de Análisis Quincenal (Siguiente fase):** `POST /api/ai/analyze` (protegido para rol `ADMIN` y filtrado por `companyId`) para detección de anomalías y resúmenes ejecutivos antes del cierre de quincena.
+### Módulo A — Auditor de Nómina Pre-Cierre (HU-09)
+- **Servicio:** `src/infrastructure/ai/auditPayroll.ts` → `auditPayrollPeriod(companyId, year, month, period)`.
+- **Endpoint:** `POST /api/ai/audit-period` (protegido por sesión, restringido a roles `ADMIN` y `SUPER_ADMIN`, body validado con Zod).
+- **Flujo y Optimización de Costos:**
+  1. El backend consulta los turnos del período (`Q1`, `Q2` o `ALL`) y construye un **JSON resumido por empleado** (no turnos crudos): totales de horas trabajadas, horas extras, nocturnas, festivas/dominicales, número de turnos, días consecutivos sin descanso y cambios de sede.
+  2. Se envía a la IA con **Structured Outputs (JSON Schema)** exigiendo un arreglo de alertas validadas con Zod:
+     ```json
+     {
+       "success": true,
+       "data": [
+         {
+           "severity": "HIGH",
+           "type": "OVERTIME_ANOMALY",
+           "employeeName": "Milton Daniel Escamilla",
+           "description": "Acumula 14h extras en la quincena, superando el promedio del equipo.",
+           "suggestion": "Verificar autorizaciones de horas extras antes de cerrar la quincena."
+         }
+       ]
+     }
+     ```
+  3. Niveles de severidad: `LOW | MEDIUM | HIGH | CRITICAL`.
+  4. En el Dashboard del Gerente (`/admin`), el botón **"🤖 Auditar Nómina con IA"** ejecuta el análisis y renderiza tarjetas visuales codificadas por color de severidad antes del cierre de quincena.
+
+### Módulo B — Explicador de Desprendibles (HU-11)
+- **Servicio:** `src/infrastructure/ai/explainPayslip.ts` → `explainPayslip(employeeId, year, month, period)`.
+- **Endpoint:** `POST /api/ai/explain-payslip` (protegido por sesión).
+  - **Control de acceso estricto:** si el usuario tiene rol `EMPLOYEE`, el backend valida obligatoriamente que `employeeId === session.user.employeeId` (devolviendo `403 Forbidden` si intenta consultar otro empleado). Los roles `ADMIN` y `SUPER_ADMIN` pueden consultar cualquier colaborador.
+- **Flujo:**
+  1. El backend calcula/obtiene el desglose determinista del desprendible del período: **Básico**, **IBC (Base de Salud y Pensión)**, **Deducciones (Salud 4% + Pensión 4%)**, **Auxilio de Transporte**, **Recargos (Nocturno, Festivo, Extras)** y **Neto a Pagar**.
+  2. La IA recibe únicamente el desglose numérico y devuelve un párrafo claro en español explicando en lenguaje sencillo por qué recibió ese monto neto y qué significa cada concepto (IBC, deducciones legales, auxilio de transporte, recargos).
+  3. En el modal del desprendible (`PaySlipModal.tsx`), el botón **"🧠 Explicar mi desprendible"** muestra la explicación directamente junto al botón de descarga de PDF.
 
 ---
 

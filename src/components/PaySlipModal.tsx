@@ -94,6 +94,52 @@ export default function PaySlipModal({
   const [periodType, setPeriodType] = useState<"QUINCENA_1" | "QUINCENA_2" | "MES_COMPLETO">(
     "QUINCENA_1"
   );
+  const [aiExplanation, setAiExplanation] = useState<string | null>(null);
+  const [isExplainingAI, setIsExplainingAI] = useState<boolean>(false);
+
+  useEffect(() => {
+    setAiExplanation(null);
+  }, [periodType, isOpen, employee.id, selectedMonth, selectedYear]);
+
+  const handleExplainPayslip = async () => {
+    setIsExplainingAI(true);
+    try {
+      const apiPeriod =
+        periodType === "QUINCENA_1"
+          ? "Q1"
+          : periodType === "QUINCENA_2"
+          ? "Q2"
+          : "ALL";
+
+      const res = await fetch("/api/ai/explain-payslip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          employeeId: employee.id,
+          year: selectedYear,
+          month: selectedMonth,
+          period: apiPeriod,
+        }),
+      });
+
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: { explanation: string };
+        error?: string;
+      };
+
+      if (!res.ok || !json.success || !json.data?.explanation) {
+        throw new Error(json.error || "No se pudo generar la explicación.");
+      }
+
+      setAiExplanation(json.data.explanation);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Error al explicar el desprendible.";
+      toast.error(msg);
+    } finally {
+      setIsExplainingAI(false);
+    }
+  };
 
   // Básico del período editable
   const defaultBasic =
@@ -1050,6 +1096,29 @@ export default function PaySlipModal({
               </span>
             </div>
           </div>
+
+          {/* Explicación en Lenguaje Simple con IA (HU-11) */}
+          {aiExplanation && (
+            <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-950 space-y-2 shadow-2xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black uppercase tracking-wide text-indigo-800 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-indigo-600" />
+                  Explicación de tu Desprendible (IA)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAiExplanation(null)}
+                  className="text-indigo-500 hover:text-indigo-800 p-1 rounded-md cursor-pointer"
+                  aria-label="Cerrar explicación IA"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-800">
+                {aiExplanation}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Footer con Acciones */}
@@ -1062,14 +1131,25 @@ export default function PaySlipModal({
             Cerrar
           </button>
 
-          <button
-            type="button"
-            onClick={handleDownloadPDF}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-black rounded-xl text-xs shadow-md shadow-amber-500/20 transition-all cursor-pointer text-center"
-          >
-            <Download className="w-4 h-4 text-slate-950 shrink-0" />
-            <span>Descargar Desprendible PDF</span>
-          </button>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => void handleExplainPayslip()}
+              disabled={isExplainingAI}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold rounded-xl text-xs shadow-sm transition-all cursor-pointer disabled:opacity-60 text-center"
+            >
+              <span>{isExplainingAI ? "⏳ Explicando..." : "🧠 Explicar mi desprendible"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadPDF}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-black rounded-xl text-xs shadow-md shadow-amber-500/20 transition-all cursor-pointer text-center"
+            >
+              <Download className="w-4 h-4 text-slate-950 shrink-0" />
+              <span>Descargar Desprendible PDF</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

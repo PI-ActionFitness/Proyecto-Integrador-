@@ -36,6 +36,8 @@ import { EmployeeMetric } from "@/types/admin";
 import { useAdminConsolidated } from "@/hooks/useAdminConsolidated";
 import PayrollPeriodControlBar from "@/components/admin/PayrollPeriodControlBar";
 import EmployeeConsolidatedTable from "@/components/admin/EmployeeConsolidatedTable";
+import PayrollAiAuditPanel from "@/components/admin/PayrollAiAuditPanel";
+import type { PayrollAuditAlert } from "@/infrastructure/ai/types";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -97,6 +99,38 @@ export default function AdminPage() {
   const [editingEmployee, setEditingEmployee] = useState<EmployeeMetric["employee"] | null>(null);
   const [editingWorkLog, setEditingWorkLog] = useState<{ log: any; employee: any } | null>(null);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState<boolean>(false);
+  const [aiAuditAlerts, setAiAuditAlerts] = useState<PayrollAuditAlert[] | null>(null);
+  const [isAuditingAI, setIsAuditingAI] = useState<boolean>(false);
+
+  const handleRunAiAudit = async () => {
+    setIsAuditingAI(true);
+    try {
+      const res = await fetch("/api/ai/audit-period", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          year: selectedYear,
+          month: selectedMonth,
+          period: selectedPeriod,
+        }),
+      });
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: PayrollAuditAlert[];
+        error?: string;
+      };
+      if (!res.ok || !json.success || !Array.isArray(json.data)) {
+        throw new Error(json.error || "No se pudo ejecutar la auditoría con IA.");
+      }
+      setAiAuditAlerts(json.data);
+      toast.success(`Auditoría completada: ${json.data.length} hallazgo(s) detectado(s).`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Error al auditar la nómina con IA.";
+      toast.error(msg);
+    } finally {
+      setIsAuditingAI(false);
+    }
+  };
 
   // Protección de Rol ADMIN: si es EMPLEADO, redirige al login con error
   useEffect(() => {
@@ -245,6 +279,16 @@ export default function AdminPage() {
               </button>
 
               <button
+                type="button"
+                onClick={() => void handleRunAiAudit()}
+                disabled={isAuditingAI}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-xl text-xs font-black shadow-xs transition-all cursor-pointer disabled:opacity-60 col-span-2 sm:col-span-1"
+                title="Auditar nómina del período con IA antes del cierre"
+              >
+                <span>{isAuditingAI ? "⏳ Auditando..." : "🤖 Auditar Nómina con IA"}</span>
+              </button>
+
+              <button
                 onClick={() => setIsBulkUploadOpen(true)}
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 rounded-xl text-xs font-black shadow-xs transition-all cursor-pointer"
                 title="Importar turnos masivamente desde Excel"
@@ -266,6 +310,15 @@ export default function AdminPage() {
           onToggleClosePeriod={handleToggleClosePeriod}
           onMarkAsPaid={handleMarkAsPaidAdmin}
         />
+
+        {/* Panel de Alertas de Auditoría Pre-Cierre con IA (HU-09) */}
+        {aiAuditAlerts && (
+          <PayrollAiAuditPanel
+            alerts={aiAuditAlerts}
+            periodLabel={`${monthLabel} ${selectedYear} (${selectedPeriod === "ALL" ? "Mes Completo" : selectedPeriod})`}
+            onClose={() => setAiAuditAlerts(null)}
+          />
+        )}
 
         {/* 3 Tarjetas Ejecutivas Minimalistas (KPIs Consolidados) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
