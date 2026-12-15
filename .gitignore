@@ -42,3 +42,6 @@ Thumbs.db
 /backups/*
 !/backups/.gitkeep
 *.sql
+
+# Agents
+.opencode
