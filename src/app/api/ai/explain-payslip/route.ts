@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth/next";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { explainPayslip } from "@/infrastructure/ai/explainPayslip";
+import { checkExplainPayslipRateLimit } from "@/infrastructure/ai/rateLimit";
+import { AI_TIMEOUT_ERROR_MESSAGE, AITimeoutError } from "@/infrastructure/ai/client";
 
 const ExplainPayslipRequestSchema = z.object({
   employeeId: z.string().min(1, "El ID del colaborador es obligatorio."),
@@ -10,8 +12,6 @@ const ExplainPayslipRequestSchema = z.object({
   month: z.coerce.number().int().min(1).max(12),
   period: z.enum(["Q1", "Q2", "ALL"]).default("Q1"),
 });
-
-const ADMIN_ROLES = new Set(["ADMIN", "SUPER_ADMIN"]);
 
 export async function POST(request: Request) {
   try {
@@ -43,10 +43,10 @@ export async function POST(request: Request) {
     }
 
     const userRole = String(session.user.role);
-    const isPrivileged = ADMIN_ROLES.has(userRole);
+    const isAdmin = userRole === "ADMIN";
 
-    // Control de acceso estricto: un EMPLOYEE solo puede explicar su propio desprendible
-    if (!isPrivileged) {
+    // Control de acceso estricto: EMPLOYEE solo su propio employeeId; ADMIN su empresa
+    if (!isAdmin) {
       if (!session.user.employeeId || session.user.employeeId !== parsed.data.employeeId) {
         return NextResponse.json(
           {
@@ -56,6 +56,24 @@ export async function POST(request: Request) {
           { status: 403 }
         );
       }
+    }
+
+    // Rate limiting: máximo 3 llamadas por día por employeeId
+    const rateLimit = checkExplainPayslipRateLimit(parsed.data.employeeId);
+    if (!rateLimit.allowed) {
+      const hours = Math.max(1, Math.ceil(rateLimit.retryAfterSec / 3600));
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Has alcanzado el límite de 3 explicaciones de desprendible por día. Intenta nuevamente en ${hours} hora(s).`,
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(rateLimit.retryAfterSec),
+          },
+        }
+      );
     }
 
     const result = await explainPayslip(
@@ -69,11 +87,23 @@ export async function POST(request: Request) {
       {
         success: true,
         data: result,
+        source: result.source,
       },
       { status: 200 }
     );
   } catch (error) {
     console.error("Error in POST /api/ai/explain-payslip:", error);
+
+    if (error instanceof AITimeoutError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: AI_TIMEOUT_ERROR_MESSAGE,
+        },
+        { status: 504 }
+      );
+    }
+
     const isNotFound =
       error instanceof Error && error.message.toLowerCase().includes("no encontrado");
 

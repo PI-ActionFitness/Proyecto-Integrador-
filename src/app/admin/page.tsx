@@ -37,7 +37,7 @@ import { useAdminConsolidated } from "@/hooks/useAdminConsolidated";
 import PayrollPeriodControlBar from "@/components/admin/PayrollPeriodControlBar";
 import EmployeeConsolidatedTable from "@/components/admin/EmployeeConsolidatedTable";
 import PayrollAiAuditPanel from "@/components/admin/PayrollAiAuditPanel";
-import type { PayrollAuditAlert } from "@/infrastructure/ai/types";
+import type { AIResponseSource, PayrollAuditAlert } from "@/infrastructure/ai/types";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -100,10 +100,21 @@ export default function AdminPage() {
   const [editingWorkLog, setEditingWorkLog] = useState<{ log: any; employee: any } | null>(null);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState<boolean>(false);
   const [aiAuditAlerts, setAiAuditAlerts] = useState<PayrollAuditAlert[] | null>(null);
+  const [aiAuditSource, setAiAuditSource] = useState<AIResponseSource | undefined>(undefined);
+  const [aiAuditError, setAiAuditError] = useState<string | null>(null);
   const [isAuditingAI, setIsAuditingAI] = useState<boolean>(false);
+
+  const employeeNameMap = React.useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const row of data) {
+      map[row.employee.id] = row.employee.name;
+    }
+    return map;
+  }, [data]);
 
   const handleRunAiAudit = async () => {
     setIsAuditingAI(true);
+    setAiAuditError(null);
     try {
       const res = await fetch("/api/ai/audit-period", {
         method: "POST",
@@ -117,15 +128,18 @@ export default function AdminPage() {
       const json = (await res.json()) as {
         success: boolean;
         data?: PayrollAuditAlert[];
+        source?: AIResponseSource;
         error?: string;
       };
       if (!res.ok || !json.success || !Array.isArray(json.data)) {
-        throw new Error(json.error || "No se pudo ejecutar la auditoría con IA.");
+        throw new Error(json.error || "La IA no respondió a tiempo. Intenta de nuevo.");
       }
       setAiAuditAlerts(json.data);
+      setAiAuditSource(json.source);
       toast.success(`Auditoría completada: ${json.data.length} hallazgo(s) detectado(s).`);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Error al auditar la nómina con IA.";
+      const msg = err instanceof Error ? err.message : "La IA no respondió a tiempo. Intenta de nuevo.";
+      setAiAuditError(msg);
       toast.error(msg);
     } finally {
       setIsAuditingAI(false);
@@ -312,11 +326,20 @@ export default function AdminPage() {
         />
 
         {/* Panel de Alertas de Auditoría Pre-Cierre con IA (HU-09) */}
-        {aiAuditAlerts && (
+        {(aiAuditAlerts || aiAuditError) && (
           <PayrollAiAuditPanel
             alerts={aiAuditAlerts}
+            employeeNameMap={employeeNameMap}
             periodLabel={`${monthLabel} ${selectedYear} (${selectedPeriod === "ALL" ? "Mes Completo" : selectedPeriod})`}
-            onClose={() => setAiAuditAlerts(null)}
+            source={aiAuditSource}
+            error={aiAuditError}
+            isRetrying={isAuditingAI}
+            onRetry={() => void handleRunAiAudit()}
+            onClose={() => {
+              setAiAuditAlerts(null);
+              setAiAuditError(null);
+              setAiAuditSource(undefined);
+            }}
           />
         )}
 

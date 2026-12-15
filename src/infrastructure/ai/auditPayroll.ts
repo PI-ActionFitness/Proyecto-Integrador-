@@ -1,24 +1,26 @@
+import { createHash } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { calculateDetailedShiftHours } from "@/lib/calculations";
 import { isColombianHolidayOrSunday, isNextDayHolidayOrSunday } from "@/lib/constants";
 import { getAIProvider } from "./client";
 import {
-  EmployeePeriodSummary,
+  AnonymizedEmployeePeriodSummary,
   PayrollAuditAlert,
   PayrollAuditResponseSchema,
+  PayrollAuditResult,
   PayrollPeriodCode,
 } from "./types";
 
 const AUDIT_SYSTEM_PROMPT = `Eres un auditor experto en nómina colombiana (Código Sustantivo del Trabajo) para Nomiflex.
-Recibirás un JSON resumido por colaborador correspondiente a un período de nómina (quincena o mes).
+Recibirás un JSON resumido y anonimizado por employeeId correspondiente a un período de nómina (quincena o mes).
 Tu tarea es detectar anomalías operativas, riesgos legales o sobrecostos ANTES del cierre de nómina.
-Devuelve EXCLUSIVAMENTE un JSON válido que cumpla el esquema solicitado con una lista de alertas (severity: LOW | MEDIUM | HIGH | CRITICAL, type, employeeName, description, suggestion).
+Devuelve EXCLUSIVAMENTE un JSON válido que cumpla el esquema solicitado con una lista de alertas (severity: LOW | MEDIUM | HIGH | CRITICAL, type, employeeId, description, suggestion).
 Reglas clave:
 - CRITICAL: 7 o más días consecutivos sin descanso obligatorio, o turnos partidos en fin de semana/festivo.
-- HIGH: exceso de horas extras acumuladas (>= 10h en quincena) o carga horaria muy alta.
-- MEDIUM: alta carga nocturna (>= 16h) o rotación inusual en 3 o más sedes.
-- LOW: colaborador activo sin turnos registrados u observación informativa si todo está en orden.
-Responde siempre en español claro y conciso.`;
+- HIGH: overtimeHours > 10 en el período o carga horaria muy alta.
+- MEDIUM: nocturnalHours > 40 en el período o rotación inusual en 3 o más sedes.
+- LOW: colaborador activo sin turnos registrados u observación informativa (employeeId: "GENERAL") si todo está en orden.
+Responde siempre en español claro y conciso. Nunca inventes nombres ni cédulas; usa exclusivamente el employeeId recibido.`;
 
 const AUDIT_JSON_SCHEMA: Record<string, unknown> = {
   type: "object",
@@ -33,11 +35,11 @@ const AUDIT_JSON_SCHEMA: Record<string, unknown> = {
             enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
           },
           type: { type: "string" },
-          employeeName: { type: "string" },
+          employeeId: { type: "string" },
           description: { type: "string" },
           suggestion: { type: "string" },
         },
-        required: ["severity", "type", "employeeName", "description", "suggestion"],
+        required: ["severity", "type", "employeeId", "description", "suggestion"],
         additionalProperties: false,
       },
     },
@@ -67,15 +69,18 @@ function computeMaxConsecutiveDays(isoDates: string[]): number {
   return maxStreak;
 }
 
+export function computeSha256(value: unknown): string {
+  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+}
+
 /**
- * Generador determinista de alertas para modo mock (y pruebas unitarias sin costo de API).
+ * Generador determinista de alertas basado en el JSON anonimizado (modo mock y pruebas).
  */
 export function buildDeterministicAuditAlerts(
-  summaries: EmployeePeriodSummary[],
+  summaries: AnonymizedEmployeePeriodSummary[],
   period: PayrollPeriodCode
 ): PayrollAuditAlert[] {
   const alerts: PayrollAuditAlert[] = [];
-  const overtimeThreshold = period === "ALL" ? 18 : 10;
   const highHoursThreshold = period === "ALL" ? 192 : 96;
 
   for (const emp of summaries) {
@@ -83,9 +88,10 @@ export function buildDeterministicAuditAlerts(
       alerts.push({
         severity: "CRITICAL",
         type: "NO_REST_STREAK",
-        employeeName: emp.employeeName,
+        employeeId: emp.employeeId,
         description: `Registra ${emp.maxConsecutiveWorkDays} días consecutivos laborados sin día de descanso obligatorio.`,
-        suggestion: "Verifica si faltó registrar un día de DESCANSO o programa descanso compensatorio antes de cerrar la nómina.",
+        suggestion:
+          "Verifica si faltó registrar un día de DESCANSO o programa descanso compensatorio antes de cerrar la nómina.",
       });
     }
 
@@ -93,37 +99,41 @@ export function buildDeterministicAuditAlerts(
       alerts.push({
         severity: "CRITICAL",
         type: "WEEKEND_SPLIT_SHIFT",
-        employeeName: emp.employeeName,
+        employeeId: emp.employeeId,
         description: `Tiene ${emp.weekendPartidoCount} turno(s) tipo PARTIDO registrado(s) en fin de semana o festivo.`,
-        suggestion: "Revisa la política operativa de turnos partidos y corrige el tipo de turno si corresponde a novedad.",
+        suggestion:
+          "Revisa la política operativa de turnos partidos y corrige el tipo de turno si corresponde a novedad.",
       });
     }
 
-    if (emp.overtimeHours >= overtimeThreshold) {
+    if (emp.overtimeHours > 10) {
       alerts.push({
         severity: "HIGH",
         type: "OVERTIME_ANOMALY",
-        employeeName: emp.employeeName,
-        description: `Acumula ${emp.overtimeHours}h extras en el período (${emp.totalHours}h totales), generando sobrecosto suplementario.`,
-        suggestion: "Valida las autorizaciones de horas extras y revisa la distribución de turnos del equipo.",
+        employeeId: emp.employeeId,
+        description: `Acumula ${emp.overtimeHours}h extras en el período (${emp.totalHours}h totales), superando el umbral de 10h.`,
+        suggestion:
+          "Valida las autorizaciones de horas extras y revisa la distribución de turnos del equipo.",
       });
     } else if (emp.totalHours >= highHoursThreshold) {
       alerts.push({
         severity: "HIGH",
         type: "EXCESSIVE_HOURS",
-        employeeName: emp.employeeName,
+        employeeId: emp.employeeId,
         description: `Supera las ${highHoursThreshold}h acumuladas en el período (${emp.totalHours}h en ${emp.shiftsCount} turnos).`,
-        suggestion: "Confirma que no existan turnos duplicados o errores en las horas de entrada/salida.",
+        suggestion:
+          "Confirma que no existan turnos duplicados o errores en las horas de entrada/salida.",
       });
     }
 
-    if (emp.nightHours >= 16) {
+    if (emp.nocturnalHours > 40) {
       alerts.push({
         severity: "MEDIUM",
         type: "HIGH_NIGHT_SURCHARGE",
-        employeeName: emp.employeeName,
-        description: `Concentra ${emp.nightHours}h nocturnas con recargo del 35% en el período.`,
-        suggestion: "Evalúa rotar los cierres nocturnos entre el equipo para equilibrar fatiga y costo de nómina.",
+        employeeId: emp.employeeId,
+        description: `Concentra ${emp.nocturnalHours}h nocturnas con recargo del 35% en el período (umbral: 40h).`,
+        suggestion:
+          "Evalúa rotar los cierres nocturnos entre el equipo para equilibrar fatiga y costo de nómina.",
       });
     }
 
@@ -131,9 +141,10 @@ export function buildDeterministicAuditAlerts(
       alerts.push({
         severity: "MEDIUM",
         type: "MULTI_LOCATION_ROTATION",
-        employeeName: emp.employeeName,
+        employeeId: emp.employeeId,
         description: `Registró turnos en ${emp.distinctLocationsCount} sedes distintas durante el período.`,
-        suggestion: "Confirma que los centros de costos asignados a cada turno correspondan a la sede real laborada.",
+        suggestion:
+          "Confirma que los centros de costos asignados a cada turno correspondan a la sede real laborada.",
       });
     }
 
@@ -141,9 +152,11 @@ export function buildDeterministicAuditAlerts(
       alerts.push({
         severity: "LOW",
         type: "NO_SHIFTS_RECORDED",
-        employeeName: emp.employeeName,
-        description: "Colaborador activo sin turnos ni descansos registrados en este período.",
-        suggestion: "Confirma si estuvo en vacaciones, incapacidad o si aún falta cargar sus turnos antes del cierre.",
+        employeeId: emp.employeeId,
+        description:
+          "Colaborador activo sin turnos ni descansos registrados en este período.",
+        suggestion:
+          "Confirma si estuvo en vacaciones, incapacidad o si aún falta cargar sus turnos antes del cierre.",
       });
     }
   }
@@ -152,9 +165,10 @@ export function buildDeterministicAuditAlerts(
     alerts.push({
       severity: "LOW",
       type: "PAYROLL_HEALTHY",
-      employeeName: "Equipo General",
+      employeeId: "GENERAL",
       description: `Se auditaron ${summaries.length} colaborador(es) en el período ${period} sin detectar anomalías críticas ni excesos de recargos.`,
-      suggestion: "La nómina presenta parámetros consistentes y está lista para proceder con el cierre.",
+      suggestion:
+        "La nómina presenta parámetros consistentes y está lista para proceder con el cierre.",
     });
   }
 
@@ -163,14 +177,18 @@ export function buildDeterministicAuditAlerts(
 }
 
 /**
- * Audita un período de nómina (pre-cierre) enviando únicamente un JSON resumido por empleado a la IA.
+ * Audita un período de nómina (pre-cierre):
+ * - Anonimiza el payload (solo employeeId, sin nombre, cédula, correo ni salario).
+ * - Usa caché SHA-256 en AiAuditCache para evitar llamadas repetidas a la IA.
+ * - Si la IA falla o da timeout, no guarda nada en caché y propaga el error.
  */
 export async function auditPayrollPeriod(
   companyId: string | null | undefined,
   year: number,
   month: number,
   period: PayrollPeriodCode = "Q1"
-): Promise<PayrollAuditAlert[]> {
+): Promise<PayrollAuditResult> {
+  const normalizedCompanyId = companyId?.trim() || "default";
   const isQ1 = period === "Q1";
   const isQ2 = period === "Q2";
   const startDay = isQ2 ? 16 : 1;
@@ -181,7 +199,7 @@ export async function auditPayrollPeriod(
 
   const employees = await prisma.employee.findMany({
     where: { isActive: true },
-    orderBy: { name: "asc" },
+    orderBy: { id: "asc" },
     include: {
       workLogs: {
         where: {
@@ -195,12 +213,12 @@ export async function auditPayrollPeriod(
     },
   });
 
-  const summaries: EmployeePeriodSummary[] = employees.map((emp) => {
+  // Resumen estrictamente anonimizado: NUNCA incluye name, documentNumber, email ni baseSalary
+  const summaries: AnonymizedEmployeePeriodSummary[] = employees.map((emp) => {
     let totalHours = 0;
     let overtimeHours = 0;
-    let nightHours = 0;
+    let nocturnalHours = 0;
     let holidayHours = 0;
-    let totalPayment = 0;
     let shiftsCount = 0;
     let restDaysCount = 0;
     let weekendPartidoCount = 0;
@@ -246,7 +264,7 @@ export async function auditPayrollPeriod(
         breakdown.extraNightHours +
         breakdown.extraHolidayDayHours +
         breakdown.extraHolidayNightHours;
-      nightHours +=
+      nocturnalHours +=
         breakdown.nightSurchargeHours +
         breakdown.holidayNightHours +
         breakdown.extraNightHours +
@@ -254,38 +272,55 @@ export async function auditPayrollPeriod(
       if (log.isHoliday) {
         holidayHours += log.hoursWorked;
       }
-      totalPayment += log.totalPayment;
     }
 
     return {
       employeeId: emp.id,
-      employeeName: emp.name,
       role: emp.role,
-      baseSalary: emp.baseSalary,
       shiftsCount,
       restDaysCount,
       totalHours: Number(totalHours.toFixed(2)),
       overtimeHours: Number(overtimeHours.toFixed(2)),
-      nightHours: Number(nightHours.toFixed(2)),
+      nocturnalHours: Number(nocturnalHours.toFixed(2)),
       holidayHours: Number(holidayHours.toFixed(2)),
-      totalPayment: Math.round(totalPayment),
       maxConsecutiveWorkDays: computeMaxConsecutiveDays(workedDates),
       distinctLocationsCount: locationIds.size,
       weekendPartidoCount,
     };
   });
 
+  const periodKey = `${year}-${String(month).padStart(2, "0")}-${period}`;
   const payloadForAI = {
-    companyId: companyId || "default",
-    period: `${year}-${String(month).padStart(2, "0")}-${period}`,
+    companyId: normalizedCompanyId,
+    period: periodKey,
     employeesCount: summaries.length,
-    employees: summaries.map(({ employeeId: _omitId, ...safeSummary }) => safeSummary),
+    employees: summaries,
   };
 
+  const inputHash = computeSha256(payloadForAI);
+  const cacheKey = `audit:${normalizedCompanyId}:${periodKey}`;
+
+  // 1. Verificar caché por hash SHA-256
+  const cached = await prisma.aiAuditCache.findUnique({
+    where: { cacheKey },
+  });
+
+  if (cached && cached.inputHash === inputHash) {
+    const parsedCached = PayrollAuditResponseSchema.safeParse(cached.payload);
+    if (parsedCached.success) {
+      return {
+        alerts: parsedCached.data.alerts,
+        source: "cache",
+        inputHash,
+      };
+    }
+  }
+
+  // 2. Invocar proveedor de IA (si falla o da timeout, propaga error sin escribir caché)
   const aiClient = getAIProvider();
   const rawResult = await aiClient.generateStructuredJSON<{ alerts: PayrollAuditAlert[] }>({
     systemPrompt: AUDIT_SYSTEM_PROMPT,
-    userPrompt: `Audita el siguiente resumen de nómina pre-cierre:\n${JSON.stringify(payloadForAI, null, 2)}`,
+    userPrompt: `Audita el siguiente resumen anonimizado de nómina pre-cierre:\n${JSON.stringify(payloadForAI, null, 2)}`,
     schemaName: "payroll_audit_alerts",
     jsonSchema: AUDIT_JSON_SCHEMA,
     mockResponse: () => ({
@@ -294,9 +329,28 @@ export async function auditPayrollPeriod(
   });
 
   const parsed = PayrollAuditResponseSchema.safeParse(rawResult);
-  if (!parsed.success) {
-    return buildDeterministicAuditAlerts(summaries, period);
-  }
+  const alerts = parsed.success
+    ? parsed.data.alerts
+    : buildDeterministicAuditAlerts(summaries, period);
 
-  return parsed.data.alerts;
+  // 3. Persistir resultado en caché por hash
+  await prisma.aiAuditCache.upsert({
+    where: { cacheKey },
+    update: {
+      inputHash,
+      payload: { alerts },
+    },
+    create: {
+      cacheKey,
+      kind: "AUDIT_PERIOD",
+      inputHash,
+      payload: { alerts },
+    },
+  });
+
+  return {
+    alerts,
+    source: "ai",
+    inputHash,
+  };
 }

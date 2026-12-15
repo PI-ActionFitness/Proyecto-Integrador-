@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export type AIProviderName = "mock" | "gemini" | "openai";
 
+export type AIResponseSource = "cache" | "ai";
+
 export type PayrollPeriodCode = "Q1" | "Q2" | "ALL";
 
 export type AuditSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
@@ -9,7 +11,7 @@ export type AuditSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 export const PayrollAuditAlertSchema = z.object({
   severity: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]),
   type: z.string().min(1),
-  employeeName: z.string().min(1),
+  employeeId: z.string().min(1),
   description: z.string().min(1),
   suggestion: z.string().min(1),
 });
@@ -20,49 +22,55 @@ export const PayrollAuditResponseSchema = z.object({
   alerts: z.array(PayrollAuditAlertSchema),
 });
 
-export interface EmployeePeriodSummary {
+export interface PayrollAuditResult {
+  alerts: PayrollAuditAlert[];
+  source: AIResponseSource;
+  inputHash: string;
+}
+
+/**
+ * Resumen estrictamente anonimizado por empleado (sin nombre, cédula, correo ni salario).
+ */
+export interface AnonymizedEmployeePeriodSummary {
   employeeId: string;
-  employeeName: string;
   role: string;
-  baseSalary: number;
   shiftsCount: number;
   restDaysCount: number;
   totalHours: number;
   overtimeHours: number;
-  nightHours: number;
+  nocturnalHours: number;
   holidayHours: number;
-  totalPayment: number;
   maxConsecutiveWorkDays: number;
   distinctLocationsCount: number;
   weekendPartidoCount: number;
 }
 
-export interface PayslipBreakdown {
-  employeeId: string;
-  employeeName: string;
-  role: string;
+/**
+ * Proporciones y porcentajes anonimizados del desprendible (sin salario absoluto ni PII).
+ */
+export interface AnonymizedPayslipRatios {
   periodLabel: string;
-  basicSalary: number;
-  ibc: number;
-  transportAllowance: number;
-  surchargesTotal: number;
-  overtimeAmount: number;
-  nightSurchargeAmount: number;
-  holidayAmount: number;
-  healthDeduction: number;
-  pensionDeduction: number;
-  otherDeductions: number;
-  totalDeductions: number;
-  netPay: number;
   shiftsCount: number;
   totalHours: number;
+  ibcRatio: number;
+  recargoNocturnoPorcentaje: number;
+  horasExtrasPorcentaje: number;
+  recargoFestivoPorcentaje: number;
+  auxilioTransportePorcentaje: number;
+  saludPorcentaje: number;
+  pensionPorcentaje: number;
+  totalDeduccionesPorcentaje: number;
+  netoPorcentaje: number;
+  aplicaAuxilioTransporte: boolean;
 }
 
 export interface PayslipExplanationResult {
   explanation: string;
   periodLabel: string;
   provider: AIProviderName;
-  breakdown: PayslipBreakdown;
+  source: AIResponseSource;
+  inputHash: string;
+  ratios: AnonymizedPayslipRatios;
 }
 
 export interface StructuredJsonRequest<T> {

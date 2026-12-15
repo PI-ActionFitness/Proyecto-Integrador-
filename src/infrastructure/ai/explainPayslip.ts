@@ -1,3 +1,5 @@
+import { createHash } from "crypto";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { calculateShiftWithTimes } from "@/lib/calculations";
 import {
@@ -8,8 +10,8 @@ import {
 } from "@/lib/constants";
 import { getAIProvider } from "./client";
 import {
+  AnonymizedPayslipRatios,
   PayrollPeriodCode,
-  PayslipBreakdown,
   PayslipExplanationResult,
 } from "./types";
 
@@ -29,45 +31,64 @@ const MONTH_NAMES = [
 ];
 
 const EXPLAIN_PAYSLIP_SYSTEM_PROMPT = `Eres un asistente amable de nómina colombiana en Nomiflex.
-Tu tarea es explicarle a un colaborador su desprendible de pago en UN SOLO PÁRRAFO claro, cercano y fácil de entender en español.
-Reglas:
-- Explica con cifras exactas en pesos colombianos (COP) cuánto corresponde a Salario Básico, Recargos/Horas Extras (si aplica), Auxilio de Transporte (si aplica), qué es el IBC (Ingreso Base de Cotización, aclarando que el Auxilio de Transporte no entra en el IBC), y las deducciones legales de Salud (4%) y Pensión (4%).
-- Cierra confirmando el Total Neto a Pagar.
-- No uses jerga contable compleja ni listas largas; entrega un párrafo natural y transparente.`;
+Recibirás únicamente proporciones y porcentajes anonimizados de un desprendible de pago (sin nombre, cédula ni salario absoluto).
+Tu tarea es explicar al colaborador en UN SOLO PÁRRAFO claro, cercano y en español qué significan los conceptos de su desprendible:
+- Cómo los recargos (nocturnos, extras, festivos) se suman sobre el salario básico.
+- Qué es el IBC (Ingreso Base de Cotización) y por qué el Auxilio de Transporte no entra en el IBC.
+- Por qué se descuentan los aportes obligatorios de ley (4% Salud EPS y 4% Pensión AFP sobre el IBC).
+- Qué proporción final corresponde al pago neto.
+Usa un tono transparente y fácil de entender, sin jerga contable compleja.`;
 
-function formatCOP(amount: number): string {
-  return `$${Math.round(amount).toLocaleString("es-CO")} COP`;
+const CachedExplanationSchema = z.object({
+  explanation: z.string().min(1),
+});
+
+function roundPercent(part: number, whole: number): number {
+  if (whole <= 0) return 0;
+  return Number(((part / whole) * 100).toFixed(2));
+}
+
+function computeSha256(value: unknown): string {
+  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
 /**
- * Generador determinista en español claro para modo mock y pruebas unitarias.
+ * Generador determinista basado únicamente en proporciones y porcentajes anonimizados.
  */
 export function buildDeterministicPayslipExplanation(
-  breakdown: PayslipBreakdown
+  ratios: AnonymizedPayslipRatios
 ): string {
-  const firstName = breakdown.employeeName.split(" ")[0] || breakdown.employeeName;
+  const surchargeParts: string[] = [];
+  if (ratios.recargoNocturnoPorcentaje > 0) {
+    surchargeParts.push(`recargo nocturno (${ratios.recargoNocturnoPorcentaje}% del básico)`);
+  }
+  if (ratios.horasExtrasPorcentaje > 0) {
+    surchargeParts.push(`horas extras (${ratios.horasExtrasPorcentaje}% del básico)`);
+  }
+  if (ratios.recargoFestivoPorcentaje > 0) {
+    surchargeParts.push(`recargo dominical/festivo (${ratios.recargoFestivoPorcentaje}% del básico)`);
+  }
 
   const surchargesText =
-    breakdown.surchargesTotal > 0
-      ? ` más ${formatCOP(breakdown.surchargesTotal)} por concepto de recargos y trabajo suplementario en ${breakdown.shiftsCount} turno(s) (${breakdown.totalHours}h)`
-      : ` sin recargos adicionales registrados en este período`;
+    surchargeParts.length > 0
+      ? ` Además de tu salario básico, acumulaste trabajo suplementario en ${ratios.shiftsCount} turno(s) (${ratios.totalHours}h) correspondiente a ${surchargeParts.join(", ")}.`
+      : ` En este período no se registraron recargos adicionales sobre tu salario básico.`;
 
-  const transportText =
-    breakdown.transportAllowance > 0
-      ? ` Además, recibes ${formatCOP(breakdown.transportAllowance)} de Auxilio de Transporte, el cual se suma completo a tu pago y no se tiene en cuenta para descuentos de seguridad social.`
-      : ` En este período no aplica Auxilio de Transporte según el tope legal de 2 SMMLV.`;
+  const transportText = ratios.aplicaAuxilioTransporte
+    ? ` También recibes Auxilio de Transporte (equivalente al ${ratios.auxilioTransportePorcentaje}% de tu básico), el cual se paga completo y por ley queda excluido del IBC.`
+    : ` En este período no aplica Auxilio de Transporte según el tope legal vigente de 2 SMMLV.`;
 
   return (
-    `Hola ${firstName}, en tu desprendible de ${breakdown.periodLabel} tu pago parte de un Salario Básico de ${formatCOP(breakdown.basicSalary)}${surchargesText}. ` +
-    `Sobre tu IBC (Ingreso Base de Cotización) de ${formatCOP(breakdown.ibc)} —que suma tu básico y recargos salariales— se aplican los aportes obligatorios de ley: 4% de Salud EPS (${formatCOP(breakdown.healthDeduction)}) y 4% de Pensión AFP (${formatCOP(breakdown.pensionDeduction)}), para un total de deducciones de ${formatCOP(breakdown.totalDeductions)}.` +
-    `${transportText} ` +
-    `Al sumar tus ingresos y restar las deducciones de ley, tu total neto a recibir es de ${formatCOP(breakdown.netPay)}.`
+    `En tu desprendible de ${ratios.periodLabel}, tu pago parte del salario básico del período.${surchargesText}` +
+    ` Tu IBC (Ingreso Base de Cotización) representa ${ratios.ibcRatio}x de tu básico porque suma únicamente los ingresos salariales.` +
+    ` Sobre ese IBC se calculan los aportes obligatorios de ley: ${ratios.saludPorcentaje}% para Salud (EPS) y ${ratios.pensionPorcentaje}% para Pensión (AFP), sumando un ${ratios.totalDeduccionesPorcentaje}% de deducciones legales sobre el IBC.${transportText}` +
+    ` Tras aplicar estos conceptos, tu pago neto final equivale al ${ratios.netoPorcentaje}% del total devengado en el período.`
   );
 }
 
 /**
- * Calcula el desglose determinista del desprendible del colaborador y genera
- * una explicación en lenguaje natural con el proveedor de IA activo (mock/gemini/openai).
+ * Calcula proporciones anonimizadas del desprendible (sin salario absoluto ni PII),
+ * verifica caché SHA-256 en AiAuditCache y genera la explicación en lenguaje simple.
  */
 export async function explainPayslip(
   employeeId: string,
@@ -130,22 +151,15 @@ export async function explainPayslip(
 
     overtimeAmount += calc.overtimePayment;
     if (log.isHoliday) {
-      // Recargo dominical/festivo sobre el valor base de la hora
       const baseRegular = calc.regularHours * calc.hourlyRate;
       holidayAmount += Math.max(0, calc.regularPayment - baseRegular);
     } else {
-      // Recargo nocturno ordinario (35% sobre hora base)
       const nightExtra = calc.regularNightHours * calc.hourlyRate * 0.35;
       nightSurchargeAmount += nightExtra;
     }
   }
 
-  overtimeAmount = Math.round(overtimeAmount);
-  nightSurchargeAmount = Math.round(nightSurchargeAmount);
-  holidayAmount = Math.round(holidayAmount);
-
-  const surchargesTotal = overtimeAmount + nightSurchargeAmount + holidayAmount;
-
+  const surchargesTotal = Math.round(overtimeAmount + nightSurchargeAmount + holidayAmount);
   const eligibleForTransport = employee.baseSalary <= LIMITE_AUXILIO_TRANSPORTE;
   const transportAllowance = eligibleForTransport
     ? period === "ALL"
@@ -153,13 +167,13 @@ export async function explainPayslip(
       : AUXILIO_TRANSPORTE_QUINCENAL
     : 0;
 
-  // IBC incluye salario básico y recargos salariales; excluye auxilio de transporte
+  // IBC = Básico + Recargos salariales (Auxilio de Transporte excluido por ley)
   const ibc = basicSalary + surchargesTotal;
   const healthDeduction = Math.round(ibc * 0.04);
   const pensionDeduction = Math.round(ibc * 0.04);
-  const otherDeductions = 0;
-  const totalDeductions = healthDeduction + pensionDeduction + otherDeductions;
-  const netPay = basicSalary + surchargesTotal + transportAllowance - totalDeductions;
+  const totalDeductions = healthDeduction + pensionDeduction;
+  const grossTotal = basicSalary + surchargesTotal + transportAllowance;
+  const netPay = grossTotal - totalDeductions;
 
   const monthName = MONTH_NAMES[month - 1] || `Mes ${month}`;
   const periodLabel =
@@ -169,56 +183,75 @@ export async function explainPayslip(
       ? `Quincena 2 (16-${endDay} ${monthName} ${year})`
       : `${monthName} ${year} (Mes Completo)`;
 
-  const breakdown: PayslipBreakdown = {
-    employeeId: employee.id,
-    employeeName: employee.name,
-    role: employee.role,
+  // Payload estrictamente anonimizado: solo ratios y porcentajes (sin salario absoluto ni PII)
+  const ratios: AnonymizedPayslipRatios = {
     periodLabel,
-    basicSalary,
-    ibc,
-    transportAllowance,
-    surchargesTotal,
-    overtimeAmount,
-    nightSurchargeAmount,
-    holidayAmount,
-    healthDeduction,
-    pensionDeduction,
-    otherDeductions,
-    totalDeductions,
-    netPay,
     shiftsCount,
     totalHours: Number(totalHours.toFixed(2)),
+    ibcRatio: basicSalary > 0 ? Number((ibc / basicSalary).toFixed(3)) : 1,
+    recargoNocturnoPorcentaje: roundPercent(nightSurchargeAmount, basicSalary),
+    horasExtrasPorcentaje: roundPercent(overtimeAmount, basicSalary),
+    recargoFestivoPorcentaje: roundPercent(holidayAmount, basicSalary),
+    auxilioTransportePorcentaje: roundPercent(transportAllowance, basicSalary),
+    saludPorcentaje: 4,
+    pensionPorcentaje: 4,
+    totalDeduccionesPorcentaje: 8,
+    netoPorcentaje: roundPercent(netPay, grossTotal),
+    aplicaAuxilioTransporte: eligibleForTransport,
   };
 
+  const inputHash = computeSha256(ratios);
+  const periodKey = `${year}-${String(month).padStart(2, "0")}-${period}`;
+  const cacheKey = `payslip:${employee.id}:${periodKey}`;
   const aiClient = getAIProvider();
+
+  // 1. Verificar caché por hash SHA-256
+  const cached = await prisma.aiAuditCache.findUnique({
+    where: { cacheKey },
+  });
+
+  if (cached && cached.inputHash === inputHash) {
+    const parsedCached = CachedExplanationSchema.safeParse(cached.payload);
+    if (parsedCached.success) {
+      return {
+        explanation: parsedCached.data.explanation,
+        periodLabel,
+        provider: aiClient.name,
+        source: "cache",
+        inputHash,
+        ratios,
+      };
+    }
+  }
+
+  // 2. Invocar IA solo con porcentajes y proporciones (si da timeout/falla, no guarda caché)
   const explanation = await aiClient.generateText({
     systemPrompt: EXPLAIN_PAYSLIP_SYSTEM_PROMPT,
-    userPrompt: `Explica el siguiente desprendible de pago en lenguaje claro:\n${JSON.stringify(
-      {
-        colaborador: breakdown.employeeName,
-        periodo: breakdown.periodLabel,
-        basico: breakdown.basicSalary,
-        recargosTotales: breakdown.surchargesTotal,
-        horasExtras: breakdown.overtimeAmount,
-        recargoNocturno: breakdown.nightSurchargeAmount,
-        recargoFestivo: breakdown.holidayAmount,
-        auxilioTransporte: breakdown.transportAllowance,
-        ibc: breakdown.ibc,
-        salud4Porciento: breakdown.healthDeduction,
-        pension4Porciento: breakdown.pensionDeduction,
-        totalDeducciones: breakdown.totalDeductions,
-        netoAPagar: breakdown.netPay,
-      },
-      null,
-      2
-    )}`,
-    mockResponse: () => buildDeterministicPayslipExplanation(breakdown),
+    userPrompt: `Explica este desprendible usando únicamente las proporciones y porcentajes recibidos:\n${JSON.stringify(ratios, null, 2)}`,
+    mockResponse: () => buildDeterministicPayslipExplanation(ratios),
+  });
+
+  // 3. Persistir en caché por hash
+  await prisma.aiAuditCache.upsert({
+    where: { cacheKey },
+    update: {
+      inputHash,
+      payload: { explanation },
+    },
+    create: {
+      cacheKey,
+      kind: "EXPLAIN_PAYSLIP",
+      inputHash,
+      payload: { explanation },
+    },
   });
 
   return {
     explanation,
     periodLabel,
     provider: aiClient.name,
-    breakdown,
+    source: "ai",
+    inputHash,
+    ratios,
   };
 }

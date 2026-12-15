@@ -95,14 +95,17 @@ export default function PaySlipModal({
     "QUINCENA_1"
   );
   const [aiExplanation, setAiExplanation] = useState<string | null>(null);
+  const [aiExplainError, setAiExplainError] = useState<string | null>(null);
   const [isExplainingAI, setIsExplainingAI] = useState<boolean>(false);
 
   useEffect(() => {
     setAiExplanation(null);
+    setAiExplainError(null);
   }, [periodType, isOpen, employee.id, selectedMonth, selectedYear]);
 
   const handleExplainPayslip = async () => {
     setIsExplainingAI(true);
+    setAiExplainError(null);
     try {
       const apiPeriod =
         periodType === "QUINCENA_1"
@@ -129,12 +132,13 @@ export default function PaySlipModal({
       };
 
       if (!res.ok || !json.success || !json.data?.explanation) {
-        throw new Error(json.error || "No se pudo generar la explicación.");
+        throw new Error(json.error || "La IA no respondió a tiempo. Intenta de nuevo.");
       }
 
       setAiExplanation(json.data.explanation);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Error al explicar el desprendible.";
+      const msg = err instanceof Error ? err.message : "La IA no respondió a tiempo. Intenta de nuevo.";
+      setAiExplainError(msg);
       toast.error(msg);
     } finally {
       setIsExplainingAI(false);
@@ -1096,6 +1100,24 @@ export default function PaySlipModal({
               </span>
             </div>
           </div>
+
+          {/* Error de IA con botón Reintentar */}
+          {aiExplainError && (
+            <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-start gap-2 text-xs font-semibold">
+                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <span>{aiExplainError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleExplainPayslip()}
+                disabled={isExplainingAI}
+                className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+              >
+                {isExplainingAI ? "Reintentando..." : "Reintentar"}
+              </button>
+            </div>
+          )}
 
           {/* Explicación en Lenguaje Simple con IA (HU-11) */}
           {aiExplanation && (

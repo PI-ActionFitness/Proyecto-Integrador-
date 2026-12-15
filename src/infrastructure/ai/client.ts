@@ -5,11 +5,47 @@ import type {
   TextGenerationRequest,
 } from "./types";
 
+export const AI_REQUEST_TIMEOUT_MS = 10_000; // 10 segundos
+export const AI_TIMEOUT_ERROR_MESSAGE = "La IA no respondió a tiempo. Intenta de nuevo.";
+
+export class AITimeoutError extends Error {
+  constructor(message: string = AI_TIMEOUT_ERROR_MESSAGE) {
+    super(message);
+    this.name = "AITimeoutError";
+  }
+}
+
 function extractJsonObject(raw: string): unknown {
   const trimmed = raw.trim();
   const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fencedMatch ? fencedMatch[1].trim() : trimmed;
   return JSON.parse(candidate);
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number = AI_REQUEST_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.name === "AbortError" || error.message.toLowerCase().includes("abort"))
+    ) {
+      throw new AITimeoutError();
+    }
+    throw new AITimeoutError();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const mockClient: AIClient = {
@@ -32,7 +68,7 @@ function createGeminiClient(apiKey: string): AIClient {
     name: "gemini",
 
     async generateStructuredJSON<T>(request: StructuredJsonRequest<T>): Promise<unknown> {
-      const response = await fetch(endpoint, {
+      const response = await fetchWithTimeout(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -54,7 +90,7 @@ function createGeminiClient(apiKey: string): AIClient {
       });
 
       if (!response.ok) {
-        throw new Error(`Gemini API respondió con estado ${response.status}`);
+        throw new AITimeoutError();
       }
 
       const payload = (await response.json()) as {
@@ -65,14 +101,14 @@ function createGeminiClient(apiKey: string): AIClient {
 
       const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
       if (!rawText) {
-        throw new Error("Gemini API no devolvió contenido estructurado");
+        throw new AITimeoutError();
       }
 
       return extractJsonObject(rawText);
     },
 
     async generateText(request: TextGenerationRequest): Promise<string> {
-      const response = await fetch(endpoint, {
+      const response = await fetchWithTimeout(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -92,7 +128,7 @@ function createGeminiClient(apiKey: string): AIClient {
       });
 
       if (!response.ok) {
-        throw new Error(`Gemini API respondió con estado ${response.status}`);
+        throw new AITimeoutError();
       }
 
       const payload = (await response.json()) as {
@@ -103,7 +139,7 @@ function createGeminiClient(apiKey: string): AIClient {
 
       const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
       if (!rawText) {
-        throw new Error("Gemini API no devolvió texto");
+        throw new AITimeoutError();
       }
 
       return rawText;
@@ -118,7 +154,7 @@ function createOpenAIClient(apiKey: string): AIClient {
     name: "openai",
 
     async generateStructuredJSON<T>(request: StructuredJsonRequest<T>): Promise<unknown> {
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      const response = await fetchWithTimeout("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -143,7 +179,7 @@ function createOpenAIClient(apiKey: string): AIClient {
       });
 
       if (!response.ok) {
-        throw new Error(`OpenAI API respondió con estado ${response.status}`);
+        throw new AITimeoutError();
       }
 
       const payload = (await response.json()) as {
@@ -152,14 +188,14 @@ function createOpenAIClient(apiKey: string): AIClient {
 
       const rawText = payload.choices?.[0]?.message?.content;
       if (!rawText) {
-        throw new Error("OpenAI API no devolvió contenido estructurado");
+        throw new AITimeoutError();
       }
 
       return extractJsonObject(rawText);
     },
 
     async generateText(request: TextGenerationRequest): Promise<string> {
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      const response = await fetchWithTimeout("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -176,7 +212,7 @@ function createOpenAIClient(apiKey: string): AIClient {
       });
 
       if (!response.ok) {
-        throw new Error(`OpenAI API respondió con estado ${response.status}`);
+        throw new AITimeoutError();
       }
 
       const payload = (await response.json()) as {
@@ -185,7 +221,7 @@ function createOpenAIClient(apiKey: string): AIClient {
 
       const rawText = payload.choices?.[0]?.message?.content?.trim();
       if (!rawText) {
-        throw new Error("OpenAI API no devolvió texto");
+        throw new AITimeoutError();
       }
 
       return rawText;

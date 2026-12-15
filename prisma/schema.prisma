@@ -142,3 +142,15 @@ model AuditLog {
   @@index([resource])
   @@index([userId])
 }
+
+model AiAuditCache {
+  id        String   @id @default(uuid())
+  cacheKey  String   @unique // ej. 'audit:default:2026-10-Q1' o 'payslip:emp-uuid:2026-10-Q1'
+  kind      String   // 'AUDIT_PERIOD' | 'EXPLAIN_PAYSLIP'
+  inputHash String   // SHA-256 del payload anonimizado enviado al modelo
+  payload   Json     // Resultado cacheado (alerts[] o explicación)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([kind])
+}
