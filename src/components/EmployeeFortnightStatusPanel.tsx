@@ -17,7 +17,16 @@ import {
   EmployeesShiftStatusData,
   FortnightPeriod,
   FortnightStatus,
+  getColombiaDate,
+  toColombiaIsoDate,
 } from "@/lib/fortnight-status";
+
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
 import EmployeeFortnightDetailModal from "@/components/EmployeeFortnightDetailModal";
 
 const MONTHS = [
@@ -80,7 +89,7 @@ export default function EmployeeFortnightStatusPanel({
   onSelectMissingDay,
   onDataChanged,
 }: EmployeeFortnightStatusPanelProps) {
-  const now = useMemo(() => new Date(), []);
+  const now = useMemo(() => getColombiaDate(), []);
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth() + 1);
   const [selectedPeriod, setSelectedPeriod] = useState<FortnightPeriod>(
@@ -147,12 +156,12 @@ export default function EmployeeFortnightStatusPanel({
 
   const filteredEmployees = useMemo(() => {
     const list = statusData?.employees || [];
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeSearchText(searchQuery.trim());
     if (!q) return list;
     return list.filter(
       (emp) =>
-        emp.name.toLowerCase().includes(q) ||
-        emp.documentNumber.toLowerCase().includes(q)
+        normalizeSearchText(emp.name).includes(q) ||
+        normalizeSearchText(emp.documentNumber).includes(q)
     );
   }, [statusData, searchQuery]);
 
@@ -369,12 +378,18 @@ export default function EmployeeFortnightStatusPanel({
                     </td>
 
                     <td className="py-3 px-3 text-center">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border ${statusInfo.className}`}
-                      >
-                        {statusInfo.icon}
-                        <span>{statusInfo.label}</span>
-                      </span>
+                      {statusData?.isPeriodClosed ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border bg-slate-100 text-slate-700 border-slate-300">
+                          🔒 Cerrada · {emp.missingCount} faltantes históricos
+                        </span>
+                      ) : (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border ${statusInfo.className}`}
+                        >
+                          {statusInfo.icon}
+                          <span>{statusInfo.label}</span>
+                        </span>
+                      )}
                     </td>
 
                     <td className="py-3 px-4 text-right">
@@ -403,7 +418,7 @@ export default function EmployeeFortnightStatusPanel({
         year={selectedYear}
         month={selectedMonth}
         period={selectedPeriod}
-        today={statusData?.today || new Date().toISOString().split("T")[0]}
+        today={statusData?.today || toColombiaIsoDate(new Date())}
         isPeriodClosed={Boolean(statusData?.isPeriodClosed)}
         locations={locations}
         onSelectMissingDay={onSelectMissingDay}

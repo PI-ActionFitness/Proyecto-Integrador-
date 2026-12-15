@@ -10,6 +10,7 @@ import {
   EmployeeFortnightWorkLog,
   getFortnightBounds,
   pad2,
+  toColombiaIsoDate,
   toIsoDateUTC,
 } from "@/lib/fortnight-status";
 
@@ -23,13 +24,6 @@ const QuerySchema = z.object({
   locationId: z.string().optional(),
   companyId: z.string().optional(),
 });
-
-function getTodayIsoColombia(): string {
-  // Fecha local Colombia (UTC-5) para evaluar días pasados vs futuros
-  const now = new Date();
-  const bogota = new Date(now.getTime() - 5 * 60 * 60 * 1000);
-  return bogota.toISOString().split("T")[0];
-}
 
 export async function GET(request: Request) {
   try {
@@ -146,7 +140,7 @@ export async function GET(request: Request) {
       return true;
     });
 
-    const today = getTodayIsoColombia();
+    const today = toColombiaIsoDate(new Date());
     const isPeriodClosed =
       periodRecord?.status === "CERRADA" || periodRecord?.status === "PAGADA";
 
@@ -169,7 +163,16 @@ export async function GET(request: Request) {
         costCenterCode: log.location?.costCenterCode ?? null,
       }));
 
-      const metrics = computeEmployeeFortnightMetrics(allDates, today, normalizedLogs);
+      const employeeCreatedAtIso = emp.createdAt
+        ? toColombiaIsoDate(emp.createdAt)
+        : undefined;
+
+      const metrics = computeEmployeeFortnightMetrics(
+        allDates,
+        today,
+        normalizedLogs,
+        employeeCreatedAtIso
+      );
 
       return {
         employeeId: emp.id,

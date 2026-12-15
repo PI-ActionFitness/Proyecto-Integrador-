@@ -205,6 +205,16 @@ export default function EmployeeFortnightDetailModal({
             </button>
           </div>
 
+          {/* Banner de Quincena Cerrada */}
+          {isPeriodClosed && (
+            <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200 text-amber-950 text-xs font-semibold flex items-center gap-2 shrink-0">
+              <Lock className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                Quincena cerrada — Los turnos y días faltantes de este período son históricos y de solo lectura.
+              </span>
+            </div>
+          )}
+
           {/* Leyenda rápida */}
           <div className="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 shrink-0">
             <div className="flex flex-wrap items-center gap-3">
@@ -401,7 +411,9 @@ export default function EmployeeFortnightDetailModal({
 
               <div className="flex items-center gap-1.5">
                 <DollarSign className="w-4 h-4 text-emerald-400" />
-                <span className="text-slate-400">Pago estimado turnos:</span>
+                <span className="text-slate-400">
+                  Total bruto de turnos (sin auxilio ni deducciones):
+                </span>
                 <strong className="font-mono text-emerald-400 text-sm">
                   ${periodTotals.estimatedPayment.toLocaleString("es-CO")} COP
                 </strong>

@@ -170,6 +170,76 @@ describe("EmployeeFortnightStatusPanel y EmployeeFortnightDetailModal (RTL)", ()
     expect(onSelectMissingDay).toHaveBeenCalledWith("emp-1", "2026-12-03");
   });
 
+  it("búsqueda normalizada sin tildes: 'gomez' encuentra a 'María Elena Gómez'", async () => {
+    render(
+      <ToastProvider>
+        <EmployeeFortnightStatusPanel onSelectMissingDay={vi.fn()} />
+      </ToastProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("María Elena Gómez")).toBeInTheDocument();
+    });
+
+    const searchInput = screen.getByLabelText("Buscar por nombre o cédula");
+    fireEvent.change(searchInput, { target: { value: "gomez" } });
+
+    expect(screen.getByText("María Elena Gómez")).toBeInTheDocument();
+    expect(screen.queryByText("Milton Daniel Escamilla")).not.toBeInTheDocument();
+  });
+
+  it("quincena cerrada: muestra badge '🔒 Cerrada · N faltantes históricos', banner en modal y etiqueta de total bruto", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/api/locations")) {
+        return new Response(JSON.stringify(mockLocations), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.includes("/api/admin/employees-shift-status")) {
+        return new Response(
+          JSON.stringify({
+            ...mockStatusResponse,
+            data: {
+              ...mockStatusResponse.data,
+              isPeriodClosed: true,
+              periodStatus: "CERRADA",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    });
+
+    render(
+      <ToastProvider>
+        <EmployeeFortnightStatusPanel onSelectMissingDay={vi.fn()} />
+      </ToastProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("🔒 Cerrada · 1 faltantes históricos")).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText("Pendiente")).not.toBeInTheDocument();
+
+    const verTurnosButtons = screen.getAllByRole("button", { name: /Ver turnos/i });
+    fireEvent.click(verTurnosButtons[0]);
+
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    expect(
+      screen.getByText(/Quincena cerrada — Los turnos y días faltantes de este período son históricos/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Total bruto de turnos \(sin auxilio ni deducciones\):/i)
+    ).toBeInTheDocument();
+  });
+
   it("muestra empty state cuando no hay colaboradores para el filtro", async () => {
     render(
       <ToastProvider>

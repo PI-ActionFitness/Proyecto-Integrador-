@@ -63,6 +63,25 @@ export function toIsoDateUTC(date: Date | string): string {
   return date.toISOString().split("T")[0];
 }
 
+/**
+ * Obtiene la fecha/hora actual convertida a la zona horaria oficial de Colombia (America/Bogota).
+ */
+export function getColombiaDate(referenceDate: Date = new Date()): Date {
+  return new Date(referenceDate.toLocaleString("en-US", { timeZone: "America/Bogota" }));
+}
+
+/**
+ * Formatea una fecha en formato YYYY-MM-DD según la zona horaria America/Bogota.
+ */
+export function toColombiaIsoDate(referenceDate: Date | string = new Date()): string {
+  if (typeof referenceDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(referenceDate)) {
+    return referenceDate;
+  }
+  const base = typeof referenceDate === "string" ? new Date(referenceDate) : referenceDate;
+  const bogota = getColombiaDate(base);
+  return `${bogota.getFullYear()}-${pad2(bogota.getMonth() + 1)}-${pad2(bogota.getDate())}`;
+}
+
 export function getFortnightBounds(
   year: number,
   month: number,
@@ -95,7 +114,8 @@ export function getFortnightBounds(
 export function computeEmployeeFortnightMetrics(
   allDates: string[],
   todayIso: string,
-  workLogs: EmployeeFortnightWorkLog[]
+  workLogs: EmployeeFortnightWorkLog[],
+  employeeCreatedAtIso?: string
 ): {
   registeredWorkdays: number;
   registeredRestDays: number;
@@ -123,6 +143,7 @@ export function computeEmployeeFortnightMetrics(
   let registeredWorkdays = 0;
   let registeredRestDays = 0;
   let totalPastDays = 0;
+  let anyDayInPast = false;
   const missingDays: string[] = [];
 
   for (const day of allDates) {
@@ -138,15 +159,19 @@ export function computeEmployeeFortnightMetrics(
 
     const isPast = day <= todayIso;
     if (isPast) {
-      totalPastDays += 1;
-      if (dayLogs.length === 0) {
-        missingDays.push(day);
+      anyDayInPast = true;
+      const isOnOrAfterCreation = !employeeCreatedAtIso || day >= employeeCreatedAtIso;
+      if (isOnOrAfterCreation) {
+        totalPastDays += 1;
+        if (dayLogs.length === 0) {
+          missingDays.push(day);
+        }
       }
     }
   }
 
   let status: FortnightStatus;
-  if (totalPastDays === 0) {
+  if (!anyDayInPast) {
     status = "PROXIMA";
   } else if (missingDays.length === 0) {
     status = "AL_DIA";

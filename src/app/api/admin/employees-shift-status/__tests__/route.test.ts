@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   computeEmployeeFortnightMetrics,
   getFortnightBounds,
+  toColombiaIsoDate,
   EmployeeFortnightWorkLog,
 } from "@/lib/fortnight-status";
 import { GET } from "../route";
@@ -99,12 +100,92 @@ describe("Cálculo de estado quincenal (missingDays y status)", () => {
     expect(metrics.missingCount).toBe(0);
     expect(metrics.status).toBe("PROXIMA");
   });
+
+  it("empleado nuevo ingresado a mitad de quincena: solo cuenta faltantes desde employee.createdAt", () => {
+    const { allDates } = getFortnightBounds(2026, 11, "Q1"); // 2026-11-01..15
+    const logs = [
+      makeLog("2026-11-10", "AM"),
+      makeLog("2026-11-12", "PM"),
+    ];
+
+    // Empleado creado el 2026-11-10; hoy es 2026-11-12 -> solo días 10, 11, 12 aplican (falta solo el 11)
+    const metrics = computeEmployeeFortnightMetrics(
+      allDates,
+      "2026-11-12",
+      logs,
+      "2026-11-10"
+    );
+
+    expect(metrics.totalPastDays).toBe(3);
+    expect(metrics.missingDays).toEqual(["2026-11-11"]);
+    expect(metrics.missingCount).toBe(1);
+    expect(metrics.status).toBe("PENDIENTE");
+
+    // Si además tiene el 11 registrado -> AL_DIA (no marca 01..09 como faltantes)
+    const allCovered = computeEmployeeFortnightMetrics(
+      allDates,
+      "2026-11-12",
+      [...logs, makeLog("2026-11-11", "DESCANSO")],
+      "2026-11-10"
+    );
+    expect(allCovered.missingDays).toEqual([]);
+    expect(allCovered.status).toBe("AL_DIA");
+  });
 });
 
-describe("GET /api/admin/employees-shift-status (multi-tenant y filtro por sede)", () => {
+describe("GET /api/admin/employees-shift-status (multi-tenant, TZ Colombia y filtro por sede)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     payrollPeriodFindUniqueMock.mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("TZ America/Bogota a las 23:30 (04:30 UTC del día siguiente): no marca el día siguiente como faltante prematuramente", async () => {
+    // 2026-11-05 23:30:00 en Colombia (UTC-5) = 2026-11-06T04:30:00.000Z en UTC
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-06T04:30:00.000Z"));
+
+    expect(toColombiaIsoDate(new Date())).toBe("2026-11-05");
+
+    getServerSessionMock.mockResolvedValueOnce({
+      user: { id: "admin-1", role: "ADMIN", companyId: "company-A" },
+    });
+
+    // Empleado con turnos completos del 1 al 5 de noviembre (NO tiene el 6 aún)
+    employeeFindManyMock.mockResolvedValueOnce([
+      {
+        id: "emp-tz",
+        name: "Sofía Ramírez",
+        documentNumber: "5005",
+        role: "COACH",
+        baseSalary: 1750905,
+        locationId: "loc-1",
+        companyId: "company-A",
+        createdAt: new Date("2026-10-01T12:00:00.000Z"),
+        location: { id: "loc-1", name: "CC Viva", costCenterCode: "046" },
+        workLogs: [
+          makeLog("2026-11-01", "AM"),
+          makeLog("2026-11-02", "AM"),
+          makeLog("2026-11-03", "AM"),
+          makeLog("2026-11-04", "AM"),
+          makeLog("2026-11-05", "AM"),
+        ],
+      },
+    ]);
+
+    const res = await GET(
+      new Request(
+        "http://localhost:3000/api/admin/employees-shift-status?year=2026&month=11&period=Q1"
+      )
+    );
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.data.today).toBe("2026-11-05");
+    expect(json.data.employees[0].missingDays).toEqual([]);
+    expect(json.data.employees[0].status).toBe("AL_DIA");
   });
 
   it("aislamiento multi-tenant: excluye empleados de otra empresa y bloquea companyId ajeno con 403", async () => {
