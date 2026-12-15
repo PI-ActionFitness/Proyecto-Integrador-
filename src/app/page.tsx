@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Employee, WorkLog } from "@/types/payroll";
 import WorkLogForm from "@/components/WorkLogForm";
 import WorkLogTable from "@/components/WorkLogTable";
+import EmployeeFortnightStatusPanel from "@/components/EmployeeFortnightStatusPanel";
 import NewEmployeeModal from "@/components/NewEmployeeModal";
 import PaySlipModal from "@/components/PaySlipModal";
 import ChangePasswordModal from "@/components/ChangePasswordModal";
@@ -23,6 +24,23 @@ export default function Home() {
   const [isEmployeeModalOpen, setIsEmployeeModalOpen] = useState(false);
   const [isMyPaySlipOpen, setIsMyPaySlipOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [statusRefreshKey, setStatusRefreshKey] = useState(0);
+  const [formPrefill, setFormPrefill] = useState<{
+    employeeId: string;
+    date: string;
+    key: number;
+  } | null>(null);
+  const formSectionRef = useRef<HTMLDivElement>(null);
+
+  const handleLogMutation = () => {
+    void fetchLogs();
+    setStatusRefreshKey((prev) => prev + 1);
+  };
+
+  const handleSelectMissingDay = (employeeId: string, dateIso: string) => {
+    setFormPrefill({ employeeId, date: dateIso, key: Date.now() });
+    formSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   // Redirección inmediata si el usuario no está autenticado
   useEffect(() => {
@@ -200,22 +218,40 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Layout Principal de 2 Columnas */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5">
-            <WorkLogForm
-              employees={employees}
-              onLogCreated={fetchLogs}
-            />
-          </div>
+        {/* Vista de Registro y Seguimiento */}
+        {isAdmin ? (
+          <div className="space-y-6">
+            <div ref={formSectionRef}>
+              <WorkLogForm
+                employees={employees}
+                onLogCreated={handleLogMutation}
+                prefill={formPrefill}
+              />
+            </div>
 
-          <div className="lg:col-span-7">
-            <WorkLogTable
-              logs={logs}
-              onLogDeleted={fetchLogs}
+            <EmployeeFortnightStatusPanel
+              refreshTrigger={statusRefreshKey}
+              onSelectMissingDay={handleSelectMissingDay}
+              onDataChanged={fetchLogs}
             />
           </div>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-5">
+              <WorkLogForm
+                employees={employees}
+                onLogCreated={fetchLogs}
+              />
+            </div>
+
+            <div className="lg:col-span-7">
+              <WorkLogTable
+                logs={logs}
+                onLogDeleted={fetchLogs}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Modal para Crear Empleado (Solo Admin) */}
@@ -225,6 +261,7 @@ export default function Home() {
           onClose={() => setIsEmployeeModalOpen(false)}
           onEmployeeCreated={() => {
             fetchEmployees();
+            setStatusRefreshKey((prev) => prev + 1);
           }}
         />
       )}

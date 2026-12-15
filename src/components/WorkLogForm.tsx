@@ -35,9 +35,14 @@ import {
 interface WorkLogFormProps {
   employees: Employee[];
   onLogCreated: () => void;
+  prefill?: {
+    employeeId: string;
+    date: string;
+    key: number;
+  } | null;
 }
 
-export default function WorkLogForm({ employees, onLogCreated }: WorkLogFormProps) {
+export default function WorkLogForm({ employees, onLogCreated, prefill }: WorkLogFormProps) {
   const toast = useToast();
   const { data: session } = useSession();
   const isEmployee = session?.user?.role === "EMPLOYEE";
@@ -119,6 +124,17 @@ export default function WorkLogForm({ employees, onLogCreated }: WorkLogFormProp
       }
     }
   }, [employees, watchedEmployeeId, setValue]);
+
+  // Precarga rápida al hacer clic en un día faltante desde el panel de estado quincenal
+  useEffect(() => {
+    if (!prefill) return;
+    setValue("employeeId", prefill.employeeId, { shouldValidate: true, shouldDirty: true });
+    setValue("date", prefill.date, { shouldValidate: true, shouldDirty: true });
+    const found = employees.find((e) => e.id === prefill.employeeId);
+    if (found?.locationId) {
+      setValue("locationId", found.locationId, { shouldValidate: true, shouldDirty: true });
+    }
+  }, [prefill, employees, setValue]);
 
   // Detección automática de Festivo o Domingo (y día siguiente para cruces de medianoche)
   const holidayStatus = useMemo(() => isColombianHolidayOrSunday(watchedDate || initialDate), [watchedDate, initialDate]);

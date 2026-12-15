@@ -274,6 +274,15 @@ export default function AdminPage() {
 
             {/* Botones de Acción */}
             <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+              <Link
+                href="/"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer col-span-2 sm:col-span-1"
+                title="Ir a la vista de estado de turnos por empleado"
+              >
+                <Users className="w-4 h-4 text-amber-400" />
+                <span>Ver estado de turnos por empleado</span>
+              </Link>
+
               <a
                 href={`/api/export?month=${selectedMonth}&year=${selectedYear}&locationId=${selectedLocationId}&period=${selectedPeriod}`}
                 download

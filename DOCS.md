@@ -100,6 +100,7 @@ Todos los endpoints en `/src/app/api/**` deben responder bajo un contrato JSON u
 3. `POST /api/employees` — Creación de colaborador validando pertenencia de `locationId` al `companyId`.
 4. `POST /api/work-logs` — Registro de turno con validación Zod, bloqueo de quincena cerrada, anti-solapamiento y cálculo en servidor.
 5. `GET /api/admin/consolidated` — Consolidado quincenal/mensual filtrado por `companyId`, sede y período.
+6. `GET /api/admin/employees-shift-status` — Estado de cumplimiento quincenal por empleado (`year`, `month`, `period=Q1|Q2`, `locationId` opcional). Protegido para `ADMIN` (y `SUPER_ADMIN` con `companyId`), calcula `registeredWorkdays`, `registeredRestDays`, `totalPastDays`, `missingDays` (solo días `<= hoy`), `missingCount` y `status` (`AL_DIA | PENDIENTE | PROXIMA`).
 
 ---
 
@@ -149,8 +150,10 @@ Todos los endpoints en `/src/app/api/**` deben responder bajo un contrato JSON u
 
 1. **Landing Page de Nomiflex (`/`):** Propuesta de valor comercial, beneficios para gimnasios, planes y acceso a Login / Registro de Empresa.
 2. **Dashboard Super Admin (`/super-admin`):** Gestión global de empresas (`Company`), activación/suspensión de tenants y métricas agregadas del SaaS.
-3. **Dashboard Gerente (`/admin`):** Filtros por sede, mes y quincena; tabla consolidada con detalle diario expandible; barra de cierre de quincena; panel de alertas IA; y exportación a **PDF** y **Excel**.
-4. **Vista Empleado (`/registro`):** Flujo *mobile-first* para registro diario de turnos, historial del período y descarga de desprendible PDF.
+3. **Dashboard Gerente (`/admin`):** Filtros por sede, mes y quincena; tabla consolidada con detalle diario expandible; barra de cierre de quincena; panel de alertas IA; acceso directo **"Ver estado de turnos por empleado"** hacia `/` y exportación a **PDF** y **Excel**.
+4. **Vista de Supervisión y Registro (`/`):**
+   - **Rol `ADMIN`:** Formulario de registro (`WorkLogForm`) arriba y panel centrado en colaboradores (`EmployeeFortnightStatusPanel`) abajo, filtrado por mes, quincena (`Q1`/`Q2`), sede y búsqueda, mostrando días faltantes y un modal calendario (`EmployeeFortnightDetailModal`) para registro rápido en días faltantes o edición/eliminación de turnos abiertos.
+   - **Rol `EMPLOYEE`:** Flujo *mobile-first* para registro diario de turnos, historial personal (`WorkLogTable`) y descarga de desprendible PDF.
 
 ---
 
