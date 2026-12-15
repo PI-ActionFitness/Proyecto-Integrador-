@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/*
+ * Sistema de temas (claro / oscuro).
+ * Los componentes usan utilidades estándar de Tailwind (slate, amber, emerald...).
+ * :root y [data-theme="dark"] definen los tokens semánticos; @theme inline los
+ * inyecta en esas utilidades y las reglas del final ajustan los casos especiales
+ * (superficies oscuras, overlays y foco). Por eso varios nombres de color
+ * "normales" de Tailwind resuelven a la paleta del tema activo.
+ */
+
 :root {
   --bg-canvas: #faf8f5;
   --bg-surface: #ffffff;
@@ -85,12 +94,10 @@
   --color-brand-tint: rgba(124, 58, 237, 0.1);
   --color-brand-text: #c4b5fd;
   --color-brand-highlight: #c4b5fd;
-  --color-brand-on-surface: #faf8f5;
 
   --text-primary: #f8fafc;
   --text-secondary: #b8b0ca;
   --text-muted: #a59ec0;
-  --text-on-primary: #ffffff;
 
   --color-danger: #f43f5e;
   --color-danger-soft: rgba(244, 63, 94, 0.16);
@@ -151,7 +158,6 @@
   --color-blue-900: var(--color-brand-text);
 
   --color-indigo-50: var(--color-brand-tint);
-  --color-indigo-100: var(--color-brand-soft);
   --color-indigo-300: var(--color-brand-text);
   --color-indigo-600: var(--color-brand-text);
   --color-indigo-700: var(--color-brand-text);
@@ -174,10 +180,6 @@
   --color-emerald-600: var(--color-dollar);
   --color-emerald-700: var(--color-dollar-hover);
   --color-emerald-800: var(--color-dollar-hover);
-  --color-green-50: var(--color-dollar-tint);
-  --color-green-100: var(--color-dollar-soft);
-  --color-green-500: var(--color-dollar);
-  --color-green-600: var(--color-dollar);
 
   --color-red-50: var(--color-danger-soft);
   --color-red-100: var(--color-danger-soft);
@@ -187,14 +189,7 @@
   --color-red-600: var(--color-danger);
   --color-red-700: var(--color-danger-highlight);
   --color-red-800: var(--color-danger-highlight);
-  --color-rose-50: var(--color-danger-soft);
-  --color-rose-100: var(--color-danger-soft);
   --color-rose-600: var(--color-danger);
-  --color-rose-700: var(--color-danger);
-  --color-yellow-50: var(--color-warning-soft);
-  --color-yellow-100: var(--color-warning-soft);
-  --color-yellow-600: var(--color-warning);
-  --color-yellow-700: var(--color-warning);
   --color-orange-100: var(--color-warning-soft);
   --color-orange-600: var(--color-warning);
   --color-orange-700: var(--color-warning);
@@ -259,6 +254,7 @@ body {
   padding-inline: clamp(0.5rem, 1.25vw, 1.25rem);
 }
 
+/* Ajustes de utilidades: superficies, bordes, texto sobre fondos oscuros y foco. */
 .bg-slate-700,
 .bg-slate-800,
 .hover\:bg-slate-700:hover,
@@ -348,10 +344,6 @@ body {
     .text-purple-300,
     .text-purple-400
   ):not(input, select, textarea) {
-  color: var(--color-brand-on-surface);
-}
-
-:is(.bg-slate-700, .bg-slate-800, .bg-slate-900, .bg-slate-950).text-amber-400 {
   color: var(--color-brand-on-surface);
 }
 

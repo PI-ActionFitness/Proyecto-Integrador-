@@ -49,7 +49,11 @@ Este proyecto no es un CRUD básico; requirió resolver problemas de negocio y m
 ```text
 src/
  ├── app/               # Rutas de Next.js (App Router)
+ │   ├── page.tsx       # Landing pública (/)
+ │   ├── dashboard/     # Panel de turnos (/dashboard)
  │   ├── admin/         # Dashboard gerencial y gestión
+ │   ├── login/         # Acceso de colaboradores y gerencia
+ │   ├── register/      # Registro público de colaboradores
  │   └── api/           # Endpoints (work-logs, payroll-periods)
  ├── components/        # Componentes UI (PaySlipModal, Dashboard)
  ├── lib/               # Lógica pura (calculations.ts, payslip-pdf.ts)

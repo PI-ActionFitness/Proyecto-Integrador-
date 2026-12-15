@@ -74,7 +74,16 @@ export default withAuth(
       }
 
       if (token) {
-        const destination = token.role === "ADMIN" ? "/admin" : "/";
+        const destination = token.role === "ADMIN" ? "/admin" : "/dashboard";
+        return NextResponse.redirect(new URL(destination, req.url));
+      }
+      return NextResponse.next();
+    }
+
+    // La landing es pública; si ya hay sesión, enviamos directo al panel.
+    if (pathname === "/") {
+      if (token) {
+        const destination = token.role === "ADMIN" ? "/admin" : "/dashboard";
         return NextResponse.redirect(new URL(destination, req.url));
       }
       return NextResponse.next();
@@ -103,6 +112,7 @@ export default withAuth(
       authorized: ({ req, token }) => {
         const pathname = req.nextUrl.pathname;
         if (
+          pathname === "/" ||
           pathname === "/login" ||
           pathname === "/register" ||
           pathname.startsWith("/api/auth") ||

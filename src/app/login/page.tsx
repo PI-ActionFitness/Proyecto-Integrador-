@@ -3,24 +3,23 @@
 import React, { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { signIn, signOut } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   Lock,
   Mail,
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
-  ShieldCheck,
   X,
   Loader2,
 } from "lucide-react";
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const rawCallbackUrl = searchParams.get("callbackUrl");
   const urlError = searchParams.get("error");
   // Evitar bucles: si callbackUrl apunta a login o está vacío, ir a la ruta por defecto
-  const callbackUrl = rawCallbackUrl && !rawCallbackUrl.includes("/login") ? rawCallbackUrl : "/";
+  const callbackUrl = rawCallbackUrl && !rawCallbackUrl.includes("/login") ? rawCallbackUrl : "/dashboard";
 
   // Estados del formulario principal
   const [email, setEmail] = useState<string>("");
@@ -121,7 +120,7 @@ function LoginForm() {
         const dest = rawCallbackUrl && !rawCallbackUrl.includes("/login") && !rawCallbackUrl.includes("error=") ? rawCallbackUrl : "/admin";
         window.location.href = dest;
       }
-    } catch (err: any) {
+    } catch {
       setPinError("PIN de seguridad incorrecto. Intenta de nuevo.");
       setIsVerifyingPin(false);
       setPin("");
@@ -165,11 +164,11 @@ function LoginForm() {
         setError(res.error === "CredentialsSignin" ? "Credenciales inválidas" : res.error);
         setLoading(false);
       } else {
-        // Para colaboradores regulares, si callbackUrl intentaba ir a /admin (ej: tras ser redirigido con AccessDenied), redirigir a /
+        // Para colaboradores regulares, si callbackUrl intentaba ir a /admin (ej: tras ser redirigido con AccessDenied), redirigir al panel
         const isTargetingAdmin = callbackUrl.startsWith("/admin");
         const dest = !isTargetingAdmin && callbackUrl && !callbackUrl.includes("/login") && !callbackUrl.includes("error=")
           ? callbackUrl
-          : "/";
+          : "/dashboard";
         window.location.href = dest;
       }
     } catch (err: any) {
@@ -180,7 +179,7 @@ function LoginForm() {
 
   return (
     <>
-      <div className="w-full max-w-md space-y-6 animate-in fade-in zoom-in-95 duration-200">
+      <div className="w-full max-w-md space-y-6 pt-10 animate-in fade-in zoom-in-95 duration-200 sm:pt-0">
         {/* Logo y Encabezado */}
         <div className="text-center space-y-2">
           <div className="w-16 h-16 rounded-2xl bg-amber-500 text-slate-950 font-black text-2xl flex items-center justify-center mx-auto shadow-xl shadow-amber-500/20">
@@ -195,7 +194,8 @@ function LoginForm() {
         </div>
 
         {/* Tarjeta de Login */}
-        <div className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5 border border-slate-800">
+        <div className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5 border border-slate-800 relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600" />
           <div>
             <h2 className="text-lg font-bold text-slate-900 tracking-tight">
               Iniciar Sesión
@@ -206,16 +206,19 @@ function LoginForm() {
           </div>
 
           {error && (
-            <div className="p-3.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
-              <span>{error}</span>
+            <div className="p-3.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-start gap-2.5 animate-in fade-in">
+              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-bold text-red-900">No se pudo iniciar sesión</p>
+                <p className="font-medium leading-relaxed">{error}</p>
+              </div>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Input Controlado Correo o Cédula */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+              <label htmlFor="email" className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
                 <Mail className="w-3.5 h-3.5 text-slate-400" />
                 Correo o Cédula
               </label>
@@ -234,7 +237,7 @@ function LoginForm() {
 
             {/* Input Controlado Contraseña */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+              <label htmlFor="password" className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-slate-400" />
                 Contraseña
               </label>
@@ -272,6 +275,13 @@ function LoginForm() {
               Regístrate aquí
             </Link>
           </p>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400 hover:text-slate-200 transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Volver al inicio
+          </Link>
           <p className="text-[11px] text-slate-500">
             Acceso protegido con cifrado de contraseñas y PIN de 2FA (NextAuth.js &amp; Bcrypt)
           </p>
@@ -399,7 +409,16 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4">
+    <div className="relative min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-amber-500 selection:text-slate-950">
+      <div className="absolute left-4 top-4 z-10 sm:left-6 sm:top-6">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-[11px] font-bold text-slate-100 backdrop-blur transition-colors hover:bg-slate-700"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Volver al inicio
+        </Link>
+      </div>
       <Suspense fallback={<div className="text-white text-xs">Cargando formulario...</div>}>
         <LoginForm />
       </Suspense>

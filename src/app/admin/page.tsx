@@ -142,7 +142,7 @@ export default function AdminPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-3 sm:p-5 rounded-xl border border-slate-200 shadow-xs w-full min-w-0 overflow-hidden">
           <div className="flex items-center gap-3">
             <Link
-              href="/"
+              href="/dashboard"
               className="p-2 rounded-xl text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors cursor-pointer"
               title="Volver al Registro de Turnos"
             >
