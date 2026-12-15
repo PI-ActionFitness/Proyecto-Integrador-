@@ -446,7 +446,7 @@ export default function PaySlipModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 animate-in fade-in">
       <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Cabecera del Modal Action Fitness */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-amber-500/80 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-orange-600 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shrink-0">
               <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -1026,7 +1026,7 @@ export default function PaySlipModal({
           </div>
 
           {/* Tarjeta de Resumen Neto Final */}
-          <div className="bg-slate-900 text-white p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 shadow-lg border-2 border-amber-500">
+          <div className="bg-slate-900 text-white p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 shadow-lg border-2 border-orange-600">
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs uppercase tracking-wider text-slate-400 font-bold">

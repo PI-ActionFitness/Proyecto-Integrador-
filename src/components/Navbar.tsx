@@ -61,7 +61,7 @@ export default function Navbar() {
 
   if (status === "loading") {
     return (
-      <header className="navbar-surface border-b-2 border-amber-500 text-white sticky top-0 z-40 shadow-md h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+      <header className="navbar-surface border-b-2 border-orange-600 text-white sticky top-0 z-40 shadow-md h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black">
             AF
@@ -76,7 +76,7 @@ export default function Navbar() {
   const isAdmin = user?.role === "ADMIN";
 
   return (
-    <header className="navbar-surface border-b-2 border-amber-500 text-white sticky top-0 z-40 shadow-md">
+    <header className="navbar-surface border-b-2 border-orange-600 text-white sticky top-0 z-40 shadow-md">
       <div className="page-shell h-16 flex items-center justify-between gap-2">
         {/* Logo Action Fitness */}
         <Link href={session ? "/dashboard" : "/"} className="flex items-center gap-2.5 sm:gap-3 group shrink-0 min-w-0">

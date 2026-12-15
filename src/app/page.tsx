@@ -76,11 +76,11 @@ export default function LandingPage() {
       <section className="relative">
         <div
           aria-hidden="true"
-          className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-amber-100 blur-3xl opacity-70"
+          className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-orange-100 blur-3xl opacity-70"
         />
         <div className="page-shell relative grid gap-12 py-16 sm:py-24 lg:grid-cols-2 lg:items-center lg:gap-16">
           <div className="space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-700">
+            <span className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-700">
               <Sparkles className="h-3.5 w-3.5" />
               Nómina laboral en Colombia · 2026
             </span>
@@ -115,7 +115,7 @@ export default function LandingPage() {
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-500">
               {highlights.map((item) => (
                 <span key={item} className="inline-flex items-center gap-1.5">
-                  <Check className="h-3.5 w-3.5 text-amber-500" />
+                  <Check className="h-3.5 w-3.5 text-orange-600" />
                   {item}
                 </span>
               ))}
@@ -134,7 +134,7 @@ export default function LandingPage() {
                     Sede Viva · Barranquilla
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-black text-slate-700">
+                <span className="shrink-0 rounded-full bg-orange-100 px-2.5 py-1 text-[10px] font-black text-slate-700">
                   EN CURSO
                 </span>
               </div>
@@ -171,9 +171,9 @@ export default function LandingPage() {
                   Distribución de la nómina
                 </p>
                 {[
-                  { label: "Ordinarias", width: "78%", color: "bg-amber-500" },
+                  { label: "Ordinarias", width: "78%", color: "bg-orange-600" },
                   { label: "Extras", width: "42%", color: "bg-emerald-500" },
-                  { label: "Recargos", width: "26%", color: "bg-blue-500" },
+                  { label: "Recargos", width: "26%", color: "bg-orange-400" },
                 ].map((bar) => (
                   <div key={bar.label} className="flex items-center gap-3">
                     <span className="w-20 shrink-0 text-[11px] font-semibold text-slate-500">
@@ -229,7 +229,7 @@ export default function LandingPage() {
                 key={feature.title}
                 className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition-shadow hover:shadow-md"
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500 text-slate-950">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-600 text-[#302b27]">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="mt-4 text-base font-black text-slate-900">
@@ -247,10 +247,10 @@ export default function LandingPage() {
       {/* CTA final */}
       <section className="page-shell pb-16">
         <div className="space-y-5 rounded-3xl bg-slate-950 px-6 py-12 text-center sm:px-12">
-          <h2 className="text-2xl font-black tracking-tight text-slate-100 sm:text-3xl">
+          <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
             Empieza a liquidar con tranquilidad
           </h2>
-          <p className="mx-auto max-w-xl text-sm text-slate-400">
+          <p className="mx-auto max-w-xl text-sm text-white">
             Accede como colaborador para registrar tus turnos o como gerente
             para supervisar todas las sedes en un solo lugar.
           </p>
@@ -264,7 +264,7 @@ export default function LandingPage() {
             </Link>
             <Link
               href="/login"
-              className="inline-flex items-center justify-center rounded-xl border border-amber-500/40 px-6 py-3 text-sm font-bold text-slate-100 transition-all hover:bg-white/5"
+              className="inline-flex items-center justify-center rounded-xl border border-amber-500/40 px-6 py-3 text-sm font-bold text-white transition-all hover:bg-white/5"
             >
               Ya tengo cuenta
             </Link>

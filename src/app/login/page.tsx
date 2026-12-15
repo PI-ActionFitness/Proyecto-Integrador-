@@ -188,14 +188,14 @@ function LoginForm() {
           <h1 className="text-2xl font-black text-white tracking-wider">
             ACTION FITNESS
           </h1>
-          <p className="text-xs text-slate-400 font-medium">
+          <p className="text-xs text-white font-medium">
             Sede Viva Barranquilla • Sistema de Control y Nómina
           </p>
         </div>
 
         {/* Tarjeta de Login */}
         <div className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5 border border-slate-800 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600" />
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-orange-600 via-orange-400 to-orange-600" />
           <div>
             <h2 className="text-lg font-bold text-slate-900 tracking-tight">
               Iniciar Sesión
@@ -266,23 +266,23 @@ function LoginForm() {
         </div>
 
         <div className="text-center space-y-2">
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-white">
             ¿Eres nuevo colaborador de Action Fitness?{" "}
             <Link
               href="/register"
-              className="text-amber-400 hover:text-amber-300 font-bold underline transition-colors"
+              className="text-white font-bold underline underline-offset-2 hover:text-white/80 transition-colors"
             >
               Regístrate aquí
             </Link>
           </p>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400 hover:text-slate-200 transition-colors"
+            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white hover:text-white transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Volver al inicio
           </Link>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-white">
             Acceso protegido con cifrado de contraseñas y PIN de 2FA (NextAuth.js &amp; Bcrypt)
           </p>
         </div>
@@ -413,7 +413,7 @@ export default function LoginPage() {
       <div className="absolute left-4 top-4 z-10 sm:left-6 sm:top-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-[11px] font-bold text-slate-100 backdrop-blur transition-colors hover:bg-slate-700"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-[11px] font-bold text-white backdrop-blur transition-colors hover:bg-slate-700"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Volver al inicio

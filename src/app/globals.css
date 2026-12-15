@@ -7,122 +7,128 @@
  * inyecta en esas utilidades y las reglas del final ajustan los casos especiales
  * (superficies oscuras, overlays y foco). Por eso varios nombres de color
  * "normales" de Tailwind resuelven a la paleta del tema activo.
+ *
+ * Paleta Action Fitness: azul #1263aa como color principal (brand), ámbar
+ * #F59E0B para detalles (bordes, foco y hover), marrón #302b27 para textos y
+ * superficies oscuras, y verdes #63d471 / #63a46c para devengados. El cian
+ * #69fff1 se usa como acento de alto contraste en el tema oscuro.
  */
 
 :root {
-  --bg-canvas: #faf8f5;
+  --bg-canvas: #f7f7f6;
   --bg-surface: #ffffff;
-  --bg-surface-elevated: #f3efea;
-  --bg-surface-hover: #eae4dc;
-  --bg-brand-surface: #4b3d5d;
-  --bg-brand-surface-hover: #5c4c70;
+  --bg-surface-elevated: #f3f2f2;
+  --bg-surface-hover: #fdefd8;
+  --bg-brand-surface: #302b27;
+  --bg-brand-surface-hover: #45403d;
 
-  --border-subtle: #e6e0d6;
-  --border-focus: #6d28d9;
-  --border-brand: #d9cce9;
-  --border-dollar: #c7e4ce;
+  --border-subtle: #e8ddcb;
+  /* Ámbar oscurecido con #302b27 para que el foco alcance 3:1 sobre fondos claros. */
+  --border-focus: #ba7c13;
+  --border-brand: #f8ba4f;
+  --border-dollar: #c8dfcc;
   --border-danger: #f2cbd0;
 
-  --color-dollar: #16a34a;
-  --color-dollar-hover: #15803d;
-  --color-dollar-soft: #dcfce7;
-  --color-dollar-tint: #f2faf4;
-  --color-dollar-text: #166534;
-  --color-dollar-highlight: #15803d;
+  --color-dollar: #517a54;
+  --color-dollar-hover: #4c6e4d;
+  --color-dollar-soft: #e3f7e5;
+  --color-dollar-tint: #f3fcf4;
+  --color-dollar-text: #4c6e4d;
+  --color-dollar-highlight: #517a54;
 
-  --color-brand: #6d28d9;
-  --color-brand-hover: #5b21b6;
-  --color-brand-mid: #7c3aed;
-  --color-brand-soft: #ede9fe;
-  --color-brand-tint: #f7f3fc;
-  --color-brand-text: #5b21b6;
-  --color-brand-highlight: #6d28d9;
-  --color-brand-on-surface: #faf8f5;
+  --color-brand: #1263aa;
+  --color-brand-hover: #185890;
+  --color-brand-mid: #1263aa;
+  --color-brand-soft: #e7eff6;
+  --color-brand-tint: #f3f7fb;
+  --color-brand-text: #1263aa;
+  --color-brand-highlight: #1263aa;
+  --color-brand-on-surface: #ffffff;
 
-  --text-primary: #1e1633;
-  --text-secondary: #645c7a;
-  --text-muted: #817990;
+  --text-primary: #302b27;
+  --text-secondary: #64605d;
+  --text-muted: #726f6c;
   --text-on-primary: #ffffff;
 
   --color-danger: #e11d48;
   --color-danger-soft: #ffe4e6;
   --color-danger-tint: #fff5f6;
   --color-danger-highlight: #be123c;
-  --color-warning: #d97706;
-  --color-warning-soft: #fef3c7;
-  --color-warning-tint: #fffaeb;
+  --color-warning: #F59E0B;
+  --color-warning-soft: #fdf0d4;
+  --color-warning-tint: #fef8ea;
 
-  --elevation-xs: 0 1px 3px rgba(30, 22, 51, 0.035);
-  --elevation-card: 0 2px 8px rgba(30, 22, 51, 0.055);
-  --elevation-raised: 0 8px 20px rgba(30, 22, 51, 0.09);
-  --elevation-overlay: 0 14px 36px rgba(30, 22, 51, 0.14);
-  --overlay-backdrop: rgba(30, 22, 51, 0.48);
+  --elevation-xs: 0 1px 3px rgba(48, 43, 39, 0.04);
+  --elevation-card: 0 2px 8px rgba(48, 43, 39, 0.07);
+  --elevation-raised: 0 8px 20px rgba(48, 43, 39, 0.1);
+  --elevation-overlay: 0 14px 36px rgba(48, 43, 39, 0.16);
+  --overlay-backdrop: rgba(48, 43, 39, 0.5);
 
-  --chart-grid: #ddd6e5;
-  --chart-axis: #756b83;
-  --chart-cursor: #e8e1ee;
-  --chart-brand: #7c3aed;
-  --chart-dollar: #16a34a;
-  --chart-warning: #b7791f;
+  --chart-grid: #e6e6e5;
+  --chart-axis: #726f6c;
+  --chart-cursor: #f3f2f2;
+  --chart-brand: #1263aa;
+  --chart-dollar: #517a54;
+  --chart-warning: #F59E0B;
 }
 
 [data-theme="dark"] {
-  --bg-canvas: #161026;
-  --bg-surface: #211936;
-  --bg-surface-elevated: #2b2145;
-  --bg-surface-hover: #352954;
-  --bg-brand-surface: #211936;
-  --bg-brand-surface-hover: #302541;
+  --bg-canvas: #292521;
+  --bg-surface: #302b27;
+  --bg-surface-elevated: #45403d;
+  --bg-surface-hover: #574221;
+  --bg-brand-surface: #262220;
+  --bg-brand-surface-hover: #3a3531;
 
-  --border-subtle: #382c59;
-  --border-focus: #8b5cf6;
-  --border-brand: rgba(167, 139, 250, 0.28);
-  --border-dollar: rgba(74, 222, 128, 0.28);
+  --border-subtle: #55514e;
+  --border-focus: #F59E0B;
+  --border-brand: rgba(245, 158, 11, 0.78);
+  --border-dollar: rgba(99, 212, 113, 0.35);
   --border-danger: rgba(251, 113, 133, 0.28);
 
-  --color-dollar: #15803d;
-  --color-dollar-hover: #166534;
-  --color-dollar-soft: rgba(34, 197, 94, 0.16);
-  --color-dollar-tint: rgba(34, 197, 94, 0.08);
-  --color-dollar-text: #4ade80;
-  --color-dollar-highlight: #86efac;
+  --color-dollar: #4c6e4d;
+  --color-dollar-hover: #63d471;
+  --color-dollar-soft: rgba(99, 212, 113, 0.16);
+  --color-dollar-tint: rgba(99, 212, 113, 0.08);
+  --color-dollar-text: #63d471;
+  --color-dollar-highlight: #63d471;
 
-  --color-brand: #7c3aed;
-  --color-brand-hover: #6d28d9;
-  --color-brand-mid: #8b5cf6;
-  --color-brand-soft: rgba(124, 58, 237, 0.22);
-  --color-brand-tint: rgba(124, 58, 237, 0.1);
-  --color-brand-text: #c4b5fd;
-  --color-brand-highlight: #c4b5fd;
+  --color-brand: #1263aa;
+  --color-brand-hover: #185890;
+  --color-brand-mid: #2c92bf;
+  --color-brand-soft: rgba(18, 99, 170, 0.3);
+  --color-brand-tint: rgba(18, 99, 170, 0.14);
+  --color-brand-text: #35a1c6;
+  --color-brand-highlight: #69fff1;
 
-  --text-primary: #f8fafc;
-  --text-secondary: #b8b0ca;
-  --text-muted: #a59ec0;
+  --text-primary: #f5f4f4;
+  --text-secondary: #acaaa9;
+  --text-muted: #9c9997;
 
   --color-danger: #f43f5e;
   --color-danger-soft: rgba(244, 63, 94, 0.16);
   --color-danger-tint: rgba(244, 63, 94, 0.08);
   --color-danger-highlight: #fda4af;
-  --color-warning: #fbbf24;
-  --color-warning-soft: rgba(251, 191, 36, 0.16);
-  --color-warning-tint: rgba(251, 191, 36, 0.08);
+  --color-warning: #F59E0B;
+  --color-warning-soft: rgba(245, 158, 11, 0.16);
+  --color-warning-tint: rgba(245, 158, 11, 0.08);
 
-  --elevation-xs: 0 1px 3px rgba(10, 6, 20, 0.18);
-  --elevation-card: 0 3px 10px rgba(10, 6, 20, 0.24);
-  --elevation-raised: 0 10px 24px rgba(10, 6, 20, 0.32);
-  --elevation-overlay: 0 16px 40px rgba(10, 6, 20, 0.4);
-  --overlay-backdrop: rgba(10, 6, 20, 0.68);
+  --elevation-xs: 0 1px 3px rgba(0, 0, 0, 0.2);
+  --elevation-card: 0 3px 10px rgba(0, 0, 0, 0.28);
+  --elevation-raised: 0 10px 24px rgba(0, 0, 0, 0.38);
+  --elevation-overlay: 0 16px 40px rgba(0, 0, 0, 0.46);
+  --overlay-backdrop: rgba(20, 17, 15, 0.72);
 
-  --chart-grid: #493c60;
-  --chart-axis: #b0a5c4;
-  --chart-cursor: #55486a;
-  --chart-brand: #b39af5;
-  --chart-dollar: #4ade80;
-  --chart-warning: #fbbf24;
+  --chart-grid: #55514e;
+  --chart-axis: #acaaa9;
+  --chart-cursor: #45403d;
+  --chart-brand: #69fff1;
+  --chart-dollar: #63d471;
+  --chart-warning: #F59E0B;
 }
 
 @theme inline {
-  --color-white: var(--bg-surface);
+  --color-white: var(--text-on-primary);
   --color-slate-50: var(--bg-canvas);
   --color-slate-100: var(--bg-surface-elevated);
   --color-slate-200: var(--bg-surface-hover);
@@ -267,6 +273,11 @@ body {
   background-color: var(--bg-brand-surface);
 }
 
+/* `text-white` es blanco fijo en ambos temas; las tarjetas blancas siguen el tema. */
+.bg-white {
+  background-color: var(--bg-surface);
+}
+
 .bg-slate-900\/60,
 .bg-slate-950\/70,
 .bg-red-950\/40 {
@@ -343,7 +354,9 @@ body {
     .text-cyan-400,
     .text-purple-300,
     .text-purple-400
-  ):not(input, select, textarea) {
+  ):not(input, select, textarea)
+  /* No teñir los textos de superficies claras anidadas (tarjetas bg-white). */
+  :not(.bg-white, .bg-white *, .bg-slate-50, .bg-slate-50 *) {
   color: var(--color-brand-on-surface);
 }
 
@@ -355,11 +368,34 @@ body {
   color: var(--color-danger-highlight);
 }
 
+/*
+ * En modo oscuro los tonos que sirven como fondo de botón (brand/dollar) no
+ * llegan a 4.5:1 como texto. Se usan los acentos claros del mismo tema.
+ */
+[data-theme="dark"] :is(
+    .text-amber-500,
+    .text-amber-600,
+    .text-amber-700,
+    .text-amber-800,
+    .text-amber-900,
+    .text-amber-950,
+    .text-blue-600,
+    .text-blue-700,
+    .text-purple-600
+  ) {
+  color: var(--color-brand-highlight);
+}
+
+[data-theme="dark"] .text-emerald-600 {
+  color: var(--color-dollar-highlight);
+}
+
+/* Superficie oscura cálida con un brillo ámbar: el azul queda para botones y enlaces. */
 .navbar-surface {
   background-image: linear-gradient(
     110deg,
     var(--bg-brand-surface) 0%,
-    var(--color-brand) 54%,
+    color-mix(in srgb, var(--bg-brand-surface) 82%, var(--color-warning)) 54%,
     var(--bg-brand-surface) 100%
   );
 }
@@ -373,7 +409,7 @@ body {
 }
 
 :where(button, a, [role="button"]):focus-visible {
-  outline: 2px solid var(--border-focus);
+  outline: 3px solid var(--border-focus);
   outline-offset: 2px;
 }
 

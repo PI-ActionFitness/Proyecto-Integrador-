@@ -732,7 +732,7 @@ export default function WorkLogForm({ employees, onLogCreated }: WorkLogFormProp
 
         {/* Tarjeta de Cálculo en Tiempo Real */}
         {preview && (
-          <div className="mt-4 p-4 rounded-xl bg-slate-900 text-white space-y-3 shadow-md border-l-4 border-amber-500">
+          <div className="mt-4 p-4 rounded-xl bg-slate-900 text-white space-y-3 shadow-md border-l-4 border-orange-600">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2">
               <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                 <DollarSign className="w-3.5 h-3.5 text-amber-400" />
