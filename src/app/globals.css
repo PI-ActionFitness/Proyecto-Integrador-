@@ -1,33 +1,388 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/*
+ * Sistema de temas (claro / oscuro).
+ * Los componentes usan utilidades estándar de Tailwind (slate, amber, emerald...).
+ * :root y [data-theme="dark"] definen los tokens semánticos; @theme inline los
+ * inyecta en esas utilidades y las reglas del final ajustan los casos especiales
+ * (superficies oscuras, overlays y foco). Por eso varios nombres de color
+ * "normales" de Tailwind resuelven a la paleta del tema activo.
+ */
+
+:root {
+  --bg-canvas: #faf8f5;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f3efea;
+  --bg-surface-hover: #eae4dc;
+  --bg-brand-surface: #4b3d5d;
+  --bg-brand-surface-hover: #5c4c70;
+
+  --border-subtle: #e6e0d6;
+  --border-focus: #6d28d9;
+  --border-brand: #d9cce9;
+  --border-dollar: #c7e4ce;
+  --border-danger: #f2cbd0;
+
+  --color-dollar: #16a34a;
+  --color-dollar-hover: #15803d;
+  --color-dollar-soft: #dcfce7;
+  --color-dollar-tint: #f2faf4;
+  --color-dollar-text: #166534;
+  --color-dollar-highlight: #15803d;
+
+  --color-brand: #6d28d9;
+  --color-brand-hover: #5b21b6;
+  --color-brand-mid: #7c3aed;
+  --color-brand-soft: #ede9fe;
+  --color-brand-tint: #f7f3fc;
+  --color-brand-text: #5b21b6;
+  --color-brand-highlight: #6d28d9;
+  --color-brand-on-surface: #faf8f5;
+
+  --text-primary: #1e1633;
+  --text-secondary: #645c7a;
+  --text-muted: #817990;
+  --text-on-primary: #ffffff;
+
+  --color-danger: #e11d48;
+  --color-danger-soft: #ffe4e6;
+  --color-danger-tint: #fff5f6;
+  --color-danger-highlight: #be123c;
+  --color-warning: #d97706;
+  --color-warning-soft: #fef3c7;
+  --color-warning-tint: #fffaeb;
+
+  --elevation-xs: 0 1px 3px rgba(30, 22, 51, 0.035);
+  --elevation-card: 0 2px 8px rgba(30, 22, 51, 0.055);
+  --elevation-raised: 0 8px 20px rgba(30, 22, 51, 0.09);
+  --elevation-overlay: 0 14px 36px rgba(30, 22, 51, 0.14);
+  --overlay-backdrop: rgba(30, 22, 51, 0.48);
+
+  --chart-grid: #ddd6e5;
+  --chart-axis: #756b83;
+  --chart-cursor: #e8e1ee;
+  --chart-brand: #7c3aed;
+  --chart-dollar: #16a34a;
+  --chart-warning: #b7791f;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #161026;
+  --bg-surface: #211936;
+  --bg-surface-elevated: #2b2145;
+  --bg-surface-hover: #352954;
+  --bg-brand-surface: #211936;
+  --bg-brand-surface-hover: #302541;
+
+  --border-subtle: #382c59;
+  --border-focus: #8b5cf6;
+  --border-brand: rgba(167, 139, 250, 0.28);
+  --border-dollar: rgba(74, 222, 128, 0.28);
+  --border-danger: rgba(251, 113, 133, 0.28);
+
+  --color-dollar: #15803d;
+  --color-dollar-hover: #166534;
+  --color-dollar-soft: rgba(34, 197, 94, 0.16);
+  --color-dollar-tint: rgba(34, 197, 94, 0.08);
+  --color-dollar-text: #4ade80;
+  --color-dollar-highlight: #86efac;
+
+  --color-brand: #7c3aed;
+  --color-brand-hover: #6d28d9;
+  --color-brand-mid: #8b5cf6;
+  --color-brand-soft: rgba(124, 58, 237, 0.22);
+  --color-brand-tint: rgba(124, 58, 237, 0.1);
+  --color-brand-text: #c4b5fd;
+  --color-brand-highlight: #c4b5fd;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #b8b0ca;
+  --text-muted: #a59ec0;
+
+  --color-danger: #f43f5e;
+  --color-danger-soft: rgba(244, 63, 94, 0.16);
+  --color-danger-tint: rgba(244, 63, 94, 0.08);
+  --color-danger-highlight: #fda4af;
+  --color-warning: #fbbf24;
+  --color-warning-soft: rgba(251, 191, 36, 0.16);
+  --color-warning-tint: rgba(251, 191, 36, 0.08);
+
+  --elevation-xs: 0 1px 3px rgba(10, 6, 20, 0.18);
+  --elevation-card: 0 3px 10px rgba(10, 6, 20, 0.24);
+  --elevation-raised: 0 10px 24px rgba(10, 6, 20, 0.32);
+  --elevation-overlay: 0 16px 40px rgba(10, 6, 20, 0.4);
+  --overlay-backdrop: rgba(10, 6, 20, 0.68);
+
+  --chart-grid: #493c60;
+  --chart-axis: #b0a5c4;
+  --chart-cursor: #55486a;
+  --chart-brand: #b39af5;
+  --chart-dollar: #4ade80;
+  --chart-warning: #fbbf24;
+}
+
+@theme inline {
+  --color-white: var(--bg-surface);
+  --color-slate-50: var(--bg-canvas);
+  --color-slate-100: var(--bg-surface-elevated);
+  --color-slate-200: var(--bg-surface-hover);
+  --color-slate-300: var(--border-subtle);
+  --color-slate-400: var(--text-muted);
+  --color-slate-500: var(--text-secondary);
+  --color-slate-600: var(--text-secondary);
+  --color-slate-700: var(--text-secondary);
+  --color-slate-800: var(--text-primary);
+  --color-slate-900: var(--text-primary);
+  --color-slate-950: var(--text-on-primary);
+
+  --color-amber-50: var(--color-brand-tint);
+  --color-amber-100: var(--color-brand-soft);
+  --color-amber-200: var(--color-brand-soft);
+  --color-amber-300: var(--color-brand-text);
+  --color-amber-400: var(--color-brand-highlight);
+  --color-amber-450: var(--color-brand);
+  --color-amber-500: var(--color-brand);
+  --color-amber-600: var(--color-brand-hover);
+  --color-amber-700: var(--color-brand-hover);
+  --color-amber-800: var(--color-brand-hover);
+  --color-amber-900: var(--color-brand-hover);
+  --color-amber-950: var(--color-brand-hover);
+
+  --color-blue-50: var(--color-brand-tint);
+  --color-blue-100: var(--color-brand-soft);
+  --color-blue-400: var(--color-brand-highlight);
+  --color-blue-500: var(--color-brand);
+  --color-blue-600: var(--color-brand-hover);
+  --color-blue-700: var(--color-brand-hover);
+  --color-blue-800: var(--color-brand-hover);
+  --color-blue-900: var(--color-brand-text);
+
+  --color-indigo-50: var(--color-brand-tint);
+  --color-indigo-300: var(--color-brand-text);
+  --color-indigo-600: var(--color-brand-text);
+  --color-indigo-700: var(--color-brand-text);
+
+  --color-purple-50: var(--color-brand-tint);
+  --color-purple-100: var(--color-brand-soft);
+  --color-purple-300: var(--color-brand-text);
+  --color-purple-400: var(--color-brand-highlight);
+  --color-purple-500: var(--color-brand);
+  --color-purple-600: var(--color-brand-text);
+  --color-purple-800: var(--color-brand-text);
+  --color-cyan-400: var(--color-brand-highlight);
+  --color-sky-50: var(--color-brand-tint);
+  --color-teal-50: var(--color-brand-tint);
+
+  --color-emerald-50: var(--color-dollar-tint);
+  --color-emerald-100: var(--color-dollar-soft);
+  --color-emerald-400: var(--color-dollar-highlight);
+  --color-emerald-500: var(--color-dollar);
+  --color-emerald-600: var(--color-dollar);
+  --color-emerald-700: var(--color-dollar-hover);
+  --color-emerald-800: var(--color-dollar-hover);
+
+  --color-red-50: var(--color-danger-soft);
+  --color-red-100: var(--color-danger-soft);
+  --color-red-300: var(--color-danger-highlight);
+  --color-red-400: var(--color-danger-highlight);
+  --color-red-500: var(--color-danger);
+  --color-red-600: var(--color-danger);
+  --color-red-700: var(--color-danger-highlight);
+  --color-red-800: var(--color-danger-highlight);
+  --color-rose-600: var(--color-danger);
+  --color-orange-100: var(--color-warning-soft);
+  --color-orange-600: var(--color-warning);
+  --color-orange-700: var(--color-warning);
+  --color-orange-800: var(--color-warning);
+
+  --shadow-xs: var(--elevation-xs);
+  --shadow-sm: var(--elevation-xs);
+  --shadow-md: var(--elevation-card);
+  --shadow-lg: var(--elevation-raised);
+  --shadow-xl: var(--elevation-raised);
+  --shadow-2xl: var(--elevation-overlay);
+}
 
 @layer base {
-  *, ::before, ::after {
+  *,
+  ::before,
+  ::after {
     box-sizing: border-box;
-    border-color: #e2e8f0;
+    border-color: var(--border-subtle);
   }
 
   html {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: "Inter", sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
     max-width: 100vw;
   }
 
-  body {
-    background-color: #f8fafc;
-    color: #0f172a;
-    margin: 0;
-    padding: 0;
-    min-height: 100vh;
-    overflow-x: hidden;
-    max-width: 100vw;
-  }
-
-  /* Evita que los iconos SVG de Lucide se desborden si se retrasa la carga del CSS */
   svg {
     vertical-align: middle;
   }
+
+  input,
+  select,
+  textarea {
+    color: var(--text-primary);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-muted);
+  }
+}
+
+body {
+  min-height: 100vh;
+  max-width: 100vw;
+  margin: 0;
+  overflow-x: hidden;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.page-shell {
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  padding-inline: clamp(0.5rem, 1.25vw, 1.25rem);
+}
+
+/* Ajustes de utilidades: superficies, bordes, texto sobre fondos oscuros y foco. */
+.bg-slate-700,
+.bg-slate-800,
+.hover\:bg-slate-700:hover,
+.hover\:bg-slate-800:hover {
+  background-color: var(--bg-brand-surface-hover);
+}
+
+.bg-slate-900,
+.bg-slate-950 {
+  background-color: var(--bg-brand-surface);
+}
+
+.bg-slate-900\/60,
+.bg-slate-950\/70,
+.bg-red-950\/40 {
+  background-color: var(--overlay-backdrop);
+}
+
+.bg-slate-950\/95 {
+  background-color: color-mix(
+    in srgb,
+    var(--bg-brand-surface) 96%,
+    transparent
+  );
+}
+
+.border-slate-100,
+.border-slate-200,
+.border-slate-300,
+.border-slate-700,
+.border-slate-800 {
+  border-color: var(--border-subtle);
+}
+
+.border-amber-200,
+.border-amber-300,
+.border-amber-400,
+.border-blue-200,
+.border-indigo-200,
+.border-purple-200,
+.border-amber-500\/20,
+.border-amber-500\/30,
+.border-amber-500\/40,
+.border-amber-500\/80,
+.border-blue-500\/20,
+.border-purple-500\/20,
+.border-cyan-500\/20 {
+  border-color: var(--border-brand);
+}
+
+.border-emerald-100,
+.border-emerald-200,
+.border-emerald-300,
+.border-emerald-400,
+.border-emerald-500,
+.border-emerald-500\/20,
+.border-emerald-500\/30,
+.border-green-200,
+.border-green-300 {
+  border-color: var(--border-dollar);
+}
+
+.border-red-100,
+.border-red-200,
+.border-red-300,
+.border-red-500,
+.border-rose-200,
+.border-rose-300 {
+  border-color: var(--border-danger);
+}
+
+:is(.bg-slate-700, .bg-slate-800, .bg-slate-900, .bg-slate-950, .navbar-surface)
+  :is(
+    .text-slate-100,
+    .text-slate-200,
+    .text-slate-300,
+    .text-slate-400,
+    .text-slate-500,
+    .text-slate-600,
+    .text-slate-700,
+    .text-slate-800,
+    .text-slate-900,
+    .text-amber-300,
+    .text-amber-400,
+    .text-blue-400,
+    .text-cyan-400,
+    .text-purple-300,
+    .text-purple-400
+  ):not(input, select, textarea) {
+  color: var(--color-brand-on-surface);
+}
+
+:is(.bg-slate-900, .bg-slate-950) .text-emerald-400 {
+  color: var(--color-dollar-highlight);
+}
+
+:is(.bg-slate-900, .bg-slate-950) :is(.text-red-300, .text-red-400) {
+  color: var(--color-danger-highlight);
+}
+
+.navbar-surface {
+  background-image: linear-gradient(
+    110deg,
+    var(--bg-brand-surface) 0%,
+    var(--color-brand) 54%,
+    var(--bg-brand-surface) 100%
+  );
+}
+
+:where(input, select, textarea):focus {
+  background-color: var(--bg-surface);
+  border-color: var(--border-focus);
+  color: var(--text-primary);
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+:where(button, a, [role="button"]):focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+:is(button, a, [role="button"]):is(
+    .bg-slate-50,
+    .bg-slate-100,
+    .bg-slate-200
+  ):focus-visible {
+  background-color: var(--color-brand);
+  border-color: var(--color-brand);
+  color: var(--color-brand-on-surface);
 }

@@ -9,6 +9,7 @@
 # Next.js build output
 /.next/
 /out/
+/src/generated/prisma/
 
 # Production
 /build
@@ -20,11 +21,7 @@ yarn-error.log*
 
 # Local environment and secret files
 .env
-.env*.local
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+!.env.example
 
 # SQLite local databases
 *.db

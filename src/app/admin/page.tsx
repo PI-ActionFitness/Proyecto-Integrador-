@@ -184,13 +184,13 @@ export default function AdminPage() {
   };
 
   return (
-    <main className="bg-slate-50 min-h-screen py-4 sm:py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    <main className="bg-slate-50 min-h-screen py-3 sm:py-8">
+      <div className="page-shell min-w-0 space-y-4 sm:space-y-6">
         {/* Barra Superior de Control y Exportación */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-3 sm:p-5 rounded-xl border border-slate-200 shadow-xs w-full min-w-0 overflow-hidden">
           <div className="flex items-center gap-3">
             <Link
-              href="/"
+              href="/dashboard"
               className="p-2 rounded-xl text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors cursor-pointer"
               title="Volver al Registro de Turnos"
             >
@@ -275,7 +275,7 @@ export default function AdminPage() {
             {/* Botones de Acción */}
             <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
               <Link
-                href="/"
+                href="/dashboard"
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer col-span-2 sm:col-span-1"
                 title="Ir a la vista de estado de turnos por empleado"
               >

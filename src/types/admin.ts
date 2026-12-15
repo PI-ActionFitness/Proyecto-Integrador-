@@ -15,11 +15,7 @@ export interface EmployeeMetric {
     baseSalary: number;
     isActive?: boolean;
     locationId?: string | null;
-    location?: {
-      id: string;
-      name: string;
-      costCenterCode: string;
-    } | null;
+    location?: LocationOption | null;
   };
   metrics: {
     totalHoursWorked: number;

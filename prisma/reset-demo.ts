@@ -1,19 +1,17 @@
-import { PrismaClient } from "@prisma/client";
-
-const prisma = new PrismaClient();
+import { prisma } from "../src/lib/prisma";
 
 /**
  * SCRIPT DE RESET POST-DEMO ACTION FITNESS
  * --------------------------------------------------------------------------
  * Este script se ejecutará ÚNICAMENTE después de la presentación con la Gerente.
- * 
+ *
  * Acciones:
  * 1. Elimina todos los turnos registrados (WorkLog).
  * 2. Elimina todos los usuarios de empleados de prueba, PRESERVANDO a admin@actionfitness.com.
  * 3. Elimina todos los empleados de prueba (Employee).
  * 4. Desvincula employeeId del usuario Administrador.
  * 5. Mantiene intactas las 4 Sedes Oficiales de Barranquilla (Location).
- * 
+ *
  * Uso:
  *   npx tsx prisma/reset-demo.ts
  */
@@ -30,7 +28,9 @@ async function resetDemoData() {
 
     // 1b. Borrar periodos de nómina de prueba (PayrollPeriod)
     const deletedPeriods = await prisma.payrollPeriod.deleteMany({});
-    console.log(`📅 Periodos de nómina (PayrollPeriod) eliminados: ${deletedPeriods.count}`);
+    console.log(
+      `📅 Periodos de nómina (PayrollPeriod) eliminados: ${deletedPeriods.count}`,
+    );
 
     // 2. Desvincular employeeId del usuario Administrador
     await prisma.user.updateMany({
@@ -47,11 +47,15 @@ async function resetDemoData() {
         },
       },
     });
-    console.log(`👤 Usuarios de prueba (User) eliminados: ${deletedUsers.count}`);
+    console.log(
+      `👤 Usuarios de prueba (User) eliminados: ${deletedUsers.count}`,
+    );
 
     // 4. Borrar todos los empleados de prueba (Employee)
     const deletedEmployees = await prisma.employee.deleteMany({});
-    console.log(`🏋️  Empleados de prueba (Employee) eliminados: ${deletedEmployees.count}`);
+    console.log(
+      `🏋️  Empleados de prueba (Employee) eliminados: ${deletedEmployees.count}`,
+    );
 
     // 5. Asegurar las 4 Sedes Oficiales de Barranquilla
     const officialLocations = [
@@ -84,7 +88,9 @@ async function resetDemoData() {
     console.log("\n--- REPORTE DE AUDITORÍA FINAL ---");
     console.log(`• Turnos registrados: ${totalWorkLogs}`);
     console.log(`• Empleados en nómina: ${totalEmployees}`);
-    console.log(`• Usuarios en sistema: ${totalUsers} (Admin: ${adminUser?.email || "NO ENCONTRADO"})`);
+    console.log(
+      `• Usuarios en sistema: ${totalUsers} (Admin: ${adminUser?.email || "NO ENCONTRADO"})`,
+    );
     console.log(`• Sedes oficiales activas: ${totalLocations}`);
 
     // 7. Listar Sedes
@@ -95,9 +101,13 @@ async function resetDemoData() {
       console.log(`   📍 ${l.name} (Centro de Costos: ${l.costCenterCode})`);
     });
 
-    console.log("\n============================================================");
+    console.log(
+      "\n============================================================",
+    );
     console.log("✅ SISTEMA 100% LIMPIO Y LISTO PARA REGISTRO REAL DE NÓMINA");
-    console.log("============================================================\n");
+    console.log(
+      "============================================================\n",
+    );
   } catch (error) {
     console.error("❌ Error durante el reseteo de la base de datos:", error);
     process.exit(1);

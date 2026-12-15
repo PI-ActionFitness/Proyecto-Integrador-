@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   User,
   CreditCard,
@@ -18,8 +17,6 @@ import {
 } from "lucide-react";
 
 export default function RegisterPage() {
-  const router = useRouter();
-
   const [name, setName] = useState("");
   const [documentNumber, setDocumentNumber] = useState("");
   const [email, setEmail] = useState("");
@@ -53,7 +50,7 @@ export default function RegisterPage() {
       const rawText = await res.text();
       try {
         data = JSON.parse(rawText);
-      } catch (parseErr) {
+      } catch {
         data = { error: `Error ${res.status}: ${rawText.slice(0, 150)}` };
       }
 
@@ -71,8 +68,17 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-amber-500 selection:text-slate-950">
-      <div className="w-full max-w-lg space-y-6 animate-in fade-in zoom-in-95 duration-200">
+    <div className="relative min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-amber-500 selection:text-slate-950">
+      <div className="absolute left-4 top-4 z-10 sm:left-6 sm:top-6">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-[11px] font-bold text-slate-100 backdrop-blur transition-colors hover:bg-slate-700"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Volver al inicio
+        </Link>
+      </div>
+      <div className="w-full max-w-lg space-y-6 pt-10 animate-in fade-in zoom-in-95 duration-200 sm:pt-0">
         {/* Cabecera / Marca */}
         <div className="text-center space-y-2">
           <div className="w-16 h-16 rounded-2xl bg-amber-500 text-slate-950 font-black text-2xl flex items-center justify-center mx-auto shadow-xl shadow-amber-500/20">
@@ -129,6 +135,13 @@ export default function RegisterPage() {
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ir al Inicio de Sesión</span>
                 </Link>
+                <Link
+                  href="/"
+                  className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400 hover:text-slate-700 transition-colors"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Volver al inicio
+                </Link>
               </div>
             </div>
           ) : (
@@ -155,11 +168,12 @@ export default function RegisterPage() {
 
               {/* Nombre Completo */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                <label htmlFor="name" className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-slate-400" />
                   Nombre Completo *
                 </label>
                 <input
+                  id="name"
                   type="text"
                   required
                   placeholder="Ej. Milton Daniel Escamilla"
@@ -173,11 +187,12 @@ export default function RegisterPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {/* Cédula de Ciudadanía */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                  <label htmlFor="documentNumber" className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                     <CreditCard className="w-3.5 h-3.5 text-slate-400" />
                     Cédula de Ciudadanía *
                   </label>
                   <input
+                    id="documentNumber"
                     type="text"
                     required
                     placeholder="Ej. 1127595941"
@@ -189,11 +204,12 @@ export default function RegisterPage() {
 
                 {/* Cargo / Rol */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                  <label htmlFor="role" className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                     <Briefcase className="w-3.5 h-3.5 text-slate-400" />
                     Cargo / Rol *
                   </label>
                   <select
+                    id="role"
                     value={role}
                     onChange={(e) =>
                       setRole(e.target.value as "COACH" | "COACH_PRO")
@@ -209,11 +225,12 @@ export default function RegisterPage() {
 
               {/* Correo Electrónico */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                <label htmlFor="email" className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5 text-slate-400" />
                   Correo Electrónico *
                 </label>
                 <input
+                  id="email"
                   type="email"
                   required
                   placeholder="tu.correo@actionfitness.com"
@@ -225,11 +242,12 @@ export default function RegisterPage() {
 
               {/* Contraseña */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                <label htmlFor="password" className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-slate-400" />
                   Contraseña de Acceso *
                 </label>
                 <input
+                  id="password"
                   type="password"
                   required
                   placeholder="Mínimo 6 caracteres"
@@ -260,13 +278,19 @@ export default function RegisterPage() {
                 )}
               </button>
 
-              <div className="pt-2 text-center border-t border-slate-100">
+              <div className="pt-3 text-center border-t border-slate-100 space-y-2">
                 <Link
                   href="/login"
                   className="text-xs text-slate-500 hover:text-slate-800 font-bold inline-flex items-center gap-1.5 transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>¿Ya tienes cuenta? Inicia sesión aquí</span>
+                </Link>
+                <Link
+                  href="/"
+                  className="block text-[11px] font-bold text-slate-400 hover:text-slate-700 transition-colors"
+                >
+                  Volver al inicio
                 </Link>
               </div>
             </form>

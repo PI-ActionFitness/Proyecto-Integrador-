@@ -182,7 +182,71 @@ export default function PendingRequestsView({
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="sm:hidden divide-y divide-slate-100">
+            {pendingUsers.map((item) => {
+              const emp = item.employee;
+              const autoSalary =
+                emp?.baseSalary && emp.baseSalary > 0
+                  ? emp.baseSalary
+                  : getBaseSalaryByRole(emp?.role || "COACH");
+              const dateStr = new Date(item.createdAt).toLocaleDateString("es-CO", {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              const isApproving = approvingUserId === item.id;
+
+              return (
+                <article key={item.id} className="space-y-3 p-3.5">
+                  <div className="flex items-start gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-sm font-bold text-amber-900">
+                      {emp?.name.charAt(0) || "U"}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="wrap-break-word text-sm font-bold text-slate-900">{emp?.name || "Sin Perfil"}</p>
+                      <p className="break-all text-[11px] text-slate-600">{item.email}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-amber-300 bg-amber-50 px-2 py-1 text-[9px] font-bold text-amber-800">
+                      Pendiente
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs">
+                    <div>
+                      <p className="text-[10px] font-semibold text-slate-500">Cédula</p>
+                      <p className="font-mono font-medium text-slate-800">{emp?.documentNumber || "N/A"}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold text-slate-500">Rol</p>
+                      <p className="font-bold text-slate-800">{emp?.role || "COLABORADOR"}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold text-slate-500">Salario automático</p>
+                      <p className="font-mono font-bold text-emerald-700">${autoSalary.toLocaleString("es-CO")}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold text-slate-500">Solicitud</p>
+                      <p className="text-[11px] font-medium text-slate-700">{dateStr}</p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedUserForApproval(item)}
+                    disabled={isApproving}
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-xs disabled:opacity-50"
+                  >
+                    <UserCheck className="h-4 w-4" />
+                    Aprobar solicitud
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left text-xs whitespace-nowrap">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
                 <tr>

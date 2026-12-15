@@ -6,19 +6,17 @@ interface RateLimitRecord {
   resetAt: number;
 }
 
-// Limitador de tasa en memoria por IP para Edge/Middleware
 const rateLimitMap = new Map<string, RateLimitRecord>();
-const RATE_LIMIT_WINDOW_MS = 60 * 1000; // Ventana de 1 minuto
-const RATE_LIMIT_MAX_ATTEMPTS = 5; // Máximo 5 intentos por minuto
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX_ATTEMPTS = 5;
 
 function checkRateLimit(ip: string): { allowed: boolean; remaining: number; resetInSec: number } {
   const now = Date.now();
   const record = rateLimitMap.get(ip);
 
-  // Limpieza periódica para evitar fugas de memoria
   if (rateLimitMap.size > 5000) {
-    for (const [k, v] of rateLimitMap.entries()) {
-      if (now > v.resetAt) rateLimitMap.delete(k);
+    for (const [key, value] of rateLimitMap.entries()) {
+      if (now > value.resetAt) rateLimitMap.delete(key);
     }
   }
 
@@ -38,13 +36,11 @@ function checkRateLimit(ip: string): { allowed: boolean; remaining: number; rese
 }
 
 export default withAuth(
-  function middleware(req) {
+  function proxy(req) {
     const token = req.nextauth.token;
     const pathname = req.nextUrl.pathname;
     const hasError = req.nextUrl.searchParams.has("error");
 
-    // RATE LIMITING EN ENDPOINTS DE SEGURIDAD (/api/register y /api/auth)
-    // Limita ataques de fuerza bruta al PIN de administrador o contraseñas
     if (
       (pathname.startsWith("/api/register") || pathname.startsWith("/api/auth")) &&
       req.method === "POST"
@@ -69,7 +65,6 @@ export default withAuth(
       }
     }
 
-    // Si ya tiene sesión activa y navega a /login o /register
     if (pathname === "/login" || pathname === "/register") {
       if (hasError) {
         const response = NextResponse.next();
@@ -79,31 +74,34 @@ export default withAuth(
       }
 
       if (token) {
-        const dest = token.role === "ADMIN" ? "/admin" : "/";
-        return NextResponse.redirect(new URL(dest, req.url));
+        const destination = token.role === "ADMIN" ? "/admin" : "/dashboard";
+        return NextResponse.redirect(new URL(destination, req.url));
       }
       return NextResponse.next();
     }
 
-    // Si intenta acceder a /admin y NO es ADMIN, redirige al login con alerta y borra sesión
-    if (pathname.startsWith("/admin")) {
-      if (token?.role !== "ADMIN") {
-        const url = new URL("/login", req.url);
-        url.searchParams.set("callbackUrl", "/admin");
-        url.searchParams.set("error", "AccessDenied");
-        const response = NextResponse.redirect(url);
-        response.cookies.set("next-auth.session-token", "", { maxAge: 0, path: "/" });
-        response.cookies.set("__Secure-next-auth.session-token", "", { maxAge: 0, path: "/" });
-        return response;
+    // La landing es pública; si ya hay sesión, enviamos directo al panel.
+    if (pathname === "/") {
+      if (token) {
+        const destination = token.role === "ADMIN" ? "/admin" : "/dashboard";
+        return NextResponse.redirect(new URL(destination, req.url));
       }
+      return NextResponse.next();
     }
 
-    // Protección estricta de rutas privadas: si no hay token, redirigir a /login
+    if (pathname.startsWith("/admin") && token?.role !== "ADMIN") {
+      const url = new URL("/login", req.url);
+      url.searchParams.set("callbackUrl", "/admin");
+      url.searchParams.set("error", "AccessDenied");
+      const response = NextResponse.redirect(url);
+      response.cookies.set("next-auth.session-token", "", { maxAge: 0, path: "/" });
+      response.cookies.set("__Secure-next-auth.session-token", "", { maxAge: 0, path: "/" });
+      return response;
+    }
+
     if (!token) {
       const url = new URL("/login", req.url);
-      if (pathname !== "/") {
-        url.searchParams.set("callbackUrl", pathname);
-      }
+      if (pathname !== "/") url.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(url);
     }
 
@@ -114,6 +112,7 @@ export default withAuth(
       authorized: ({ req, token }) => {
         const pathname = req.nextUrl.pathname;
         if (
+          pathname === "/" ||
           pathname === "/login" ||
           pathname === "/register" ||
           pathname.startsWith("/api/auth") ||
