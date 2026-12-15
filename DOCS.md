@@ -105,13 +105,39 @@ Todos los endpoints en `/src/app/api/**` deben responder bajo un contrato JSON u
 
 ## 5. Plan Técnico de Inteligencia Artificial
 
-- **Proveedor:** **Google Gemini API** (`gemini-2.5-flash` por baja latencia y costo eficiente en análisis estructurado JSON) o **OpenAI** (`gpt-4o-mini`) encapsulado detrás de `/src/infrastructure/ai/` para permitir intercambio sin afectar los controladores.
-- **Endpoint Principal:** `POST /api/ai/analyze` (protegido para rol `ADMIN` y filtrado por `companyId`).
-- **Flujo de Contexto y Detección de Anomalías:**
-  1. El backend consulta en Prisma los `WorkLog` de la quincena activa del `companyId` (anonimizando datos sensibles innecesarios como contraseñas o correos).
-  2. Se construye un payload resumido por colaborador: horas totales, horas extras acumuladas, turnos consecutivos sin descanso, cambios bruscos de sede y costo total.
-  3. Se envía un *System Prompt* estricto con las reglas del CST colombiano exigiendo salida en **JSON estructurado** (`{ anomalies: [...], executiveSummary: string, recommendations: [...] }`).
-  4. El frontend renderiza las alertas en el Dashboard del Gerente antes del cierre de quincena.
+- **Proveedor:** **Google Gemini API** (`gemini-2.5-flash` por baja latencia y costo eficiente en análisis estructurado JSON) o **OpenAI** (`gpt-4o-mini`) encapsulado detrás de `/src/infrastructure/ai/` para permitir intercambio sin afectar los controladores. Incluye modo **`mock`** determinista por defecto en desarrollo (`AI_MOCK=true` o sin API Key) para no romper build/runtime ni generar costos.
+- **Endpoint de Registro de Turnos por Lenguaje Natural / Voz:** `POST /api/ai/parse-shift`
+  - **Seguridad:** Protegido por sesión (`getServerSession`); solo usuarios autenticados pueden invocarlo. Las API Keys (`GEMINI_API_KEY`, `OPENAI_API_KEY`) permanecen exclusivamente en el servidor y nunca se exponen al cliente.
+  - **Validación y control de costos:** Body validado con Zod (`{ text: string }`, máximo **500 caracteres**). Si `AI_MOCK=true` o falta la key, no realiza ninguna llamada externa.
+  - **Contrato de respuesta:**
+    ```json
+    // 200 OK
+    {
+      "success": true,
+      "data": {
+        "shiftType": "PARTIDO",
+        "startTime1": "05:20",
+        "endTime1": "09:35",
+        "startTime2": "17:10",
+        "endTime2": "20:20",
+        "confidence": 0.95,
+        "notes": "Modo mock: se detectaron dos bloques horarios..."
+      }
+    }
+
+    // 400 / 401 / 500
+    {
+      "success": false,
+      "error": "Mensaje descriptivo y seguro"
+    }
+    ```
+  - **Flujo de Confirmación Humana (Human-in-the-Loop):**
+    1. El usuario escribe o dicta su turno (usando Web Speech API en `AiShiftQuickInput.tsx`) y pulsa **"Interpretar con IA"**.
+    2. `POST /api/ai/parse-shift` parsea el texto, valida el JSON resultante con Zod y **nunca escribe en base de datos**.
+    3. El componente muestra una **vista previa editable** con los campos propuestos (`shiftType`, `startTime1`, `endTime1`, `startTime2`, `endTime2`, nivel de confianza y notas).
+    4. Al pulsar **"Usar estos datos"**, los valores rellenan el formulario estándar (`WorkLogForm.tsx`) **sin guardar automáticamente**.
+    5. El usuario revisa y confirma manualmente; el cálculo de horas, recargos legales (CST), festivos y validaciones anti-solapamiento siguen siendo **100% deterministas** en el backend (`POST /api/work-logs`).
+- **Endpoint de Análisis Quincenal (Siguiente fase):** `POST /api/ai/analyze` (protegido para rol `ADMIN` y filtrado por `companyId`) para detección de anomalías y resúmenes ejecutivos antes del cierre de quincena.
 
 ---
 

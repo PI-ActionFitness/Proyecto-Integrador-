@@ -17,6 +17,8 @@ import {
 import { calculateShiftWithTimes } from "@/lib/calculations";
 import { WorkLogSchema, WorkLogFormData } from "@/lib/validations";
 import { useToast } from "@/components/ToastProvider";
+import AiShiftQuickInput from "@/components/AiShiftQuickInput";
+import type { ParsedShift } from "@/infrastructure/ai/types";
 import {
   Clock,
   Calendar,
@@ -144,6 +146,34 @@ export default function WorkLogForm({ employees, onLogCreated }: WorkLogFormProp
     if (found?.locationId) {
       setValue("locationId", found.locationId);
     }
+  };
+
+  const handleApplyAiShift = (parsed: ParsedShift) => {
+    if (!parsed.shiftType) return;
+
+    setValue("shiftType", parsed.shiftType, { shouldValidate: true, shouldDirty: true });
+
+    if (parsed.shiftType === "DESCANSO") {
+      setValue("startTime1", "00:00", { shouldValidate: true, shouldDirty: true });
+      setValue("endTime1", "00:00", { shouldValidate: true, shouldDirty: true });
+    } else {
+      if (parsed.startTime1) {
+        setValue("startTime1", parsed.startTime1, { shouldValidate: true, shouldDirty: true });
+      }
+      if (parsed.endTime1) {
+        setValue("endTime1", parsed.endTime1, { shouldValidate: true, shouldDirty: true });
+      }
+      if (parsed.shiftType === "PARTIDO") {
+        if (parsed.startTime2) {
+          setValue("startTime2", parsed.startTime2, { shouldValidate: true, shouldDirty: true });
+        }
+        if (parsed.endTime2) {
+          setValue("endTime2", parsed.endTime2, { shouldValidate: true, shouldDirty: true });
+        }
+      }
+    }
+
+    toast.success("Datos propuestos cargados en el formulario. Verifica y confirma para guardar.");
   };
 
   const isPartido = watchedShiftType === "PARTIDO";
@@ -323,6 +353,8 @@ export default function WorkLogForm({ employees, onLogCreated }: WorkLogFormProp
           <span>{feedback.message}</span>
         </div>
       )}
+
+      <AiShiftQuickInput onApplyShift={handleApplyAiShift} />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Campo Empleado */}
