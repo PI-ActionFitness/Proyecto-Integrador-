@@ -299,10 +299,15 @@ export async function auditPayrollPeriod(
 
   const inputHash = computeSha256(payloadForAI);
   const cacheKey = `audit:${normalizedCompanyId}:${periodKey}`;
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // TTL 30 días
 
-  // 1. Verificar caché por hash SHA-256
-  const cached = await prisma.aiAuditCache.findUnique({
-    where: { cacheKey },
+  // 1. Verificar caché por hash SHA-256 ignorando entradas expiradas
+  const cached = await prisma.aiAuditCache.findFirst({
+    where: {
+      cacheKey,
+      expiresAt: { gt: now },
+    },
   });
 
   if (cached && cached.inputHash === inputHash) {
@@ -333,18 +338,20 @@ export async function auditPayrollPeriod(
     ? parsed.data.alerts
     : buildDeterministicAuditAlerts(summaries, period);
 
-  // 3. Persistir resultado en caché por hash
+  // 3. Persistir resultado en caché por hash con TTL de 30 días
   await prisma.aiAuditCache.upsert({
     where: { cacheKey },
     update: {
       inputHash,
       payload: { alerts },
+      expiresAt,
     },
     create: {
       cacheKey,
       kind: "AUDIT_PERIOD",
       inputHash,
       payload: { alerts },
+      expiresAt,
     },
   });
 

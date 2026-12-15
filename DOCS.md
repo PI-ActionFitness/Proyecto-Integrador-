@@ -106,9 +106,10 @@ Todos los endpoints en `/src/app/api/**` deben responder bajo un contrato JSON u
 ## 5. Plan Técnico de Inteligencia Artificial
 
 - **Infraestructura Común (`src/infrastructure/ai/client.ts`):**
-  - Soporta **Google Gemini API** (`gemini-2.5-flash`) y **OpenAI** (`gpt-4o-mini`) detrás de una capa común desacoplada de los controladores.
+  - Soporta **Google Gemini API** (`gemini-2.5-flash`) y **OpenAI** (`gpt-4o-mini`) detrás de una capa común desacoplada de los controladores, con **timeout de 10 segundos** (`AbortController`).
   - Incluye modo **`mock`** determinista automático cuando `AI_MOCK=true` o falta la API Key (`GEMINI_API_KEY` / `OPENAI_API_KEY`), garantizando que ni el build ni el runtime se rompan ni generen costos en desarrollo.
-  - Las API Keys nunca se exponen al cliente.
+  - **Caché SHA-256 y TTL (`AiAuditCache`):** Ambos módulos almacenan respuestas cacheadas por hash SHA-256 del payload anonimizado con un campo **`expiresAt` (TTL de 30 días)**. Las consultas ignoran automáticamente registros vencidos (`expiresAt > now`). En producción, las filas expiradas de `AiAuditCache` se purgan manualmente (`DELETE FROM "AiAuditCache" WHERE "expiresAt" < NOW()`) o mediante un **cron job** programado (ej. Vercel Cron / pg_cron semanal).
+  - **Rate Limiting y Privacidad:** `/api/ai/audit-period` (máx. 5 llamadas/hora/`companyId`, solo `ADMIN` de su propia empresa) y `/api/ai/explain-payslip` (máx. 3 llamadas/día/`employeeId`). Nunca se envían nombres, cédulas, correos ni salarios absolutos al modelo, y las API Keys nunca se exponen al cliente.
 
 ### Módulo A — Auditor de Nómina Pre-Cierre (HU-09)
 - **Servicio:** `src/infrastructure/ai/auditPayroll.ts` → `auditPayrollPeriod(companyId, year, month, period)`.

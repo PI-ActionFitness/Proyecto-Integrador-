@@ -203,11 +203,16 @@ export async function explainPayslip(
   const inputHash = computeSha256(ratios);
   const periodKey = `${year}-${String(month).padStart(2, "0")}-${period}`;
   const cacheKey = `payslip:${employee.id}:${periodKey}`;
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // TTL 30 días
   const aiClient = getAIProvider();
 
-  // 1. Verificar caché por hash SHA-256
-  const cached = await prisma.aiAuditCache.findUnique({
-    where: { cacheKey },
+  // 1. Verificar caché por hash SHA-256 ignorando entradas expiradas
+  const cached = await prisma.aiAuditCache.findFirst({
+    where: {
+      cacheKey,
+      expiresAt: { gt: now },
+    },
   });
 
   if (cached && cached.inputHash === inputHash) {
@@ -231,18 +236,20 @@ export async function explainPayslip(
     mockResponse: () => buildDeterministicPayslipExplanation(ratios),
   });
 
-  // 3. Persistir en caché por hash
+  // 3. Persistir en caché por hash con TTL de 30 días
   await prisma.aiAuditCache.upsert({
     where: { cacheKey },
     update: {
       inputHash,
       payload: { explanation },
+      expiresAt,
     },
     create: {
       cacheKey,
       kind: "EXPLAIN_PAYSLIP",
       inputHash,
       payload: { explanation },
+      expiresAt,
     },
   });
 

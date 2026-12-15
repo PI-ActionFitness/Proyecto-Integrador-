@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { explainPayslip } from "../explainPayslip";
 import * as aiClientModule from "../client";
 
-const { findUniqueMock, findManyWorkLogsMock, cacheFindUniqueMock, cacheUpsertMock } =
+const { findUniqueMock, findManyWorkLogsMock, cacheFindFirstMock, cacheUpsertMock } =
   vi.hoisted(() => ({
     findUniqueMock: vi.fn(),
     findManyWorkLogsMock: vi.fn(),
-    cacheFindUniqueMock: vi.fn(),
+    cacheFindFirstMock: vi.fn(),
     cacheUpsertMock: vi.fn(),
   }));
 
@@ -19,7 +19,7 @@ vi.mock("@/lib/prisma", () => ({
       findMany: findManyWorkLogsMock,
     },
     aiAuditCache: {
-      findUnique: cacheFindUniqueMock,
+      findFirst: cacheFindFirstMock,
       upsert: cacheUpsertMock,
     },
   },
@@ -27,7 +27,7 @@ vi.mock("@/lib/prisma", () => ({
 
 describe("Módulo B: Explicador de Desprendibles (caché, anonimización y mock)", () => {
   const originalEnv = { ...process.env };
-  const memoryCache = new Map<string, { inputHash: string; payload: unknown }>();
+  const memoryCache = new Map<string, { inputHash: string; payload: unknown; expiresAt: Date }>();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -37,10 +37,16 @@ describe("Módulo B: Explicador de Desprendibles (caché, anonimización y mock)
     delete process.env.GEMINI_API_KEY;
     delete process.env.OPENAI_API_KEY;
 
-    cacheFindUniqueMock.mockImplementation(async ({ where }: { where: { cacheKey: string } }) => {
-      const entry = memoryCache.get(where.cacheKey);
-      return entry ? { cacheKey: where.cacheKey, ...entry } : null;
-    });
+    cacheFindFirstMock.mockImplementation(
+      async ({ where }: { where: { cacheKey: string; expiresAt?: { gt: Date } } }) => {
+        const entry = memoryCache.get(where.cacheKey);
+        if (!entry) return null;
+        if (where.expiresAt?.gt && entry.expiresAt <= where.expiresAt.gt) {
+          return null;
+        }
+        return { cacheKey: where.cacheKey, ...entry };
+      }
+    );
 
     cacheUpsertMock.mockImplementation(
       async ({
@@ -48,11 +54,12 @@ describe("Módulo B: Explicador de Desprendibles (caché, anonimización y mock)
         create,
       }: {
         where: { cacheKey: string };
-        create: { inputHash: string; payload: unknown };
+        create: { inputHash: string; payload: unknown; expiresAt: Date };
       }) => {
         memoryCache.set(where.cacheKey, {
           inputHash: create.inputHash,
           payload: create.payload,
+          expiresAt: create.expiresAt,
         });
         return { cacheKey: where.cacheKey, ...create };
       }

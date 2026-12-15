@@ -292,15 +292,17 @@ export default function AdminPage() {
                 <span>PDF</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => void handleRunAiAudit()}
-                disabled={isAuditingAI}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-xl text-xs font-black shadow-xs transition-all cursor-pointer disabled:opacity-60 col-span-2 sm:col-span-1"
-                title="Auditar nómina del período con IA antes del cierre"
-              >
-                <span>{isAuditingAI ? "⏳ Auditando..." : "🤖 Auditar Nómina con IA"}</span>
-              </button>
+              {session?.user?.role === "ADMIN" && (
+                <button
+                  type="button"
+                  onClick={() => void handleRunAiAudit()}
+                  disabled={isAuditingAI}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-xl text-xs font-black shadow-xs transition-all cursor-pointer disabled:opacity-60 col-span-2 sm:col-span-1"
+                  title="Auditar nómina del período con IA antes del cierre"
+                >
+                  <span>{isAuditingAI ? "⏳ Auditando..." : "🤖 Auditar Nómina con IA"}</span>
+                </button>
+              )}
 
               <button
                 onClick={() => setIsBulkUploadOpen(true)}

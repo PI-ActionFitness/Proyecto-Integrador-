@@ -149,8 +149,10 @@ model AiAuditCache {
   kind      String   // 'AUDIT_PERIOD' | 'EXPLAIN_PAYSLIP'
   inputHash String   // SHA-256 del payload anonimizado enviado al modelo
   payload   Json     // Resultado cacheado (alerts[] o explicación)
+  expiresAt DateTime @default(now()) // TTL de expiración (30 días al escribir)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([kind])
+  @@index([expiresAt])
 }
