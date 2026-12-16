@@ -42,6 +42,7 @@ Thumbs.db
 /backups/*
 !/backups/.gitkeep
 *.sql
+!prisma/migrations/**/*.sql
 
 # Agents
 .opencode

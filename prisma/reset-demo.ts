@@ -1,4 +1,6 @@
+import "dotenv/config";
 import { prisma } from "../src/lib/prisma";
+import { evaluateResetGuard } from "./reset-demo-guard";
 
 /**
  * SCRIPT DE RESET POST-DEMO ACTION FITNESS
@@ -12,8 +14,8 @@ import { prisma } from "../src/lib/prisma";
  * 4. Desvincula employeeId del usuario Administrador.
  * 5. Mantiene intactas las 4 Sedes Oficiales de Barranquilla (Location).
  *
- * Uso:
- *   npx tsx prisma/reset-demo.ts
+ * Uso (exige confirmar la base destino; bloqueado en producción):
+ *   RESET_DEMO_CONFIRM="usuario@host/base" npm run db:reset-demo
  */
 
 async function resetDemoData() {
@@ -22,59 +24,69 @@ async function resetDemoData() {
   console.log("============================================================\n");
 
   try {
-    // 1. Borrar todos los WorkLogs (turnos registrados)
-    const deletedWorkLogs = await prisma.workLog.deleteMany({});
-    console.log(`🗑️  Turnos (WorkLog) eliminados: ${deletedWorkLogs.count}`);
+    // Pasos 1–5 en una sola transacción: o se aplican todos o ninguno.
+    await prisma.$transaction(
+      async (tx) => {
+        // 1. Borrar todos los WorkLogs (turnos registrados)
+        const deletedWorkLogs = await tx.workLog.deleteMany({});
+        console.log(
+          `🗑️  Turnos (WorkLog) eliminados: ${deletedWorkLogs.count}`,
+        );
 
-    // 1b. Borrar periodos de nómina de prueba (PayrollPeriod)
-    const deletedPeriods = await prisma.payrollPeriod.deleteMany({});
-    console.log(
-      `📅 Periodos de nómina (PayrollPeriod) eliminados: ${deletedPeriods.count}`,
-    );
+        // 1b. Borrar periodos de nómina de prueba (PayrollPeriod)
+        const deletedPeriods = await tx.payrollPeriod.deleteMany({});
+        console.log(
+          `📅 Periodos de nómina (PayrollPeriod) eliminados: ${deletedPeriods.count}`,
+        );
 
-    // 2. Desvincular employeeId del usuario Administrador
-    await prisma.user.updateMany({
-      where: { email: "admin@actionfitness.com" },
-      data: { employeeId: null },
-    });
-    console.log("🔗 Desvinculación de empleado en usuario Administrador: OK");
+        // 2. Desvincular employeeId del usuario Administrador
+        await tx.user.updateMany({
+          where: { email: "admin@actionfitness.com" },
+          data: { employeeId: null },
+        });
+        console.log(
+          "🔗 Desvinculación de empleado en usuario Administrador: OK",
+        );
 
-    // 3. Borrar todos los usuarios asociados a empleados (dejando intacto al Administrador)
-    const deletedUsers = await prisma.user.deleteMany({
-      where: {
-        email: {
-          not: "admin@actionfitness.com",
-        },
+        // 3. Borrar todos los usuarios asociados a empleados (dejando intacto al Administrador)
+        const deletedUsers = await tx.user.deleteMany({
+          where: {
+            email: {
+              not: "admin@actionfitness.com",
+            },
+          },
+        });
+        console.log(
+          `👤 Usuarios de prueba (User) eliminados: ${deletedUsers.count}`,
+        );
+
+        // 4. Borrar todos los empleados de prueba (Employee)
+        const deletedEmployees = await tx.employee.deleteMany({});
+        console.log(
+          `🏋️  Empleados de prueba (Employee) eliminados: ${deletedEmployees.count}`,
+        );
+
+        // 5. Asegurar las 4 Sedes Oficiales de Barranquilla
+        const officialLocations = [
+          { name: "Plaza Campestre", costCenterCode: "075" },
+          { name: "CC Viva", costCenterCode: "046" },
+          { name: "Altos Prado", costCenterCode: "062" },
+          { name: "Calle 77", costCenterCode: "077" },
+        ];
+
+        for (const loc of officialLocations) {
+          await tx.location.upsert({
+            where: { name: loc.name },
+            update: { costCenterCode: loc.costCenterCode },
+            create: {
+              name: loc.name,
+              costCenterCode: loc.costCenterCode,
+            },
+          });
+        }
       },
-    });
-    console.log(
-      `👤 Usuarios de prueba (User) eliminados: ${deletedUsers.count}`,
+      { timeout: 30_000 },
     );
-
-    // 4. Borrar todos los empleados de prueba (Employee)
-    const deletedEmployees = await prisma.employee.deleteMany({});
-    console.log(
-      `🏋️  Empleados de prueba (Employee) eliminados: ${deletedEmployees.count}`,
-    );
-
-    // 5. Asegurar las 4 Sedes Oficiales de Barranquilla
-    const officialLocations = [
-      { name: "Plaza Campestre", costCenterCode: "075" },
-      { name: "CC Viva", costCenterCode: "046" },
-      { name: "Altos Prado", costCenterCode: "062" },
-      { name: "Calle 77", costCenterCode: "077" },
-    ];
-
-    for (const loc of officialLocations) {
-      await prisma.location.upsert({
-        where: { name: loc.name },
-        update: { costCenterCode: loc.costCenterCode },
-        create: {
-          name: loc.name,
-          costCenterCode: loc.costCenterCode,
-        },
-      });
-    }
 
     // 6. Verificar conteos finales en base de datos
     const totalWorkLogs = await prisma.workLog.count();
@@ -116,7 +128,20 @@ async function resetDemoData() {
   }
 }
 
-// Ejecutar directamente
+// Ejecutar directamente, solo si el guard confirma el entorno y la base destino
+const guard = evaluateResetGuard({
+  databaseUrl: process.env.DATABASE_URL,
+  nodeEnv: process.env.NODE_ENV,
+  vercelEnv: process.env.VERCEL_ENV,
+  confirmation: process.env.RESET_DEMO_CONFIRM,
+});
+
+if (!guard.allowed) {
+  console.error(`\n⛔ Reset cancelado. ${guard.reason}\n`);
+  process.exit(1);
+}
+
+console.log(`Base destino confirmada: ${guard.target}`);
 resetDemoData().catch((e) => {
   console.error("❌ Error no controlado:", e);
   process.exit(1);
