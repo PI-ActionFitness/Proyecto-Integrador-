@@ -54,7 +54,7 @@
   --color-danger-soft: #ffe4e6;
   --color-danger-tint: #fff5f6;
   --color-danger-highlight: #be123c;
-  --color-warning: #F59E0B;
+  --color-warning: #f59e0b;
   --color-warning-soft: #fdf0d4;
   --color-warning-tint: #fef8ea;
 
@@ -69,7 +69,7 @@
   --chart-cursor: #f3f2f2;
   --chart-brand: #1263aa;
   --chart-dollar: #517a54;
-  --chart-warning: #F59E0B;
+  --chart-warning: #f59e0b;
 }
 
 [data-theme="dark"] {
@@ -81,7 +81,7 @@
   --bg-brand-surface-hover: #3a3531;
 
   --border-subtle: #55514e;
-  --border-focus: #F59E0B;
+  --border-focus: #f59e0b;
   --border-brand: rgba(245, 158, 11, 0.78);
   --border-dollar: rgba(99, 212, 113, 0.35);
   --border-danger: rgba(251, 113, 133, 0.28);
@@ -109,7 +109,7 @@
   --color-danger-soft: rgba(244, 63, 94, 0.16);
   --color-danger-tint: rgba(244, 63, 94, 0.08);
   --color-danger-highlight: #fda4af;
-  --color-warning: #F59E0B;
+  --color-warning: #f59e0b;
   --color-warning-soft: rgba(245, 158, 11, 0.16);
   --color-warning-tint: rgba(245, 158, 11, 0.08);
 
@@ -124,7 +124,7 @@
   --chart-cursor: #45403d;
   --chart-brand: #69fff1;
   --chart-dollar: #63d471;
-  --chart-warning: #F59E0B;
+  --chart-warning: #f59e0b;
 }
 
 @theme inline {
@@ -239,6 +239,16 @@
   textarea::placeholder {
     color: var(--text-muted);
   }
+}
+
+input[type="number"] {
+  appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 body {
@@ -372,7 +382,8 @@ body {
  * En modo oscuro los tonos que sirven como fondo de botón (brand/dollar) no
  * llegan a 4.5:1 como texto. Se usan los acentos claros del mismo tema.
  */
-[data-theme="dark"] :is(
+[data-theme="dark"]
+  :is(
     .text-amber-500,
     .text-amber-600,
     .text-amber-700,
