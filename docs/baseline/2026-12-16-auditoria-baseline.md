@@ -164,7 +164,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 - [ ] E0.5 Decidir qué hacer con el cambio sin commit de `globals.css`
 
 ### Etapa 1 — Seguridad crítica
-- [ ] E1.1 Eliminar el autoseed y el PIN por defecto (C1)
+- [ ] E1.1 Eliminar el autoseed y el PIN por defecto (C1). Además, las cuentas del autoseed nacen en `PENDING`: en una base vacía ni el administrador puede entrar
 - [ ] E1.2 Revalidar estado y rol en el callback `jwt` y reducir `maxAge` (C2)
 - [ ] E1.3 Restablecimiento con contraseña temporal y cambio obligatorio (C6)
 - [ ] E1.4 Mensajes de login genéricos; rate limit persistente o bloqueo por cuenta (I4, I5)
@@ -187,9 +187,9 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 - [ ] E3.4 Server Components para la carga de datos de `/admin`
 
 ### Etapa 4 — Sistema visual (sin cambiar la paleta)
-- [ ] E4.0 Accesibilidad bloqueante: 29 fugas a la paleta por defecto (ilegibles en oscuro), `aria-live` en toasts, nombres y objetivos de 24 px en botones de icono — ver `docs/audits/2026-12-16-auditoria-visual.md` (V1, V3, V4)
-- [ ] E4.1 Utilidades semánticas en `@theme` (`bg-surface`, `text-brand`, `text-money`…), migración gradual
-- [ ] E4.2 Inter con `next/font`; tema aplicado antes del primer render
+- [~] E4.0 Accesibilidad bloqueante (fugas de color corregidas en `globals.css`; faltan `aria-live` y botones de icono): 29 fugas a la paleta por defecto (ilegibles en oscuro), `aria-live` en toasts, nombres y objetivos de 24 px en botones de icono — ver `docs/audits/2026-12-16-auditoria-visual.md` (V1, V3, V4)
+- [~] E4.1 Utilidades semánticas en `@theme` (creadas y usadas en el marco nuevo; falta migrar los componentes existentes) (`bg-surface`, `text-brand`, `text-money`…), migración gradual
+- [x] E4.2 Inter con `next/font`; tema aplicado antes del primer render
 - [ ] E4.3 Componentes base: Button, Card, DataTable, Modal, Badge
 - [ ] E4.4 Dividir componentes de más de 800 líneas; eliminar código muerto
 
@@ -213,6 +213,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-16 | Rediseño Nomiflex (marca de plataforma + Action Fitness como gimnasio activo) en `docs/design/2026-12-16-rediseno-nomiflex.md`: E4.2 hecha, E4.0 y E4.1 en curso |
 | 2026-12-16 | E0.2 cerrada: `0_init` registrada en la base real con `migrate resolve`; README actualizado. **I3 resuelto** |
 | 2026-12-16 | Auditoría visual y de accesibilidad en `docs/audits/2026-12-16-auditoria-visual.md` (5,0/10; reemplaza a `auditoria-sistema-visual.txt`); se añade E4.0 |
 | 2026-12-16 | E0.2: sin drift entre la base real y `0_init`; lista para `migrate resolve` |
