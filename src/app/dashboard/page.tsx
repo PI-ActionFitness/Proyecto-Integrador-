@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CURRENT_TENANT } from "@/lib/tenant";
 import { useSession } from "next-auth/react";
 import { Employee, WorkLog } from "@/types/payroll";
 import WorkLogForm from "@/components/WorkLogForm";
@@ -9,7 +10,7 @@ import WorkLogTable from "@/components/WorkLogTable";
 import NewEmployeeModal from "@/components/NewEmployeeModal";
 import PaySlipModal from "@/components/PaySlipModal";
 import ChangePasswordModal from "@/components/ChangePasswordModal";
-import { UserPlus, Users, Clock, DollarSign, ReceiptText, ShieldAlert, KeyRound, Loader2 } from "lucide-react";
+import { UserPlus, ReceiptText, ShieldAlert, KeyRound, Loader2 } from "lucide-react";
 
 export default function Home() {
   const router = useRouter();
@@ -93,18 +94,19 @@ export default function Home() {
     : null;
 
   return (
-    <main className="bg-slate-50 min-h-screen py-3 sm:py-8">
+    <main className="bg-canvas min-h-screen py-5 sm:py-8">
       <div className="page-shell min-w-0 space-y-4 sm:space-y-6">
-        {/* Barra Superior de Control */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
-          <div>
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-              {isAdmin ? "Supervisión de Turnos" : "Mis Turnos Laborados"}
+        {/* Cabecera de la página */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm text-ink-3">
+              {CURRENT_TENANT.name} <span aria-hidden="true">/</span> {isAdmin ? "Gerencia" : user?.name || "Colaborador"}
+            </p>
+            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-ink">
+              {isAdmin ? "Turnos del equipo" : "Mis turnos"}
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {isAdmin
-                ? "Sede Viva Barranquilla • Registro y consulta de turnos del equipo"
-                : `${user?.name || "Colaborador"} • Registro de turnos diarios y consulta de liquidación`}
+            <p className="text-sm text-ink-2">
+              {isAdmin ? "Registra y consulta los turnos de todas las sedes." : "Registra tu turno del día y consulta lo que llevas de la quincena."}
             </p>
           </div>
 
@@ -147,58 +149,41 @@ export default function Home() {
           </div>
         </div>
 
-        {/* 3 Tarjetas de Resumen */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5">
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs text-slate-500 font-bold uppercase tracking-wider truncate">
-                {isAdmin ? "Colaboradores Activos" : "Mi Cargo / Rol"}
-              </p>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5 tracking-tight truncate">
-                {isAdmin ? employees.length : myEmployeeProfile?.role || "COLABORADOR"}
-              </p>
-              <p className="text-[11px] text-slate-400 mt-1 truncate">
-                {isAdmin ? "Equipo en nómina" : `C.C. ${myEmployeeProfile?.documentNumber || "N/A"}`}
-              </p>
-            </div>
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <Users className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" />
-            </div>
+        {/* Resumen en una sola franja */}
+        <dl className="grid grid-cols-1 divide-y divide-line rounded-2xl border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="p-4 sm:p-5">
+            <dt className="text-sm font-medium text-ink-2">{isAdmin ? "Colaboradores activos" : "Mi cargo"}</dt>
+            <dd className="mt-1.5">
+              <span className="block truncate text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+                {isAdmin ? employees.length : myEmployeeProfile?.role || "Colaborador"}
+              </span>
+              <span className="mt-1 block truncate text-sm text-ink-2 tabular-nums">
+                {isAdmin ? "Equipo en nómina" : `C.C. ${myEmployeeProfile?.documentNumber || "sin registrar"}`}
+              </span>
+            </dd>
           </div>
-
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs text-slate-500 font-bold uppercase tracking-wider truncate">
-                {isAdmin ? "Horas Registradas" : "Mis Horas Laboradas"}
-              </p>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5 tracking-tight font-mono truncate">
-                {Math.round(totalHoras * 100) / 100}{" "}
-                <span className="text-xs font-semibold text-slate-400 font-sans">hrs</span>
-              </p>
-              <p className="text-[11px] text-slate-400 mt-1 truncate">
-                {isAdmin ? "Total general turnos" : `${logs.length} turnos registrados`}
-              </p>
-            </div>
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <Clock className="w-5 h-5 sm:w-6 sm:h-6 text-amber-600" />
-            </div>
+          <div className="p-4 sm:p-5">
+            <dt className="text-sm font-medium text-ink-2">{isAdmin ? "Horas registradas" : "Mis horas"}</dt>
+            <dd className="mt-1.5">
+              <span className="text-2xl font-extrabold tracking-tight text-ink tabular-nums sm:text-3xl">
+                {Math.round(totalHoras * 100) / 100}
+              </span>
+              <span className="ml-1.5 text-sm font-medium text-ink-3">h</span>
+              <span className="mt-1 block text-sm text-ink-2 tabular-nums">
+                {isAdmin ? "Suma de todos los turnos" : `${logs.length} turnos registrados`}
+              </span>
+            </dd>
           </div>
-
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs text-slate-500 font-bold uppercase tracking-wider truncate">
-                {isAdmin ? "Total Suplementario" : "Total Devengado Turnos"}
-              </p>
-              <p className="text-2xl sm:text-3xl font-black text-emerald-600 mt-1.5 tracking-tight font-mono truncate">
+          <div className="p-4 sm:p-5">
+            <dt className="text-sm font-medium text-ink-2">{isAdmin ? "Total suplementario" : "Devengado por turnos"}</dt>
+            <dd className="mt-1.5">
+              <span className="text-2xl font-extrabold tracking-tight text-money tabular-nums sm:text-3xl">
                 ${totalNomina.toLocaleString("es-CO")}
-              </p>
-              <p className="text-[11px] text-slate-400 mt-1">Pesos colombianos (COP)</p>
-            </div>
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <DollarSign className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-600" />
-            </div>
+              </span>
+              <span className="ml-1.5 text-sm font-medium text-ink-3">COP</span>
+            </dd>
           </div>
-        </div>
+        </dl>
 
         {/* Layout Principal de 2 Columnas */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

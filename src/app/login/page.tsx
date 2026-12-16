@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
+import { NomiflexMark, ThemeToggle } from "@/components/shell";
+import { CURRENT_TENANT } from "@/lib/tenant";
 import { signIn, signOut } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -182,20 +184,16 @@ function LoginForm() {
       <div className="w-full max-w-md space-y-6 pt-10 animate-in fade-in zoom-in-95 duration-200 sm:pt-0">
         {/* Logo y Encabezado */}
         <div className="text-center space-y-2">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500 text-slate-950 font-black text-2xl flex items-center justify-center mx-auto shadow-xl shadow-amber-500/20">
-            AF
-          </div>
-          <h1 className="text-2xl font-black text-white tracking-wider">
-            ACTION FITNESS
+          <h1 className="flex justify-center text-white">
+            <NomiflexMark size={36} className="[&>span:last-child]:text-3xl" />
           </h1>
-          <p className="text-xs text-white font-medium">
-            Sede Viva Barranquilla • Sistema de Control y Nómina
+          <p className="text-sm text-white/80">
+            Espacio de trabajo: <span className="font-semibold text-white">{CURRENT_TENANT.name}</span>
           </p>
         </div>
 
         {/* Tarjeta de Login */}
         <div className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5 border border-slate-800 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-orange-600 via-orange-400 to-orange-600" />
           <div>
             <h2 className="text-lg font-bold text-slate-900 tracking-tight">
               Iniciar Sesión
@@ -312,7 +310,7 @@ function LoginForm() {
                     Verificación de Seguridad
                   </h3>
                   <p className="text-[10px] text-slate-400">
-                    Acceso Administrativo • Sede Viva
+                    Acceso de gerencia, {CURRENT_TENANT.name}
                   </p>
                 </div>
               </div>
@@ -410,6 +408,9 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <div className="relative min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-amber-500 selection:text-slate-950">
+      <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+        <ThemeToggle className="border border-white/20 text-white hover:bg-white/10" />
+      </div>
       <div className="absolute left-4 top-4 z-10 sm:left-6 sm:top-6">
         <Link
           href="/"

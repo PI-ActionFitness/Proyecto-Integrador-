@@ -1,291 +1,230 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  BarChart3,
-  Calculator,
-  Check,
-  Clock,
-  FileText,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { NomiflexMark, ThemeToggle } from "@/components/shell";
+import { ACTION_FITNESS_LOCATIONS } from "@/lib/constants";
+import { CURRENT_TENANT, PLATFORM_NAME } from "@/lib/tenant";
 
-export const metadata = {
-  title: "Nomiflex • Nómina y turnos al centavo",
-  description:
-    "Gestiona turnos, recargos nocturnos, horas extras y desprendibles de pago con cumplimiento del CST colombiano.",
-};
+// Pizarra de ejemplo: horarios reales de los tipos de turno (constants.ts), eje de 05:00 a 23:00.
+const BOARD_START = 5;
+const BOARD_HOURS = 18;
+const NIGHT_START = 19;
 
-const features = [
+interface PreviewShift {
+  from: number;
+  to: number;
+  pending?: boolean;
+}
+
+interface PreviewRow {
+  name: string;
+  shifts: PreviewShift[];
+}
+
+const PREVIEW_ROWS: PreviewRow[] = [
+  { name: "Valentina", shifts: [{ from: 5 + 20 / 60, to: 9 + 35 / 60 }, { from: 17 + 10 / 60, to: 20 + 20 / 60 }] },
+  { name: "Andrés", shifts: [{ from: 5, to: 13 }] },
+  { name: "Camila", shifts: [{ from: 10, to: 18 }] },
+  { name: "Julián", shifts: [{ from: 13, to: 21 }, { from: 21, to: 22, pending: true }] },
+];
+
+const NOW_HOUR = 18 + 40 / 60;
+const TICKS = [5, 9, 13, 17];
+
+function pct(hour: number): string {
+  return `${((hour - BOARD_START) / BOARD_HOURS) * 100}%`;
+}
+
+const STEPS = [
   {
-    icon: Calculator,
-    title: "Liquidación exacta",
-    description:
-      "Recargos nocturnos, horas extras, dominicales y festivos calculados con decimales completos. Redondeo solo al resultado final.",
+    title: "Cada persona registra su turno",
+    body: "Elige el tipo de turno de su sede y ve al instante cuántas horas son nocturnas o extra.",
+    tone: "border-accent text-accent-ink",
   },
   {
-    icon: ShieldCheck,
-    title: "Blindaje legal (IBC)",
-    description:
-      "Ingreso Base de Cotización con piso del SMMLV proporcional y cierres de quincena inmutables para auditoría contable.",
+    title: "La gerencia revisa lo pendiente",
+    body: "Aprueba horas extra, solicitudes de acceso y cambios de horario desde una sola lista.",
+    tone: "border-live text-live-ink",
   },
   {
-    icon: Clock,
-    title: "Turnos en tiempo real",
-    description:
-      "Cada colaborador registra sus turnos y ve la previsualización de devengados antes de guardar, desde cualquier dispositivo.",
-  },
-  {
-    icon: FileText,
-    title: "Desprendibles listos",
-    description:
-      "Descarga comprobantes de pago en PDF y exporta la planilla consolidada a Excel con un solo clic.",
-  },
-  {
-    icon: BarChart3,
-    title: "Analítica por sede",
-    description:
-      "Panel gerencial con consolidado quincenal, costos por sede y picos de recargos para tomar decisiones a tiempo.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Acceso protegido",
-    description:
-      "Roles de colaborador y gerencia, contraseñas cifradas y doble factor con PIN para el acceso administrativo.",
+    title: "Cierras la quincena",
+    body: "Se consolidan recargos y auxilio de transporte, y salen los desprendibles y el Excel para pagar.",
+    tone: "border-money text-money",
   },
 ];
 
-const highlights = [
-  "Cálculo CST 2026",
-  "Recargos y extras",
-  "IBC sin sanciones",
-  "PDF y Excel",
-];
-
-const stats = [
-  { value: "8", label: "Conceptos de pago" },
-  { value: "$0", label: "Diferencia al centavo" },
-  { value: "4", label: "Sedes consolidadas" },
-  { value: "2FA", label: "Acceso gerencial" },
+const FEATURES = [
+  { title: "Sedes y centros de costo", body: "La nómina sale separada por sede, lista para contabilidad." },
+  { title: "Roles por sede", body: "Gerencia, coaches, asesores y aseo ven lo que les toca." },
+  {
+    title: "Las reglas de tu gimnasio",
+    body: "Turno partido entre semana o coaches solo en la mañana el fin de semana.",
+  },
+  { title: "La ley de Colombia", body: "Festivos con Ley Emiliani, recargo nocturno desde las 19:00 y salario mínimo vigente." },
 ];
 
 export default function LandingPage() {
   return (
-    <main className="bg-slate-50 overflow-hidden">
-      {/* Hero */}
-      <section className="relative">
-        <div
-          aria-hidden="true"
-          className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-orange-100 blur-3xl opacity-70"
-        />
-        <div className="page-shell relative grid gap-12 py-16 sm:py-24 lg:grid-cols-2 lg:items-center lg:gap-16">
-          <div className="space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-700">
-              <Sparkles className="h-3.5 w-3.5" />
-              Nómina laboral en Colombia · 2026
-            </span>
-
-            <h1 className="text-4xl font-black tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
-              Turnos y nómina{" "}
-              <span className="text-amber-500">al centavo.</span>
-            </h1>
-
-            <p className="max-w-xl text-base leading-relaxed text-slate-500 sm:text-lg">
-              Deja atrás las planillas en Excel. Registra turnos, liquida recargos
-              y genera desprendibles con una sola herramienta, lista para tu
-              auditoría y el Código Sustantivo del Trabajo.
-            </p>
-
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/register"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 py-3 text-sm font-black text-slate-950 shadow-lg shadow-amber-500/20 transition-all hover:bg-amber-600 active:bg-amber-700"
-              >
-                Crear cuenta
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/login"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition-all hover:bg-slate-100"
-              >
-                Iniciar sesión
-              </Link>
-            </div>
-
-            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-500">
-              {highlights.map((item) => (
-                <span key={item} className="inline-flex items-center gap-1.5">
-                  <Check className="h-3.5 w-3.5 text-orange-600" />
-                  {item}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Vista previa del producto (mockup sencillo) */}
-          <div className="mx-auto w-full max-w-lg">
-            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Resumen de quincena
-                  </p>
-                  <p className="mt-1 text-lg font-black text-slate-900">
-                    Sede Viva · Barranquilla
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-full bg-orange-100 px-2.5 py-1 text-[10px] font-black text-slate-700">
-                  EN CURSO
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                    Horas
-                  </p>
-                  <p className="mt-1 font-mono text-lg font-black text-slate-900">
-                    186.5
-                  </p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                    Recargos
-                  </p>
-                  <p className="mt-1 font-mono text-lg font-black text-slate-900">
-                    26 h
-                  </p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                    Devengado
-                  </p>
-                  <p className="mt-1 font-mono text-sm font-black text-emerald-600">
-                    $4.2 M
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2.5 rounded-xl border border-slate-200 p-4">
-                <p className="text-xs font-bold text-slate-700">
-                  Distribución de la nómina
-                </p>
-                {[
-                  { label: "Ordinarias", width: "78%", color: "bg-orange-600" },
-                  { label: "Extras", width: "42%", color: "bg-emerald-500" },
-                  { label: "Recargos", width: "26%", color: "bg-orange-400" },
-                ].map((bar) => (
-                  <div key={bar.label} className="flex items-center gap-3">
-                    <span className="w-20 shrink-0 text-[11px] font-semibold text-slate-500">
-                      {bar.label}
-                    </span>
-                    <div className="h-2 flex-1 rounded-full bg-slate-100">
-                      <div
-                        className={`h-2 rounded-full ${bar.color}`}
-                        style={{ width: bar.width }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Cifras rápidas */}
-      <section className="border-y border-slate-200 bg-white">
-        <div className="page-shell grid grid-cols-2 gap-4 py-8 lg:grid-cols-4">
-          {stats.map((stat) => (
-            <div key={stat.label} className="text-center">
-              <p className="font-mono text-2xl font-black text-slate-900 sm:text-3xl">
-                {stat.value}
-              </p>
-              <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                {stat.label}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Funcionalidades */}
-      <section className="page-shell py-16 sm:py-20">
-        <div className="mx-auto max-w-2xl space-y-3 text-center">
-          <h2 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
-            Todo lo que tu quincena necesita
-          </h2>
-          <p className="text-sm text-slate-500 sm:text-base">
-            Diseñado para la operación real de gimnasios: turnos rotativos,
-            recargos nocturnos y cierres que deben cuadrar con contabilidad.
-          </p>
-        </div>
-
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {features.map((feature) => {
-            const Icon = feature.icon;
-            return (
-              <div
-                key={feature.title}
-                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition-shadow hover:shadow-md"
-              >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-600 text-[#302b27]">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <h3 className="mt-4 text-base font-black text-slate-900">
-                  {feature.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                  {feature.description}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* CTA final */}
-      <section className="page-shell pb-16">
-        <div className="space-y-5 rounded-3xl bg-slate-950 px-6 py-12 text-center sm:px-12">
-          <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
-            Empieza a liquidar con tranquilidad
-          </h2>
-          <p className="mx-auto max-w-xl text-sm text-white">
-            Accede como colaborador para registrar tus turnos o como gerente
-            para supervisar todas las sedes en un solo lugar.
-          </p>
-          <div className="flex flex-col justify-center gap-3 sm:flex-row">
-            <Link
-              href="/register"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 py-3 text-sm font-black text-slate-950 transition-all hover:bg-amber-600"
-            >
-              Crear cuenta
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center justify-center rounded-xl border border-amber-500/40 px-6 py-3 text-sm font-bold text-white transition-all hover:bg-white/5"
-            >
-              Ya tengo cuenta
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="page-shell flex flex-col items-center justify-between gap-3 py-6 text-xs text-slate-500 sm:flex-row">
-          <p>© {new Date().getFullYear()} Action Fitness · Nomiflex</p>
-          <div className="flex items-center gap-5 font-semibold">
-            <Link href="/login" className="hover:text-slate-900">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-3">
+          <Link href="/" className="rounded-md text-ink">
+            <NomiflexMark />
+          </Link>
+          <nav aria-label="Secciones de la página" className="flex flex-1 flex-wrap gap-x-6 gap-y-1 text-sm font-medium">
+            <a href="#como" className="text-ink-2 hover:text-ink">Cómo funciona</a>
+            <a href="#sedes" className="text-ink-2 hover:text-ink">Varias sedes</a>
+            <a href="#gimnasios" className="text-ink-2 hover:text-ink">{CURRENT_TENANT.name}</a>
+          </nav>
+          <div className="flex items-center gap-2">
+            <ThemeToggle className="border border-line text-ink-2 hover:bg-surface-2" />
+            <Link href="/login" className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2">
               Iniciar sesión
             </Link>
-            <Link href="/register" className="hover:text-slate-900">
-              Registro
+            <Link href="/register" className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover">
+              Crear cuenta
             </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:py-24">
+          <div>
+            <h1 className="max-w-[13ch] text-4xl font-extrabold leading-[1.06] tracking-tight sm:text-5xl">
+              Turnos y nómina para gimnasios con varias sedes
+            </h1>
+            <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-ink-2">
+              Tu equipo registra cada turno desde el celular. {PLATFORM_NAME} separa horas diurnas, nocturnas,
+              dominicales y extras según la ley colombiana, y deja la quincena lista para pagar, sede por sede.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/register" className="inline-flex min-h-12 items-center rounded-lg bg-accent px-6 text-[15px] font-semibold text-white hover:bg-accent-hover">
+                Crear cuenta de colaborador
+              </Link>
+              <Link href="/login" className="inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-6 text-[15px] font-semibold text-ink hover:bg-surface-2">
+                Entrar a {CURRENT_TENANT.name}
+              </Link>
+            </div>
+          </div>
+
+          <figure className="m-0 rounded-2xl border border-line bg-surface p-5 sm:p-6" aria-label="Ejemplo de la pizarra de turnos de una sede">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-[15px] font-bold">CC Viva, hoy</p>
+              <p className="text-sm text-ink-3 tabular-nums">3 personas en turno a las 18:40</p>
+            </div>
+            <div className="mt-5 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3">
+              <div />
+              <div className="relative h-5 text-xs text-ink-3 tabular-nums" aria-hidden="true">
+                {TICKS.map((hour) => (
+                  <span key={hour} className="absolute" style={{ left: pct(hour) }}>
+                    {String(hour).padStart(2, "0")}
+                  </span>
+                ))}
+                <span className="absolute font-semibold text-ink-2" style={{ left: pct(NIGHT_START) }}>
+                  19 nocturno
+                </span>
+              </div>
+              <ul className="space-y-2.5 py-2 text-sm font-semibold">
+                {PREVIEW_ROWS.map((row) => (
+                  <li key={row.name} className="flex h-7 items-center">{row.name}</li>
+                ))}
+              </ul>
+              <div className="relative space-y-2.5 py-2" aria-hidden="true">
+                <div className="absolute inset-y-0 right-0 rounded-md bg-accent-soft" style={{ left: pct(NIGHT_START) }} />
+                {PREVIEW_ROWS.map((row) => (
+                  <div key={row.name} className="relative h-7">
+                    {row.shifts.map((shift) => (
+                      <div
+                        key={shift.from}
+                        className={`absolute h-7 rounded-md ${shift.pending ? "border-[1.5px] border-dashed border-live-ink bg-live-soft" : "bg-accent"}`}
+                        style={{ left: pct(shift.from), width: `${((shift.to - shift.from) / BOARD_HOURS) * 100}%` }}
+                      />
+                    ))}
+                  </div>
+                ))}
+                <div className="absolute -inset-y-1 w-0.5 bg-live" style={{ left: pct(NOW_HOUR) }} />
+              </div>
+            </div>
+            <figcaption className="mt-4 text-sm leading-relaxed text-ink-2">
+              La franja clara marca el recargo nocturno. La hora extra de Julián espera aprobación de la gerencia.
+            </figcaption>
+          </figure>
+        </section>
+
+        <section id="como" className="border-y border-line bg-surface">
+          <div className="mx-auto max-w-6xl px-5 py-16">
+            <h2 className="text-3xl font-extrabold tracking-tight">De turno registrado a quincena pagada</h2>
+            <ol className="mt-10 grid gap-8 md:grid-cols-3">
+              {STEPS.map((step, index) => (
+                <li key={step.title} className={`border-t-[3px] pt-5 ${step.tone.split(" ")[0]}`}>
+                  <p className={`text-sm font-bold ${step.tone.split(" ")[1]}`}>Paso {index + 1}</p>
+                  <h3 className="mt-1.5 text-lg font-bold text-ink">{step.title}</h3>
+                  <p className="mt-2 leading-relaxed text-ink-2">{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="sedes" className="mx-auto grid max-w-6xl gap-12 px-5 py-20 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div>
+            <h2 className="max-w-[16ch] text-3xl font-extrabold tracking-tight">Un espacio por gimnasio, todas sus sedes adentro</h2>
+            <p className="mt-4 max-w-[42ch] leading-relaxed text-ink-2">
+              Cada gimnasio ve solo sus datos. Dentro, cada sede tiene su centro de costo, su equipo y su pizarra del día.
+            </p>
+          </div>
+          <dl className="grid gap-x-8 sm:grid-cols-2">
+            {FEATURES.map((feature) => (
+              <div key={feature.title} className="border-b border-line py-5">
+                <dt className="font-bold">{feature.title}</dt>
+                <dd className="mt-1.5 leading-relaxed text-ink-2">{feature.body}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section id="gimnasios" className="bg-shell text-shell-ink">
+          <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-16 lg:grid-cols-2">
+            <div>
+              <h2 className="text-3xl font-extrabold tracking-tight">
+                {CURRENT_TENANT.name} opera sus sedes de {CURRENT_TENANT.city} en {PLATFORM_NAME}
+              </h2>
+              <p className="mt-4 max-w-[46ch] leading-relaxed text-shell-ink-2">
+                Fue el primer gimnasio en la plataforma: sus reglas de turnos dieron forma a la pizarra y al cierre de quincena.
+              </p>
+            </div>
+            <ul className="grid grid-cols-2 gap-3 tabular-nums">
+              {ACTION_FITNESS_LOCATIONS.map((location) => (
+                <li key={location.costCenterCode} className="rounded-xl border border-shell-line p-4">
+                  <span className="block font-bold">{location.name}</span>
+                  <span className="text-sm text-shell-ink-2">Centro de costo {location.costCenterCode}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 py-20">
+          <div>
+            <h2 className="text-3xl font-extrabold tracking-tight">¿Trabajas en {CURRENT_TENANT.name}?</h2>
+            <p className="mt-2 text-ink-2">Crea tu cuenta; la gerencia de tu sede la aprueba antes del primer turno.</p>
+          </div>
+          <Link href="/register" className="inline-flex min-h-12 items-center rounded-lg bg-accent px-6 text-[15px] font-semibold text-white hover:bg-accent-hover">
+            Crear cuenta de colaborador
+          </Link>
+        </section>
+      </main>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 py-6 text-sm text-ink-3">
+          <p>
+            © {new Date().getFullYear()} {PLATFORM_NAME}. Turnos y nómina para gimnasios en Colombia.
+          </p>
+          <div className="flex gap-5">
+            <Link href="/login" className="hover:text-ink">Iniciar sesión</Link>
+            <Link href="/register" className="hover:text-ink">Crear cuenta</Link>
           </div>
         </div>
       </footer>
-    </main>
+    </div>
   );
 }

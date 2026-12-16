@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { NomiflexMark, ThemeToggle } from "@/components/shell";
+import { CURRENT_TENANT } from "@/lib/tenant";
 import {
   User,
   CreditCard,
@@ -12,7 +14,6 @@ import {
   CheckCircle2,
   ArrowLeft,
   Loader2,
-  Dumbbell,
   ShieldAlert,
 } from "lucide-react";
 
@@ -69,6 +70,9 @@ export default function RegisterPage() {
 
   return (
     <div className="relative min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-amber-500 selection:text-slate-950">
+      <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+        <ThemeToggle className="border border-white/20 text-white hover:bg-white/10" />
+      </div>
       <div className="absolute left-4 top-4 z-10 sm:left-6 sm:top-6">
         <Link
           href="/"
@@ -81,26 +85,19 @@ export default function RegisterPage() {
       <div className="w-full max-w-lg space-y-6 pt-10 animate-in fade-in zoom-in-95 duration-200 sm:pt-0">
         {/* Cabecera / Marca */}
         <div className="text-center space-y-2">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500 text-slate-950 font-black text-2xl flex items-center justify-center mx-auto shadow-xl shadow-amber-500/20">
-            <Dumbbell className="w-9 h-9" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-black text-white tracking-wider">
-              ACTION FITNESS
-            </h1>
-            <p className="text-xs font-semibold text-white tracking-widest uppercase">
-              SEDE VIVA BARRANQUILLA • PORTAL DE COLABORADORES
-            </p>
-          </div>
-          <p className="text-xs text-white max-w-sm mx-auto">
-            Crea tu cuenta de colaborador para acceder al registro de turnos y desprendibles de nómina.
+          <h1 className="flex justify-center text-white">
+            <NomiflexMark size={36} className="[&>span:last-child]:text-3xl" />
+          </h1>
+          <p className="text-sm text-white/80">
+            Espacio de trabajo: <span className="font-semibold text-white">{CURRENT_TENANT.name}</span>
+          </p>
+          <p className="text-sm text-white/80 max-w-sm mx-auto">
+            Crea tu cuenta de colaborador para registrar turnos y consultar tus desprendibles. La gerencia la aprueba antes de tu primer turno.
           </p>
         </div>
 
         {/* Tarjeta Principal */}
         <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-800 relative overflow-hidden">
-          {/* Barra decorativa superior */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-orange-600 via-orange-400 to-orange-600" />
 
           {/* Estado de Éxito */}
           {success ? (
