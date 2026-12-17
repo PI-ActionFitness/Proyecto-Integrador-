@@ -1,0 +1,119 @@
+# Referencia de API — Nomiflex
+
+> Verificado al **2026-12-17** (`frontend` @ `53fb943`). **17 route handlers** bajo `src/app/api/**/route.ts`. Las respuestas usan JSON salvo las rutas que generan archivos.
+
+## Convenciones
+
+- Sin sesión: normalmente `401`.
+- Sesión sin el rol requerido: normalmente `403`.
+- Cuerpo inválido: normalmente `400`.
+- Recurso inexistente: normalmente `404`.
+- Error interno: normalmente `500` (evitar exponer mensajes de Prisma; usar `toUserErrorMessage`).
+- Los errores usan `{ "error": "mensaje" }`.
+- Los archivos exportados usan encabezados de descarga HTTP.
+
+## Resumen de endpoints
+
+| Endpoint | Métodos | Acceso | Propósito |
+|---|---|---|---|
+| `/api/auth/[...nextauth]` | GET/POST | Público | NextAuth Credentials; sesión JWT (30 días). |
+| `/api/auth/change-password` | POST | Sesión | Cambia contraseña validando la actual (mín. 6 caracteres). |
+| `/api/register` | POST | Público (rate limit) | Registro público: crea `Employee` + `User` `EMPLOYEE`/`PENDING` en transacción; asigna salario por rol (`COACH`/`COACH_PRO`) y sede por defecto. |
+| `/api/locations` | GET | Sesión (vía proxy) | Lista sedes; ejecuta `ensureLocationsSeeded()` para sembrar las 4 oficiales. |
+| `/api/employees` | GET/POST | GET: sesión (empleado solo su perfil); POST: `ADMIN` | Lista/crea empleados; `POST` restringe roles en esta fase. |
+| `/api/work-logs` | GET/POST | Sesión | GET: `EMPLOYEE` forzado a su `employeeId`; ADMIN ve todo (sin paginar). POST: Zod `WorkLogSchema`, festivo en servidor, valida reglas/solapes/horas extra, calcula y persiste. |
+| `/api/work-logs/[id]` | PUT/DELETE | PUT: solo `ADMIN`; DELETE: `ADMIN` o dueño | Bloqueo `403` si la quincena está `CERRADA`/`PAGADA`; PUT recalcula (sin Zod ni todas las validaciones del POST: C4/E2.3); ambos auditan. |
+| `/api/export` | GET | Sesión | Exporta turnos a Excel (`.xlsx`); para `EMPLOYEE` ignora `employeeId` externo y exporta solo lo propio. |
+| `/api/admin/consolidated` | GET | `ADMIN` | Consolidado mensual/quincenal; filtros `year`, `month`, `period=ALL\|Q1\|Q2`, `locationId`, `role`. Devuelve empleados, métricas y turnos; métricas recalculadas desde turnos. |
+| `/api/admin/pending-users` | GET | `ADMIN` | Lista usuarios `PENDING` con su `Employee`. |
+| `/api/admin/approve-user` | POST | `ADMIN` | Pasa `User` a `ACTIVE` y asegura `baseSalary` (transacción); puede actualizar salario. |
+| `/api/admin/employees/[id]` | GET/PATCH | `ADMIN` | Perfil 360 + métricas; PATCH edita empleado/usuario, activa/desactiva o `resetPassword` (deja contraseña = cédula; deuda C6/E1.3). Registra auditoría. |
+| `/api/admin/close-period` | GET/POST | `ADMIN` | GET estado/métricas de la quincena; POST acciones `CLOSE` (default), `REOPEN`, `PAY`. |
+| `/api/payroll-periods/[id]/pay` | POST | `ADMIN` | Marca `PAGADA` una quincena `CERRADA` (camino duplicado de pago: I1/E2.6). |
+| `/api/admin/bulk-import-employees` | POST | `ADMIN` | Importación masiva desde Excel: recibe archivo compatible, procesa primera hoja, crea/actualiza empleados y usuarios por fila y devuelve resumen de éxitos/errores. |
+| `/api/admin/download-employee-template` | GET | `ADMIN` | Descarga plantilla Excel de ejemplo. |
+| `/api/admin/export-quincena-excel` | GET | `ADMIN` | Genera Excel multihoja de la quincena (resumen y detalle). |
+
+## Autenticación y registro
+
+### NextAuth (`/api/auth/[...nextauth]`)
+
+- Proveedor de credenciales.
+- Identificador: correo (`@` → `email`) o cédula (`Employee.documentNumber` → su `User`).
+- `ADMIN` exige PIN adicional (`securityPin` con bcrypt).
+- Estrategia JWT de ~30 días; hoy el callback `jwt` no revalida estado/rol (C2/E1.2).
+- Si `prisma.user.count() === 0` autosiembra usuarios demo (E1.1).
+
+### Cambio de contraseña (`POST /api/auth/change-password`)
+
+Usuario autenticado; valida contraseña actual y reemplaza el hash (mín. 6 caracteres).
+
+### Registro (`POST /api/register`)
+
+Público con rate limit (5/min por IP). Crea `Employee` y `User` `PENDING` en transacción; roles públicos permitidos `COACH` y `COACH_PRO`; asigna salario por rol y sede por defecto.
+
+## Empleados y sedes
+
+- `GET /api/employees`: autenticado; empleado recibe su propio perfil, admin lista empleados.
+- `POST /api/employees`: restringido según autorización de la ruta (`ADMIN`); roles permitidos `COACH`/`COACH_PRO`.
+- `GET /api/admin/employees/[id]`: solo `ADMIN`; perfil 360 + métricas.
+- `PATCH /api/admin/employees/[id]`: solo `ADMIN`; edita datos laborales/usuario, activa/desactiva, `resetPassword`; audita con `logAudit()`.
+- `GET /api/locations`: autenticado; lista sedes y siembra las 4 oficiales si faltan (`ensureLocationsSeeded()` escribe en cada GET; E3.3).
+- `POST /api/admin/bulk-import-employees`: solo `ADMIN`; importación masiva Excel.
+- `GET /api/admin/download-employee-template`: solo `ADMIN`; plantilla Excel.
+
+## Turnos
+
+### `GET /api/work-logs`
+
+Autenticado. `EMPLOYEE` queda limitado a su propio `employeeId` (ignora parámetros externos); `ADMIN` consulta todo sin paginación (E3.3).
+
+### `POST /api/work-logs`
+
+- Valida con Zod `WorkLogSchema` (`src/lib/validations.ts`).
+- Fuerza el empleado de sesión para `EMPLOYEE`.
+- Verifica período cerrado/pagado (`403`).
+- Detecta solapamientos, jornada excesiva, máximo 2 h extras y regla de turno partido.
+- Detecta domingos/festivos en servidor (incluida hora que cruza a festivo).
+- Calcula horas y pago al crear.
+
+### `PUT /api/work-logs/[id]`
+
+Solo `ADMIN`. Permite cambiar turno en período abierto. Pendiente: no usa Zod ni replica todas las validaciones del POST y llama `calculateShiftWithTimes` con `isNextDayHoliday = false` fijo (C4/E2.3). Audita.
+
+### `DELETE /api/work-logs/[id]`
+
+Permite eliminar al propietario `EMPLOYEE` en período abierto y a `ADMIN`. Ambos rechazan con `403` períodos cerrados/pagados. Audita.
+
+## Quincenas
+
+### `GET /api/admin/close-period`
+
+Solo `ADMIN`. Consulta estado de la quincena y métricas generales.
+
+### `POST /api/admin/close-period`
+
+Solo `ADMIN`. Acciones:
+
+- `CLOSE` (default): crea/actualiza el período `CERRADA`, marca `isClosed = true` y guarda snapshot `totalAmount`/`shiftsCount`.
+- `REOPEN`: requiere estado `CERRADA`; regresa a `EN_CURSO`, guarda `reopenedAt`/`reopenedByEmail` y desbloquea turnos.
+- `PAY`: requiere estado `CERRADA`; cambia a `PAGADA` (estado final inmutable; no se reabre, devuelve `400`).
+
+No transaccional ni auditado en `AuditLog` (I1/E2.6).
+
+### `POST /api/payroll-periods/[id]/pay`
+
+Solo `ADMIN`. Variante adicional/duplicada de transición a `PAGADA` de una quincena `CERRADA` (I1/E2.6).
+
+## Consolidado y exportaciones
+
+- `GET /api/admin/consolidated`: solo `ADMIN`. Filtros `year`, `month`, `period=ALL|Q1|Q2`, `locationId`, `role`; devuelve empleados, métricas agregadas y turnos; métricas recalculadas desde turnos.
+- `GET /api/export`: sesión; exporta planilla de turnos a Excel (`.xlsx`); `EMPLOYEE` solo lo propio.
+- `GET /api/admin/export-quincena-excel`: solo `ADMIN`; libro Excel quincenal multihoja (resumen y detalle).
+
+## Notas de seguridad
+
+- Las rutas administrativas revalidan sesión y rol en el Route Handler; el proxy no sustituye la autorización del endpoint.
+- Las operaciones sensibles usan la sesión server-side y nunca confían en `employeeId`, `role` o estado de período enviados por el cliente.
+- La autorización actual no incluye multitenancy (single-tenant Action Fitness).
+- Extender Zod a todos los inputs y crear servicios/repositorios + `requireSession`/`requireRole` son deudas E3.1/E3.2.
