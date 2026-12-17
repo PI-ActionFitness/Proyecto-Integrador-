@@ -14,3 +14,18 @@ Preguntas pendientes por confirmar con el equipo o gerencia antes de tocar las �
 - [ ] **Parámetros legales 2027 y salarios en base:** La E2.0 cargó SMMLV `$1.927.746`, auxilio `$294.254` y recargo dominical `2.00x` desde 2027-07-01 (Ley 2466/2025) con base en el acuerdo tripartito del 15-12-2026. *Pregunta:* ¿Confirma un asesor laboral/contable los valores y fechas? ¿Quién ejecuta la actualización de salarios en la base a `$1.927.746` para quienes ganan el mínimo desde el 2027-01-01 (acción en la app, fuera del código; pendiente #2 en `docs/ESTADO-ACTUAL.md`)?
 - [ ] **Recálculo de `totalPayment` al cambiar el salario:** `WorkLog.totalPayment` se calcula al crear/editar el turno con el `baseSalary` vigente; si después cambia el salario del empleado, los turnos anteriores conservan el pago anterior (comportamiento no documentado). *Pregunta:* ¿Es intencional (snapshot histórico) o debe recalcularse al liquidar el período?
 - [ ] **Documento del Sprint 1 (`DOCS.md`):** `Nomiflex_Sprint_Backlog_Sprint_.md` es en realidad un `.docx` del plan de Sprint 1 (multitenancy) que referencia un `DOCS.md` inexistente en el repo y ramas `feature/multi-tenant` / `feature/landing-page`. El estado actual y el roadmap vigente están en `docs/` del repo de código y en este cerebro. *Pregunta:* ¿Se convierte el sprint backlog a Markdown actualizado con la Etapa 5 de la baseline, o se archiva como histórico?
+
+
+---
+
+## Nuevos puntos confirmados en frontend @ 7ee22d7 (2026-12-17)
+
+La siguiente lista se agrega a las preguntas heredadas; no reemplaza ni marca como resueltas las anteriores.
+
+- [ ] **Bootstrap seguro de ADMIN (SEC-01, 🔴):** retirar el seed automático desde `authorize()` y definir un bootstrap que cree el primer administrador con credenciales únicas y estado explícito. El seed actual incluye credenciales conocidas y el ADMIN creado no fija `ACTIVE`, aunque el login bloquea `PENDING`. ¿Quién administrará el bootstrap en cada entorno?
+- [ ] **Activación y restablecimiento de credenciales (SEC-02, 🔴):** sustituir contraseña = cédula en importación masiva y reset administrativo por invitación/activación de un solo uso o contraseña temporal aleatoria con expiración y cambio obligatorio.
+- [ ] **Revocación de sesión (SEC-03, 🟠):** decidir mecanismo para invalidar JWT cuando se desactiva una cuenta, cambia el rol o se restablece la contraseña.
+- [ ] **Rate limit compartido (SEC-04, 🟠):** definir proveedor compartido para rate limiting y cabeceras IP confiables del entorno de despliegue.
+- [ ] **Atomicidad del cierre de nómina (SEC-05, 🟠):** consolidar CLOSE/REOPEN/PAY en un servicio transaccional y retirar la ruta duplicada de pago.
+- [ ] **Reglas compartidas de turno (SEC-06, 🟠):** unificar las validaciones de POST y PUT para evitar que una edición permita datos que el alta rechazaría.
+- [ ] **Defensa en profundidad de sedes (SEC-08, 🟢):** añadir autorización dentro de `GET /api/locations`, aunque hoy esté cubierto por el proxy.
