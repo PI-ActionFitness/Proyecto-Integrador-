@@ -15,3 +15,4 @@ Rama `frontend`. Commits locales sin push desde `8ee3f74` (ver `git log origin/f
 4. Resto del roadmap: Etapa 1 (seguridad: autoseed y PIN por defecto, JWT sin revalidar), E2.3 (PUT de turnos igual al POST), E2.4–E2.6, Etapa 5 (multitenancy).
 
 Detalle: `docs/baseline/2026-12-16-auditoria-baseline.md` y `docs/architecture/componentes.md`.
+Estado de Trello frente al código: `docs/audits/2026-12-17-trello-vs-codigo.md`.
