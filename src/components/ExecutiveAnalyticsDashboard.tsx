@@ -3,18 +3,13 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
   TrendingUp,
-  TrendingDown,
   DollarSign,
-  Clock,
   Users,
   Building2,
-  Sparkles,
   Flame,
   Calendar,
-  Layers,
   BarChart3,
   Activity,
-  ArrowUpRight,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -81,7 +76,7 @@ interface ExecutiveDashboardProps {
   showOnlyCharts?: boolean;
 }
 
-export default function ExecutiveAnalyticsDashboard({
+export function ExecutiveAnalyticsDashboard({
   data,
   locations,
   monthLabel,
@@ -257,7 +252,7 @@ export default function ExecutiveAnalyticsDashboard({
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6 duration-300">
       {/* 4 TARJETAS EJECUTIVAS EN MODO DARK PREMIUM */}
       {!showOnlyCharts && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -385,25 +380,25 @@ export default function ExecutiveAnalyticsDashboard({
           <div className="w-full h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartDataByLocation} margin={{ top: 10, right: 10, left: 10, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.5} vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" opacity={0.65} vertical={false} />
                 <XAxis
                   dataKey="sede"
-                  stroke="#94a3b8"
+                  stroke="var(--chart-axis)"
                   fontSize={11}
                   tickLine={false}
-                  axisLine={{ stroke: "#475569" }}
+                  axisLine={{ stroke: "var(--chart-grid)" }}
                   interval={0}
-                  tick={{ fill: "#94a3b8", fontWeight: 600 }}
+                  tick={{ fill: "var(--chart-axis)", fontWeight: 600 }}
                 />
                 <YAxis
-                  stroke="#94a3b8"
+                  stroke="var(--chart-axis)"
                   fontSize={10}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(val) => `$${(val / 1000).toFixed(0)}k`}
                 />
                 <Tooltip
-                  cursor={{ fill: "#1e293b", opacity: 0.6 }}
+                  cursor={{ fill: "var(--chart-cursor)", opacity: 0.55 }}
                   content={({ active, payload }) => {
                     if (active && payload && payload.length) {
                       const d = payload[0].payload;
@@ -437,7 +432,7 @@ export default function ExecutiveAnalyticsDashboard({
                 />
                 <Bar
                   dataKey="suplementario"
-                  fill="#06b6d4"
+                  fill="var(--chart-brand)"
                   radius={[8, 8, 0, 0]}
                   name="Costo Suplementario"
                 />
@@ -470,25 +465,25 @@ export default function ExecutiveAnalyticsDashboard({
               <AreaChart data={chartDataDailyTrends} margin={{ top: 10, right: 10, left: -10, bottom: 20 }}>
                 <defs>
                   <linearGradient id="gradientNocturnas" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.6} />
-                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--chart-brand)" stopOpacity={0.48} />
+                    <stop offset="95%" stopColor="var(--chart-brand)" stopOpacity={0.02} />
                   </linearGradient>
                   <linearGradient id="gradientExtras" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.6} />
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--chart-warning)" stopOpacity={0.42} />
+                    <stop offset="95%" stopColor="var(--chart-warning)" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.5} vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" opacity={0.65} vertical={false} />
                 <XAxis
                   dataKey="dia"
-                  stroke="#94a3b8"
+                  stroke="var(--chart-axis)"
                   fontSize={11}
                   tickLine={false}
-                  axisLine={{ stroke: "#475569" }}
-                  tick={{ fill: "#94a3b8", fontWeight: 600 }}
+                  axisLine={{ stroke: "var(--chart-grid)" }}
+                  tick={{ fill: "var(--chart-axis)", fontWeight: 600 }}
                 />
                 <YAxis
-                  stroke="#94a3b8"
+                  stroke="var(--chart-axis)"
                   fontSize={10}
                   tickLine={false}
                   axisLine={false}
@@ -527,7 +522,7 @@ export default function ExecutiveAnalyticsDashboard({
                 <Area
                   type="monotone"
                   dataKey="horasNocturnas"
-                  stroke="#8b5cf6"
+                  stroke="var(--chart-brand)"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#gradientNocturnas)"
@@ -536,7 +531,7 @@ export default function ExecutiveAnalyticsDashboard({
                 <Area
                   type="monotone"
                   dataKey="horasExtras"
-                  stroke="#f59e0b"
+                  stroke="var(--chart-warning)"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#gradientExtras)"
@@ -546,7 +541,7 @@ export default function ExecutiveAnalyticsDashboard({
                   verticalAlign="top"
                   align="right"
                   iconType="circle"
-                  wrapperStyle={{ paddingBottom: 10, fontSize: 11, fontWeight: 600, color: "#94a3b8" }}
+                  wrapperStyle={{ paddingBottom: 10, fontSize: 11, fontWeight: 600, color: "var(--chart-axis)" }}
                 />
               </AreaChart>
             </ResponsiveContainer>

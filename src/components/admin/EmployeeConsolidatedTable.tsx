@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { formatMultiplier, getSundayHolidayMultiplier } from "@/lib/legal-parameters";
 import {
   Clock,
   ChevronDown,
@@ -14,6 +15,7 @@ import {
   Eye,
 } from "lucide-react";
 import { EmployeeMetric } from "@/types/admin";
+import type { EditableWorkLog } from "@/components/EditWorkLogModal";
 
 interface EmployeeConsolidatedTableProps {
   displayData: EmployeeMetric[];
@@ -29,11 +31,11 @@ interface EmployeeConsolidatedTableProps {
   onSelectEmployeeProfile: (employee: EmployeeMetric["employee"]) => void;
   onGeneratePaySlip: (item: EmployeeMetric) => void;
   onEditEmployee: (employee: EmployeeMetric["employee"]) => void;
-  onEditWorkLog: (log: any, employee: EmployeeMetric["employee"]) => void;
+  onEditWorkLog: (log: EditableWorkLog, employee: EmployeeMetric["employee"]) => void;
   onDeleteWorkLog: (logId: string) => void;
 }
 
-export default function EmployeeConsolidatedTable({
+export function EmployeeConsolidatedTable({
   displayData,
   totalEmployeesCount,
   loading,
@@ -171,11 +173,11 @@ export default function EmployeeConsolidatedTable({
                   </div>
 
                   {/* Botones de Acción */}
-                  <div className="flex items-center gap-1.5 pt-0.5">
+                  <div className="grid grid-cols-2 gap-2 pt-0.5">
                     <button
                       type="button"
                       onClick={() => onSelectEmployeeProfile(item.employee)}
-                      className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer"
+                      className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 px-2 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer"
                     >
                       <Eye className="w-4 h-4" />
                       <span>Detalle</span>
@@ -184,7 +186,7 @@ export default function EmployeeConsolidatedTable({
                     <button
                       type="button"
                       onClick={() => onGeneratePaySlip(item)}
-                      className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer"
+                      className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 px-2 py-2 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer"
                     >
                       <ReceiptText className="w-4 h-4" />
                       <span>Desprendible</span>
@@ -193,7 +195,7 @@ export default function EmployeeConsolidatedTable({
                     <button
                       type="button"
                       onClick={() => onEditEmployee(item.employee)}
-                      className="min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 rounded-xl transition-all cursor-pointer border border-slate-300 shrink-0"
+                      className="w-full min-h-11 p-2.5 flex items-center justify-center bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 rounded-xl transition-all cursor-pointer border border-slate-300"
                       title="Editar colaborador"
                     >
                       <Pencil className="w-4 h-4" />
@@ -202,7 +204,7 @@ export default function EmployeeConsolidatedTable({
                     <button
                       type="button"
                       onClick={() => toggleExpand(item.employee.id)}
-                      className="min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 rounded-xl transition-all cursor-pointer border border-slate-300 shrink-0"
+                      className="w-full min-h-11 p-2.5 flex items-center justify-center bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 rounded-xl transition-all cursor-pointer border border-slate-300"
                       title={isExpanded ? "Ocultar turnos" : "Ver turnos"}
                     >
                       {isExpanded ? <ChevronUp className="w-4 h-4 text-blue-600" /> : <ChevronDown className="w-4 h-4 text-slate-600" />}
@@ -276,7 +278,7 @@ export default function EmployeeConsolidatedTable({
                   <th className="py-3.5 px-3 text-center hidden sm:table-cell">Turnos</th>
                   <th className="py-3.5 px-3 text-right hidden md:table-cell">Total Horas</th>
                   <th className="py-3.5 px-3 text-right hidden lg:table-cell">HED (Extras)</th>
-                  <th className="py-3.5 px-3 text-right hidden xl:table-cell">Festivo (1.90x)</th>
+                  <th className="py-3.5 px-3 text-right hidden xl:table-cell">Festivo (recargo)</th>
                   <th className="py-3.5 px-4 text-right">Total Liquidado</th>
                   <th className="py-3.5 px-4 text-center">Gestión y Acciones</th>
                   <th className="py-3.5 px-3 text-center">Detalle</th>
@@ -482,7 +484,7 @@ export default function EmployeeConsolidatedTable({
                                             <td className="py-2 px-3 text-center hidden md:table-cell">
                                               {log.isHoliday ? (
                                                 <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                                                  SÍ (1.90x)
+                                                  {`SÍ (${formatMultiplier(getSundayHolidayMultiplier(log.date))})`}
                                                 </span>
                                               ) : (
                                                 <span className="text-slate-400">NO</span>

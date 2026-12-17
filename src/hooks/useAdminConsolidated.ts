@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/components/ToastProvider";
 import { EmployeeMetric, LocationOption, PeriodStatusItem } from "@/types/admin";
+import { errorMessageOf, toUserErrorMessage } from "@/lib/user-error-message";
 
 export const MONTHS = [
   { value: 1, label: "Enero" },
@@ -181,8 +182,8 @@ export function useAdminConsolidated() {
 
       alert(resData.message || (isClosed ? "Quincena reabierta exitosamente" : "Quincena cerrada exitosamente"));
       await Promise.all([fetchPeriodStatuses(), fetchConsolidatedData()]);
-    } catch (err: any) {
-      alert(err.message || "Error al procesar la quincena");
+    } catch (err) {
+      alert(errorMessageOf(err) || "Error al procesar la quincena");
     } finally {
       setIsPeriodActionLoading(false);
     }
@@ -219,8 +220,8 @@ export function useAdminConsolidated() {
 
       alert(resData.message || "Quincena marcada como PAGADA e inmutable exitosamente.");
       await Promise.all([fetchPeriodStatuses(), fetchConsolidatedData()]);
-    } catch (err: any) {
-      alert(err.message || "Error al procesar el pago");
+    } catch (err) {
+      alert(errorMessageOf(err) || "Error al procesar el pago");
     } finally {
       setIsPeriodActionLoading(false);
     }
@@ -243,10 +244,8 @@ export function useAdminConsolidated() {
       }
       toast.success("¡Turno eliminado exitosamente!");
       fetchConsolidatedData();
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       toast.error(msg);
     }
   };
@@ -296,7 +295,7 @@ export function useAdminConsolidated() {
     (acc, item) =>
       acc +
       (item?.workLogs?.length
-        ? item.workLogs.reduce((wAcc: number, log: any) => wAcc + (log.totalPayment || 0), 0)
+        ? item.workLogs.reduce((wAcc: number, log) => wAcc + (log.totalPayment || 0), 0)
         : item?.metrics?.totalPayment || 0),
     0
   );
@@ -304,7 +303,7 @@ export function useAdminConsolidated() {
     (acc, item) =>
       acc +
       (item?.workLogs?.length
-        ? item.workLogs.reduce((wAcc: number, log: any) => wAcc + (log.hoursWorked || 0), 0)
+        ? item.workLogs.reduce((wAcc: number, log) => wAcc + (log.hoursWorked || 0), 0)
         : item?.metrics?.totalHoursWorked || 0),
     0
   );

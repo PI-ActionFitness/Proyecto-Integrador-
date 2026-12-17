@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import bcrypt from "bcryptjs";
+import type { Prisma } from "@/generated/prisma/client";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -168,7 +169,7 @@ export async function PATCH(
     }
 
     // Validaciones de edición completa
-    const updateEmpData: any = {};
+    const updateEmpData: Prisma.EmployeeUncheckedUpdateInput = {};
 
     if (name !== undefined) {
       const cleanName = String(name).trim();
@@ -269,7 +270,7 @@ export async function PATCH(
 
       // Actualizar usuario si existe o actualizar correo / estado
       if (existingEmp.user) {
-        const userUpdateData: any = {};
+        const userUpdateData: Prisma.UserUncheckedUpdateInput = {};
         if (cleanEmail) {
           userUpdateData.email = cleanEmail;
         }
@@ -319,7 +320,7 @@ export async function PATCH(
       message: `Empleado ${result.name} actualizado exitosamente`,
       employee: result,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error al actualizar empleado:", error);
     return NextResponse.json(
       { error: "Ocurrió un error al procesar la solicitud" },

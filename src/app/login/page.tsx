@@ -2,25 +2,28 @@
 
 import React, { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
+import { NomiflexMark, ThemeToggle } from "@/components/shell";
+import { CURRENT_TENANT } from "@/lib/tenant";
 import { signIn, signOut } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   Lock,
   Mail,
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
-  ShieldCheck,
   X,
   Loader2,
 } from "lucide-react";
+import { useModalA11y } from "@/hooks/useModalA11y";
+import { errorMessageOf } from "@/lib/user-error-message";
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const rawCallbackUrl = searchParams.get("callbackUrl");
   const urlError = searchParams.get("error");
   // Evitar bucles: si callbackUrl apunta a login o está vacío, ir a la ruta por defecto
-  const callbackUrl = rawCallbackUrl && !rawCallbackUrl.includes("/login") ? rawCallbackUrl : "/";
+  const callbackUrl = rawCallbackUrl && !rawCallbackUrl.includes("/login") ? rawCallbackUrl : "/dashboard";
 
   // Estados del formulario principal
   const [email, setEmail] = useState<string>("");
@@ -82,6 +85,10 @@ function LoginForm() {
     setIsVerifyingPin(false);
   };
 
+  const dialogA11y = useModalA11y(isPinModalOpen, () => {
+    if (!isVerifyingPin) handleClosePinModal();
+  });
+
   // Validación y Login del PIN en el Modal de Seguridad
   const handleVerifyPinAndLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -121,7 +128,7 @@ function LoginForm() {
         const dest = rawCallbackUrl && !rawCallbackUrl.includes("/login") && !rawCallbackUrl.includes("error=") ? rawCallbackUrl : "/admin";
         window.location.href = dest;
       }
-    } catch (err: any) {
+    } catch {
       setPinError("PIN de seguridad incorrecto. Intenta de nuevo.");
       setIsVerifyingPin(false);
       setPin("");
@@ -165,37 +172,34 @@ function LoginForm() {
         setError(res.error === "CredentialsSignin" ? "Credenciales inválidas" : res.error);
         setLoading(false);
       } else {
-        // Para colaboradores regulares, si callbackUrl intentaba ir a /admin (ej: tras ser redirigido con AccessDenied), redirigir a /
+        // Para colaboradores regulares, si callbackUrl intentaba ir a /admin (ej: tras ser redirigido con AccessDenied), redirigir al panel
         const isTargetingAdmin = callbackUrl.startsWith("/admin");
         const dest = !isTargetingAdmin && callbackUrl && !callbackUrl.includes("/login") && !callbackUrl.includes("error=")
           ? callbackUrl
-          : "/";
+          : "/dashboard";
         window.location.href = dest;
       }
-    } catch (err: any) {
-      setError(err?.message || "Ocurrió un error al iniciar sesión");
+    } catch (err) {
+      setError(errorMessageOf(err) || "Ocurrió un error al iniciar sesión");
       setLoading(false);
     }
   };
 
   return (
     <>
-      <div className="w-full max-w-md space-y-6 animate-in fade-in zoom-in-95 duration-200">
+      <div className="w-full max-w-md space-y-6 pt-10 duration-200 sm:pt-0">
         {/* Logo y Encabezado */}
         <div className="text-center space-y-2">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500 text-slate-950 font-black text-2xl flex items-center justify-center mx-auto shadow-xl shadow-amber-500/20">
-            AF
-          </div>
-          <h1 className="text-2xl font-black text-white tracking-wider">
-            ACTION FITNESS
+          <h1 className="flex justify-center text-white">
+            <NomiflexMark size={36} className="[&>span:last-child]:text-3xl" />
           </h1>
-          <p className="text-xs text-slate-400 font-medium">
-            Sede Viva Barranquilla • Sistema de Control y Nómina
+          <p className="text-sm text-white/80">
+            Espacio de trabajo: <span className="font-semibold text-white">{CURRENT_TENANT.name}</span>
           </p>
         </div>
 
         {/* Tarjeta de Login */}
-        <div className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5 border border-slate-800">
+        <div className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5 border border-slate-800 relative overflow-hidden">
           <div>
             <h2 className="text-lg font-bold text-slate-900 tracking-tight">
               Iniciar Sesión
@@ -206,16 +210,19 @@ function LoginForm() {
           </div>
 
           {error && (
-            <div className="p-3.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
-              <span>{error}</span>
+            <div className="p-3.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-bold text-red-900">No se pudo iniciar sesión</p>
+                <p className="font-medium leading-relaxed">{error}</p>
+              </div>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Input Controlado Correo o Cédula */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+              <label htmlFor="email" className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
                 <Mail className="w-3.5 h-3.5 text-slate-400" />
                 Correo o Cédula
               </label>
@@ -234,7 +241,7 @@ function LoginForm() {
 
             {/* Input Controlado Contraseña */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+              <label htmlFor="password" className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-slate-400" />
                 Contraseña
               </label>
@@ -263,16 +270,23 @@ function LoginForm() {
         </div>
 
         <div className="text-center space-y-2">
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-white">
             ¿Eres nuevo colaborador de Action Fitness?{" "}
             <Link
               href="/register"
-              className="text-amber-400 hover:text-amber-300 font-bold underline transition-colors"
+              className="text-white font-bold underline underline-offset-2 hover:text-white/80 transition-colors"
             >
               Regístrate aquí
             </Link>
           </p>
-          <p className="text-[11px] text-slate-500">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white hover:text-white transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Volver al inicio
+          </Link>
+          <p className="text-[11px] text-white">
             Acceso protegido con cifrado de contraseñas y PIN de 2FA (NextAuth.js &amp; Bcrypt)
           </p>
         </div>
@@ -288,9 +302,9 @@ function LoginForm() {
               handleClosePinModal();
             }
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm duration-200"
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
+          <div {...dialogA11y.dialogProps} className="bg-white rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200 overflow-hidden duration-200">
             {/* Cabecera del Modal */}
             <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-amber-500">
               <div className="flex items-center gap-2.5">
@@ -298,23 +312,23 @@ function LoginForm() {
                   <Lock className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-white tracking-wide">
+                  <h3 id={dialogA11y.titleId} className="text-sm font-bold text-white tracking-wide">
                     Verificación de Seguridad
                   </h3>
                   <p className="text-[10px] text-slate-400">
-                    Acceso Administrativo • Sede Viva
+                    Acceso de gerencia, {CURRENT_TENANT.name}
                   </p>
                 </div>
               </div>
 
-              <button
+              <button aria-label="Cerrar"
                 type="button"
                 onClick={handleClosePinModal}
                 disabled={isVerifyingPin}
                 className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
                 title="Cerrar"
               >
-                <X className="w-4 h-4" />
+                <X aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
 
@@ -331,7 +345,7 @@ function LoginForm() {
 
               {/* Mensaje de Error en Rojo */}
               {pinError && (
-                <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
+                <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
                   <span className="font-semibold">{pinError}</span>
                 </div>
@@ -399,7 +413,19 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4">
+    <div className="relative min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-amber-500 selection:text-slate-950">
+      <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+        <ThemeToggle className="border border-white/20 text-white hover:bg-white/10" />
+      </div>
+      <div className="absolute left-4 top-4 z-10 sm:left-6 sm:top-6">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-[11px] font-bold text-white backdrop-blur transition-colors hover:bg-slate-700"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Volver al inicio
+        </Link>
+      </div>
       <Suspense fallback={<div className="text-white text-xs">Cargando formulario...</div>}>
         <LoginForm />
       </Suspense>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { Role } from "@prisma/client";
+import type { Role } from "@/generated/prisma/client";
 import { getBaseSalaryByRole } from "@/lib/constants";
 
 export async function POST(request: Request) {
@@ -13,28 +13,28 @@ export async function POST(request: Request) {
     if (!name || !String(name).trim()) {
       return NextResponse.json(
         { error: "El nombre completo es obligatorio" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (!documentNumber || !String(documentNumber).trim()) {
       return NextResponse.json(
         { error: "La cédula de ciudadanía es obligatoria" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (!email || !String(email).trim()) {
       return NextResponse.json(
         { error: "El correo electrónico es obligatorio" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (!password || String(password).length < 6) {
       return NextResponse.json(
         { error: "La contraseña debe tener al menos 6 caracteres" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -42,15 +42,18 @@ export async function POST(request: Request) {
     if (cleanRole === "ASESOR" || cleanRole === "ASEADOR") {
       return NextResponse.json(
         { error: "Rol en mantenimiento (disponible en Fase 2)" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const allowedRoles: Role[] = ["COACH", "COACH_PRO"];
     if (!allowedRoles.includes(cleanRole as Role)) {
       return NextResponse.json(
-        { error: "Rol no válido para esta fase. Solo se permite COACH o COACH_PRO" },
-        { status: 400 }
+        {
+          error:
+            "Rol no válido para esta fase. Solo se permite COACH o COACH_PRO",
+        },
+        { status: 400 },
       );
     }
 
@@ -66,7 +69,7 @@ export async function POST(request: Request) {
     if (existingUser) {
       return NextResponse.json(
         { error: "Este correo electrónico ya se encuentra registrado" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -78,7 +81,7 @@ export async function POST(request: Request) {
     if (existingEmployee) {
       return NextResponse.json(
         { error: "Esta cédula de ciudadanía ya está registrada en el sistema" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -122,7 +125,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         success: true,
-        message: "Registro exitoso. Tu cuenta está en revisión por la Gerencia.",
+        message:
+          "Registro exitoso. Tu cuenta está en revisión por la Gerencia.",
         user: {
           id: result.user.id,
           email: result.user.email,
@@ -135,13 +139,13 @@ export async function POST(request: Request) {
           },
         },
       },
-      { status: 201 }
+      { status: 201 },
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error en registro de usuario:", error);
     return NextResponse.json(
       { error: "Ocurrió un error al procesar la solicitud" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

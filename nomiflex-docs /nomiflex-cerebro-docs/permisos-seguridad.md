@@ -1,0 +1,81 @@
+# Permisos y Seguridad — Nomiflex
+
+> Verificado al **2026-12-17** (`frontend` @ `53fb943`). Implementación: `src/proxy.ts`, `src/lib/auth.ts` y verificación de rol en cada route handler.
+
+## Roles
+
+### EMPLOYEE
+
+- Puede iniciar sesión si la cuenta está `ACTIVE` y el empleado asociado (`isActive`) está activo.
+- Puede consultar únicamente sus propios turnos (el backend fuerza `employeeId = session.user.employeeId` ignorando parámetros externos).
+- Puede crear turnos vinculados a su propio `employeeId`.
+- Puede eliminar sus propios turnos mientras la quincena esté `EN_CURSO` (duda abierta de política).
+- No puede editar turnos mediante `PUT /api/work-logs/[id]` (solo `ADMIN`).
+- Puede cambiar su contraseña validando la actual (mínimo 6 caracteres).
+- Puede consultar su propio perfil (`GET /api/employees`) y su desprendible/exportación (`GET /api/export` solo sus datos).
+
+### ADMIN
+
+- Requiere contraseña y PIN adicional (`securityPin`; validación con bcrypt en `authorize()`).
+- Puede consultar y administrar empleados (`/api/employees`, `/api/admin/employees/[id]`, importación masiva, plantilla).
+- Puede aprobar usuarios pendientes (`/api/admin/approve-user`).
+- Puede crear, editar (`PUT`) y eliminar turnos.
+- Puede cerrar, reabrir y marcar como pagada una quincena (`/api/admin/close-period`, `/api/payroll-periods/[id]/pay`).
+- Puede consultar consolidados y descargar exportaciones administrativas.
+- En esta fase, registro/creación/edición solo permiten cargos `COACH` y `COACH_PRO` (`ASEADOR` y `ASESOR` quedan en mantenimiento).
+- No existe rol `SUPER_ADMIN` en `frontend` (solo esbozado en `develop`, sin integrar).
+
+## Matriz resumida
+
+| Recurso / Acción | EMPLOYEE | ADMIN |
+|---|---|---|
+| Login | Sí (correo o cédula + contraseña) | Sí, con PIN adicional |
+| Consultar turnos propios | Sí | Sí |
+| Consultar turnos ajenos | No | Sí |
+| Crear turno propio | Sí (reglas y período abierto) | Sí |
+| Crear turno ajeno | No | Sí |
+| Editar turno (`PUT`) | No | Sí (solo quincena abierta) |
+| Eliminar turno propio abierto | Sí | Sí |
+| Eliminar turno ajeno | No | Sí |
+| Exportar turnos (`/api/export`) | Solo propios | Todos |
+| Gestionar empleados | No (solo su perfil GET) | Sí |
+| Importar empleados / plantilla | No | Sí |
+| Aprobar usuario / ver pendientes | No | Sí |
+| Cerrar / reabrir / pagar período | No | Sí |
+| Consolidado y exportación quincenal | No | Sí |
+
+Toda escritura/borrado rechaza con HTTP `403` turnos cuya fecha pertenezca a una quincena `CERRADA` o `PAGADA` (`isPeriodClosedForDate()` en `src/lib/payroll-period-utils.ts`). Una quincena `PAGADA` no puede reabrirse (devuelve `400`).
+
+## Protección de páginas y proxy
+
+`src/proxy.ts` (convención Next 16 en lugar de `middleware.ts`) protege páginas y rutas usando el token JWT de NextAuth (`withAuth`):
+
+- Públicas: `/` (landing Nomiflex), `/login`, `/register`, `/api/auth/*`, `/api/register`.
+- Si hay sesión en `/`, `/login` o `/register`, redirige a `/admin` (ADMIN) o `/dashboard` (resto).
+- `/admin` exige rol `ADMIN`; un `EMPLOYEE` se redirige a `/login?error=AccessDenied`.
+- Las demás rutas protegidas exigen token válido.
+- Rate limit en memoria (`Map`) por IP: 5 intentos/minuto en `POST` a `/api/auth*` y `/api/register` (responde `429` con `Retry-After`); no se comparte entre instancias serverless.
+
+El proxy es una defensa de navegación; toda API sensible vuelve a validar sesión y rol en el Route Handler.
+
+## Manejo de credenciales
+
+- Contraseñas y PIN almacenados con `bcryptjs`.
+- Sesiones con JWT firmado con `NEXTAUTH_SECRET`, `maxAge` 30 días.
+- Identificador con `@` busca por `email`; sin `@` busca `Employee.documentNumber` (vía `findFirst`, deuda E1.5).
+- Cuentas `PENDING` (con mensaje "en revisión por la Gerencia"), `INACTIVE` y empleados con `isActive = false` quedan bloqueados.
+
+No incluir contraseñas, PIN reales ni valores de conexión en documentación, issues o capturas.
+
+## Riesgos conocidos (ver `deudas-tecnicas.md`)
+
+- **E1.1:** si `prisma.user.count() === 0`, `auth.ts` ejecuta `seedInitialUsers()` con credenciales demo (`admin123`/`empleado123`, PIN `2828`) y las cuentas nacen `PENDING`; si un `ADMIN` no tiene PIN se le asigna `"2828"`. Eliminar y exigir configuración segura.
+- **C2/E1.2:** JWT de 30 días sin revalidar estado/rol contra la base; un usuario desactivado/degradado conserva acceso hasta 30 días.
+- **C6/E1.3:** `PATCH /api/admin/employees/[id]` con `resetPassword` deja la contraseña igual a `documentNumber`; el fallback por `email contains documentNumber` puede afectar al usuario equivocado.
+- **E1.4/I4/I5:** mensajes de login enumerables y rate limit en memoria por instancia.
+- **E1.5:** `Employee.documentNumber` no único, default `"1000000000"`.
+- **I9/E1.6:** datos personales reales en seed/auth; reemplazar por ficticios.
+- **I10:** revisar/rotar `.env` real si hubo exposición.
+- Sin aislamiento multitenant (`CURRENT_TENANT` fijo a Action Fitness).
+- Cobertura de auditoría parcial: cierres/reaperturas/pagos no llaman a `logAudit()` (E2.6).
+- Sin política documentada de rotación de secretos ni retención de auditoría.

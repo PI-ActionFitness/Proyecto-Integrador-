@@ -63,7 +63,7 @@ const SEVERITY_STYLES: Record<
   },
 };
 
-export default function PayrollAiAuditPanel({
+export function PayrollAiAuditPanel({
   alerts,
   employeeNameMap,
   periodLabel,

@@ -1,7 +1,5 @@
-import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-
-const prisma = new PrismaClient();
+import { prisma } from "../src/lib/prisma";
 
 async function main() {
   console.log("🌱 Iniciando siembra de base de datos (Seed)...");
@@ -23,10 +21,14 @@ async function main() {
         costCenterCode: loc.costCenterCode,
       },
     });
-    console.log(`  📍 Sede verificada: ${l.name} (Centro de Costos: ${l.costCenterCode})`);
+    console.log(
+      `  📍 Sede verificada: ${l.name} (Centro de Costos: ${l.costCenterCode})`,
+    );
   }
 
-  const defaultLoc = await prisma.location.findUnique({ where: { name: "CC Viva" } });
+  const defaultLoc = await prisma.location.findUnique({
+    where: { name: "CC Viva" },
+  });
 
   // 2. Administrador General
   const adminEmail = "admin@actionfitness.com";
@@ -49,7 +51,9 @@ async function main() {
     },
   });
 
-  console.log(`  🛡️ Administrador General verificado: ${admin.email} (PIN: 2828)`);
+  console.log(
+    `  🛡️ Administrador General verificado: ${admin.email} (PIN: 2828)`,
+  );
 
   // 3. Empleado Coach y Usuario
   const employeePassword = await bcrypt.hash("empleado123", 10);
@@ -96,7 +100,9 @@ async function main() {
     },
   });
 
-  console.log(`  🏋️ Coach verificado: ${coach.name} | C.C. ${coach.documentNumber} | Usuario: ${coachUser.email}`);
+  console.log(
+    `  🏋️ Coach verificado: ${coach.name} | C.C. ${coach.documentNumber} | Usuario: ${coachUser.email}`,
+  );
 
   // 4. Empleada Aseadora y Usuario
   let aseador = await prisma.employee.findFirst({
@@ -141,7 +147,9 @@ async function main() {
     },
   });
 
-  console.log(`  🧹 Aseador verificado: ${aseador.name} | C.C. ${aseador.documentNumber} | Usuario: ${aseoUser.email}`);
+  console.log(
+    `  🧹 Aseador verificado: ${aseador.name} | C.C. ${aseador.documentNumber} | Usuario: ${aseoUser.email}`,
+  );
 
   // 5. Asignar sede a cualquier registro huérfano
   if (defaultLoc) {

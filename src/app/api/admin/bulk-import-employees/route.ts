@@ -4,8 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import * as XLSX from "xlsx-js-style";
 import bcrypt from "bcryptjs";
-import { Role } from "@prisma/client";
-import { SMMLV_2026 } from "@/lib/constants";
+import type { Role } from "@/generated/prisma/client";
+import { getBaseSalaryByRole } from "@/lib/constants";
 
 export async function POST(request: Request) {
   try {
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     if (!session?.user || session.user.role !== "ADMIN") {
       return NextResponse.json(
         { error: "Acceso denegado. Se requieren permisos de Gerente (ADMIN)" },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     if (!file) {
       return NextResponse.json(
         { error: "No se seleccionó ningún archivo Excel" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -35,33 +35,47 @@ export async function POST(request: Request) {
     if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
       return NextResponse.json(
         { error: "El archivo no contiene hojas de cálculo válidas" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const firstSheetName = workbook.SheetNames[0];
     const sheet = workbook.Sheets[firstSheetName];
-    const rawRows = XLSX.utils.sheet_to_json<Record<string, any>>(sheet);
+    const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
 
     if (!rawRows || rawRows.length === 0) {
       return NextResponse.json(
         { error: "El archivo Excel está vacío o no contiene filas de datos" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     let successCount = 0;
     const errors: string[] = [];
-    const processedEmployees: Array<{ name: string; documentNumber: string; role: string; email: string; salary: number }> = [];
+    const processedEmployees: Array<{
+      name: string;
+      documentNumber: string;
+      role: string;
+      email: string;
+      salary: number;
+    }> = [];
 
     // Helper para buscar claves sin importar mayúsculas, minúsculas o tildes
-    const getVal = (row: Record<string, any>, possibleKeys: string[]): any => {
+    const getVal = (row: Record<string, unknown>, possibleKeys: string[]): unknown => {
       const rowKeys = Object.keys(row);
       for (const pk of possibleKeys) {
         const foundKey = rowKeys.find(
           (k) =>
-            k.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") ===
-            pk.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            k
+              .trim()
+              .toLowerCase()
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "") ===
+            pk
+              .trim()
+              .toLowerCase()
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, ""),
         );
         if (foundKey && row[foundKey] !== undefined && row[foundKey] !== null) {
           return row[foundKey];
@@ -74,14 +88,40 @@ export async function POST(request: Request) {
       const row = rawRows[index];
       const rowNum = index + 2; // +2 por encabezado y base 1
 
-      const rawName = getVal(row, ["Nombre", "Nombre Completo", "Name", "Empleado"]);
-      const rawDoc = getVal(row, ["Cédula", "Cedula", "Documento", "Identificacion", "C.C.", "documentNumber"]);
-      const rawEmail = getVal(row, ["Correo", "Correo Electrónico", "Email", "Mail"]);
+      const rawName = getVal(row, [
+        "Nombre",
+        "Nombre Completo",
+        "Name",
+        "Empleado",
+      ]);
+      const rawDoc = getVal(row, [
+        "Cédula",
+        "Cedula",
+        "Documento",
+        "Identificacion",
+        "C.C.",
+        "documentNumber",
+      ]);
+      const rawEmail = getVal(row, [
+        "Correo",
+        "Correo Electrónico",
+        "Email",
+        "Mail",
+      ]);
       const rawRole = getVal(row, ["Rol", "Cargo", "Role", "Puesto"]);
-      const rawSalary = getVal(row, ["Salario Base", "Salario", "Sueldo", "BaseSalary", "Basico", "Salario Base Mes"]);
+      const rawSalary = getVal(row, [
+        "Salario Base",
+        "Salario",
+        "Sueldo",
+        "BaseSalary",
+        "Basico",
+        "Salario Base Mes",
+      ]);
 
       if (!rawName || !rawDoc || !rawEmail) {
-        errors.push(`Fila ${rowNum}: Faltan campos obligatorios (Nombre, Cédula o Correo).`);
+        errors.push(
+          `Fila ${rowNum}: Faltan campos obligatorios (Nombre, Cédula o Correo).`,
+        );
         continue;
       }
 
@@ -98,19 +138,31 @@ export async function POST(request: Request) {
       let role: Role = "COACH";
       if (rawRole) {
         const rStr = String(rawRole).trim().toUpperCase();
-        if (rStr.includes("COACH PRO") || rStr.includes("COACH_PRO") || rStr.includes("MASTER")) {
+        if (
+          rStr.includes("COACH PRO") ||
+          rStr.includes("COACH_PRO") ||
+          rStr.includes("MASTER")
+        ) {
           role = "COACH_PRO";
         } else if (rStr.includes("COACH") || rStr.includes("ENTRENADOR")) {
           role = "COACH";
-        } else if (rStr.includes("ASEA") || rStr.includes("LIMPIEZA") || rStr.includes("SERVICIOS")) {
+        } else if (
+          rStr.includes("ASEA") ||
+          rStr.includes("LIMPIEZA") ||
+          rStr.includes("SERVICIOS")
+        ) {
           role = "ASEADOR";
-        } else if (rStr.includes("ASESOR") || rStr.includes("RECEPCION") || rStr.includes("COMERCIAL")) {
+        } else if (
+          rStr.includes("ASESOR") ||
+          rStr.includes("RECEPCION") ||
+          rStr.includes("COMERCIAL")
+        ) {
           role = "ASESOR";
         }
       }
 
       // Normalización de Salario Base
-      let baseSalary = role === "COACH_PRO" ? 2_200_000 : SMMLV_2026;
+      let baseSalary = getBaseSalaryByRole(role);
       if (rawSalary !== undefined && rawSalary !== null) {
         const cleanSalaryStr = String(rawSalary).replace(/[^\d]/g, "");
         const parsedSalary = parseFloat(cleanSalaryStr);
@@ -183,7 +235,7 @@ export async function POST(request: Request) {
           email,
           salary: baseSalary,
         });
-      } catch (err: any) {
+      } catch (err) {
         console.error(`Error procesando fila ${rowNum}:`, err);
         errors.push(`Fila ${rowNum} (${name}): Error de base de datos.`);
       }
@@ -196,11 +248,11 @@ export async function POST(request: Request) {
       errors: errors.length > 0 ? errors : undefined,
       employees: processedEmployees,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error en carga masiva de empleados:", error);
     return NextResponse.json(
       { error: "Error interno al procesar el archivo Excel" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

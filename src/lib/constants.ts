@@ -1,3 +1,10 @@
+import {
+  currentLegalYear,
+  formatMultiplier,
+  getLegalParameters,
+  getSundayHolidayMultiplier,
+} from "./legal-parameters";
+
 export type ShiftTypeValue = "AM" | "PM" | "PARTIDO" | "INTERMEDIO" | "DESCANSO";
 export type RoleValue = "COACH" | "COACH_PRO" | "ASEADOR" | "ASESOR";
 
@@ -63,17 +70,13 @@ export const LIMITE_AUXILIO_TRANSPORTE = 3_501_810; // 2 * SMMLV_2026
 export const AUXILIO_TRANSPORTE_MENSUAL = 249_095;
 export const AUXILIO_TRANSPORTE_QUINCENAL = 124_548; // Math.round(249_095 / 2) = 124_548
 
-// Salarios Base asignados automáticamente por Rol
-export const ROLE_BASE_SALARIES: Record<RoleValue, number> = {
-  COACH: 1_750_905,
-  COACH_PRO: 2_200_000,
-  ASESOR: 1_750_905,
-  ASEADOR: 1_750_905,
-};
+// Salario base por rol para colaboradores nuevos: el SMMLV del año, salvo COACH_PRO.
+export const COACH_PRO_BASE_SALARY = 2_200_000;
 
-export function getBaseSalaryByRole(role: string): number {
+export function getBaseSalaryByRole(role: string, year: number = currentLegalYear()): number {
   const clean = role ? (role.toUpperCase().trim() as RoleValue) : "COACH";
-  return ROLE_BASE_SALARIES[clean] ?? SMMLV_2026;
+  const smmlv = getLegalParameters(year).smmlv;
+  return clean === "COACH_PRO" ? Math.max(COACH_PRO_BASE_SALARY, smmlv) : smmlv;
 }
 
 // Sedes de Action Fitness Barranquilla y Centros de Costo
@@ -273,18 +276,18 @@ export function isColombianHolidayOrSunday(dateInput: string | Date): {
       isSunday,
       isSaturday,
       holidayName: isSunday ? `${holidayFound.name} (Festivo en Domingo)` : holidayFound.name,
-      description: `Día Festivo Oficial: ${holidayFound.name} (Recargo 1.90x)`,
+      description: `Día Festivo Oficial: ${holidayFound.name} (Recargo ${formatMultiplier(getSundayHolidayMultiplier(dateStr))})`,
     };
   }
 
-  // Si es Domingo: Recargo Dominical (1.90x)
+  // Si es Domingo: Recargo Dominical (1.90x o 2.00x según la fecha)
   if (isSunday) {
     return {
       isHoliday: true,
       isSunday: true,
       isSaturday: false,
       holidayName: "Domingo (Recargo Dominical)",
-      description: "Día Domingo (Recargo Dominical 1.90x)",
+      description: `Día Domingo (Recargo Dominical ${formatMultiplier(getSundayHolidayMultiplier(dateStr))})`,
     };
   }
 

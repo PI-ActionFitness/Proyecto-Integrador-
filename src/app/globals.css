@@ -1,33 +1,601 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/*
+ * Sistema de temas (claro / oscuro).
+ * Los componentes usan utilidades estándar de Tailwind (slate, amber, emerald...).
+ * :root y [data-theme="dark"] definen los tokens semánticos; @theme inline los
+ * inyecta en esas utilidades y las reglas del final ajustan los casos especiales
+ * (superficies oscuras, overlays y foco). Por eso varios nombres de color
+ * "normales" de Tailwind resuelven a la paleta del tema activo.
+ *
+ * Paleta Action Fitness: azul #1263aa como color principal (brand), ámbar
+ * #F59E0B para detalles (bordes, foco y hover), marrón #302b27 para textos y
+ * superficies oscuras, y verdes #63d471 / #63a46c para devengados. El cian
+ * #69fff1 se usa como acento de alto contraste en el tema oscuro.
+ *
+ * Código nuevo: usar las utilidades semánticas (bg-canvas, bg-surface, text-ink,
+ * bg-accent, text-money, bg-shell…) en lugar de los nombres de Tailwind remapeados.
+ */
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #f7f7f6;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f3f2f2;
+  --bg-surface-hover: #fdefd8;
+  --bg-brand-surface: #302b27;
+  --bg-brand-surface-hover: #45403d;
+
+  --border-subtle: #e8ddcb;
+  /* Ámbar oscurecido con #302b27 para que el foco alcance 3:1 sobre fondos claros. */
+  --border-focus: #ba7c13;
+  --border-brand: #f8ba4f;
+  --border-dollar: #c8dfcc;
+  --border-danger: #f2cbd0;
+
+  --color-dollar: #517a54;
+  --color-dollar-hover: #4c6e4d;
+  --color-dollar-soft: #e3f7e5;
+  --color-dollar-tint: #f3fcf4;
+  --color-dollar-text: #4c6e4d;
+  --color-dollar-highlight: #517a54;
+
+  --color-brand: #1263aa;
+  --color-brand-hover: #185890;
+  --color-brand-mid: #1263aa;
+  --color-brand-soft: #e7eff6;
+  --color-brand-tint: #f3f7fb;
+  --color-brand-text: #1263aa;
+  --color-brand-highlight: #1263aa;
+  --color-brand-on-surface: #ffffff;
+
+  --text-primary: #302b27;
+  --text-secondary: #64605d;
+  --text-muted: #706d6a;
+  --text-on-primary: #ffffff;
+
+  --border-input: #958d81;
+  --bg-shell: #302b27;
+  --bg-shell-hover: #45403d;
+  --bg-shell-active: #4a3f30;
+  --text-shell: #f5f4f4;
+  --text-shell-muted: #c9c5c1;
+  --border-shell: rgba(245, 244, 244, 0.1);
+
+  --color-danger: #e11d48;
+  --color-danger-soft: #ffe4e6;
+  --color-danger-tint: #fff5f6;
+  --color-danger-highlight: #be123c;
+  --color-danger-text: #cc1f44;
+  --color-warning: #f59e0b;
+  --color-warning-text: #926419;
+  --color-warning-soft: #fdf0d4;
+  --color-warning-tint: #fef8ea;
+
+  --elevation-xs: 0 1px 3px rgba(48, 43, 39, 0.04);
+  --elevation-card: 0 2px 8px rgba(48, 43, 39, 0.07);
+  --elevation-raised: 0 8px 20px rgba(48, 43, 39, 0.1);
+  --elevation-overlay: 0 14px 36px rgba(48, 43, 39, 0.16);
+  --overlay-backdrop: rgba(48, 43, 39, 0.5);
+
+  --chart-grid: #e6e6e5;
+  --chart-axis: #726f6c;
+  --chart-cursor: #f3f2f2;
+  --chart-brand: #1263aa;
+  --chart-dollar: #517a54;
+  --chart-warning: #f59e0b;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #292521;
+  --bg-surface: #302b27;
+  --bg-surface-elevated: #45403d;
+  --bg-surface-hover: #574221;
+  --bg-brand-surface: #262220;
+  --bg-brand-surface-hover: #3a3531;
+
+  --border-subtle: #55514e;
+  --border-focus: #f59e0b;
+  --border-brand: rgba(245, 158, 11, 0.78);
+  --border-dollar: rgba(99, 212, 113, 0.35);
+  --border-danger: rgba(251, 113, 133, 0.28);
+
+  --color-dollar: #4c6e4d;
+  --color-dollar-hover: #63d471;
+  --color-dollar-soft: rgba(99, 212, 113, 0.16);
+  --color-dollar-tint: rgba(99, 212, 113, 0.08);
+  --color-dollar-text: #63d471;
+  --color-dollar-highlight: #63d471;
+
+  --color-brand: #1263aa;
+  --color-brand-hover: #185890;
+  --color-brand-mid: #2c92bf;
+  --color-brand-soft: rgba(18, 99, 170, 0.3);
+  --color-brand-tint: rgba(18, 99, 170, 0.14);
+  --color-brand-text: #35a1c6;
+  --color-brand-highlight: #69fff1;
+
+  --text-primary: #f5f4f4;
+  --text-secondary: #b4b2b1;
+  --text-muted: #b4b2b0;
+
+  --border-input: #787573;
+  --bg-shell: #1f1c19;
+  --bg-shell-hover: #332e2a;
+  --bg-shell-active: #3f3424;
+  --text-shell-muted: #b4b2b0;
+
+  --color-danger: #f43f5e;
+  --color-danger-soft: rgba(244, 63, 94, 0.16);
+  --color-danger-tint: rgba(244, 63, 94, 0.08);
+  --color-danger-highlight: #fda4af;
+  --color-danger-text: #f9768a;
+  --color-warning: #f59e0b;
+  --color-warning-text: #f59e0b;
+  --color-warning-soft: rgba(245, 158, 11, 0.16);
+  --color-warning-tint: rgba(245, 158, 11, 0.08);
+
+  --elevation-xs: 0 1px 3px rgba(0, 0, 0, 0.2);
+  --elevation-card: 0 3px 10px rgba(0, 0, 0, 0.28);
+  --elevation-raised: 0 10px 24px rgba(0, 0, 0, 0.38);
+  --elevation-overlay: 0 16px 40px rgba(0, 0, 0, 0.46);
+  --overlay-backdrop: rgba(20, 17, 15, 0.72);
+
+  --chart-grid: #55514e;
+  --chart-axis: #acaaa9;
+  --chart-cursor: #45403d;
+  --chart-brand: #69fff1;
+  --chart-dollar: #63d471;
+  --chart-warning: #f59e0b;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.875rem;
+
+  /* Utilidades semánticas (E4.1) */
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-2: var(--bg-surface-elevated);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-input);
+  --color-ink: var(--text-primary);
+  --color-ink-2: var(--text-secondary);
+  --color-ink-3: var(--text-muted);
+  --color-accent: var(--color-brand);
+  --color-accent-hover: var(--color-brand-hover);
+  --color-accent-soft: var(--color-brand-soft);
+  --color-accent-ink: var(--color-brand-text);
+  --color-money: var(--color-dollar-text);
+  --color-money-soft: var(--color-dollar-soft);
+  --color-alert: var(--color-danger-text);
+  --color-alert-soft: var(--color-danger-soft);
+  --color-live: var(--color-warning);
+  --color-live-ink: var(--color-warning-text);
+  --color-live-soft: var(--color-warning-soft);
+  --color-shell: var(--bg-shell);
+  --color-shell-hover: var(--bg-shell-hover);
+  --color-shell-active: var(--bg-shell-active);
+  --color-shell-ink: var(--text-shell);
+  --color-shell-ink-2: var(--text-shell-muted);
+  --color-shell-line: var(--border-shell);
+
+  --color-white: var(--text-on-primary);
+  --color-slate-50: var(--bg-canvas);
+  --color-slate-100: var(--bg-surface-elevated);
+  --color-slate-200: var(--bg-surface-hover);
+  --color-slate-300: var(--border-subtle);
+  --color-slate-400: var(--text-muted);
+  --color-slate-500: var(--text-secondary);
+  --color-slate-600: var(--text-secondary);
+  --color-slate-700: var(--text-secondary);
+  --color-slate-800: var(--text-primary);
+  --color-slate-900: var(--text-primary);
+  --color-slate-950: var(--text-on-primary);
+
+  --color-amber-50: var(--color-brand-tint);
+  --color-amber-100: var(--color-brand-soft);
+  --color-amber-200: var(--color-brand-soft);
+  --color-amber-300: var(--color-brand-text);
+  --color-amber-400: var(--color-brand-highlight);
+  --color-amber-450: var(--color-brand);
+  --color-amber-500: var(--color-brand);
+  --color-amber-600: var(--color-brand-hover);
+  --color-amber-700: var(--color-brand-hover);
+  --color-amber-800: var(--color-brand-hover);
+  --color-amber-900: var(--color-brand-hover);
+  --color-amber-950: var(--color-brand-hover);
+
+  --color-blue-50: var(--color-brand-tint);
+  --color-blue-100: var(--color-brand-soft);
+  --color-blue-400: var(--color-brand-highlight);
+  --color-blue-500: var(--color-brand);
+  --color-blue-600: var(--color-brand-hover);
+  --color-blue-700: var(--color-brand-hover);
+  --color-blue-800: var(--color-brand-hover);
+  --color-blue-900: var(--color-brand-text);
+
+  --color-indigo-50: var(--color-brand-tint);
+  --color-indigo-300: var(--color-brand-text);
+  --color-indigo-600: var(--color-brand-text);
+  --color-indigo-700: var(--color-brand-text);
+
+  --color-purple-50: var(--color-brand-tint);
+  --color-purple-100: var(--color-brand-soft);
+  --color-purple-300: var(--color-brand-text);
+  --color-purple-400: var(--color-brand-highlight);
+  --color-purple-500: var(--color-brand);
+  --color-purple-600: var(--color-brand-text);
+  --color-purple-800: var(--color-brand-text);
+  --color-cyan-400: var(--color-brand-highlight);
+  --color-cyan-500: var(--color-brand-highlight);
+  --color-sky-200: var(--color-brand-soft);
+  --color-sky-600: var(--color-brand-text);
+  --color-sky-700: var(--color-brand-text);
+  --color-teal-200: var(--color-brand-soft);
+  --color-teal-700: var(--color-brand-text);
+  --color-sky-50: var(--color-brand-tint);
+  --color-teal-50: var(--color-brand-tint);
+
+  --color-emerald-50: var(--color-dollar-tint);
+  --color-emerald-100: var(--color-dollar-soft);
+  --color-emerald-400: var(--color-dollar-highlight);
+  --color-emerald-500: var(--color-dollar);
+  --color-emerald-600: var(--color-dollar);
+  --color-emerald-700: var(--color-dollar-hover);
+  --color-emerald-800: var(--color-dollar-hover);
+  --color-emerald-900: var(--color-dollar-text);
+  --color-emerald-950: var(--color-dollar-text);
+
+  --color-red-50: var(--color-danger-soft);
+  --color-red-100: var(--color-danger-soft);
+  --color-red-200: var(--border-danger);
+  --color-red-300: var(--color-danger-highlight);
+  --color-red-400: var(--color-danger-highlight);
+  --color-red-500: var(--color-danger);
+  --color-red-600: var(--color-danger);
+  --color-red-700: var(--color-danger-highlight);
+  --color-red-800: var(--color-danger-highlight);
+  --color-red-900: var(--color-danger-highlight);
+  --color-red-950: var(--color-danger-highlight);
+  --color-rose-600: var(--color-danger);
+  --color-orange-100: var(--color-warning-soft);
+  --color-orange-200: var(--border-brand);
+  --color-orange-400: var(--color-warning);
+  --color-orange-600: var(--color-warning);
+  --color-orange-700: var(--color-warning-text);
+  --color-orange-800: var(--color-warning-text);
+
+  --shadow-xs: var(--elevation-xs);
+  --shadow-sm: var(--elevation-xs);
+  --shadow-md: var(--elevation-card);
+  --shadow-lg: var(--elevation-raised);
+  --shadow-xl: var(--elevation-raised);
+  --shadow-2xl: var(--elevation-overlay);
+}
 
 @layer base {
-  *, ::before, ::after {
+  *,
+  ::before,
+  ::after {
     box-sizing: border-box;
-    border-color: #e2e8f0;
+    border-color: var(--border-subtle);
   }
 
   html {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100vw;
+    scroll-behavior: smooth;
   }
 
-  body {
-    background-color: #f8fafc;
-    color: #0f172a;
-    margin: 0;
-    padding: 0;
-    min-height: 100vh;
-    overflow-x: hidden;
-    max-width: 100vw;
-  }
-
-  /* Evita que los iconos SVG de Lucide se desborden si se retrasa la carga del CSS */
   svg {
     vertical-align: middle;
+  }
+
+  input,
+  select,
+  textarea {
+    color: var(--text-primary);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-muted);
+  }
+}
+
+input[type="number"] {
+  appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  max-width: 100vw;
+  margin: 0;
+  overflow-x: clip;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+/* Márgenes laterales de página: 1rem en móvil hasta 4rem en escritorio, sin ancho máximo centrado. */
+.page-shell {
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .page-shell {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .page-shell {
+    padding-inline: 2rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  .page-shell {
+    padding-inline: 4rem;
+  }
+}
+
+/* Ajustes de utilidades: superficies, bordes, texto sobre fondos oscuros y foco. */
+.bg-slate-700,
+.bg-slate-800,
+.hover\:bg-slate-700:hover,
+.hover\:bg-slate-800:hover {
+  background-color: var(--bg-brand-surface-hover);
+}
+
+.bg-slate-900,
+.bg-slate-950 {
+  background-color: var(--bg-brand-surface);
+}
+
+/* `text-white` es blanco fijo en ambos temas; las tarjetas blancas siguen el tema. */
+.bg-white {
+  background-color: var(--bg-surface);
+}
+
+.bg-slate-900\/60,
+.bg-slate-950\/70,
+.bg-red-950\/40 {
+  background-color: var(--overlay-backdrop);
+}
+
+.bg-slate-950\/95 {
+  background-color: color-mix(
+    in srgb,
+    var(--bg-brand-surface) 96%,
+    transparent
+  );
+}
+
+.border-slate-100,
+.border-slate-200,
+.border-slate-300,
+.border-slate-700,
+.border-slate-800 {
+  border-color: var(--border-subtle);
+}
+
+.border-amber-200,
+.border-amber-300,
+.border-amber-400,
+.border-blue-200,
+.border-indigo-200,
+.border-purple-200,
+.border-amber-500\/20,
+.border-amber-500\/30,
+.border-amber-500\/40,
+.border-amber-500\/80,
+.border-blue-500\/20,
+.border-purple-500\/20,
+.border-cyan-500\/20 {
+  border-color: var(--border-brand);
+}
+
+.border-emerald-100,
+.border-emerald-200,
+.border-emerald-300,
+.border-emerald-400,
+.border-emerald-500,
+.border-emerald-500\/20,
+.border-emerald-500\/30,
+.border-green-200,
+.border-green-300 {
+  border-color: var(--border-dollar);
+}
+
+.border-red-100,
+.border-red-200,
+.border-red-300,
+.border-red-500,
+.border-rose-200,
+.border-rose-300 {
+  border-color: var(--border-danger);
+}
+
+:is(.bg-slate-700, .bg-slate-800, .bg-slate-900, .bg-slate-950, .navbar-surface)
+  :is(
+    .text-slate-100,
+    .text-slate-200,
+    .text-slate-300,
+    .text-slate-400,
+    .text-slate-500,
+    .text-slate-600,
+    .text-slate-700,
+    .text-slate-800,
+    .text-slate-900,
+    .text-amber-300,
+    .text-amber-400,
+    .text-blue-400,
+    .text-cyan-400,
+    .text-purple-300,
+    .text-purple-400
+  ):not(input, select, textarea)
+  /* No teñir los textos de superficies claras anidadas (tarjetas bg-white). */
+  :not(.bg-white, .bg-white *, .bg-slate-50, .bg-slate-50 *) {
+  color: var(--color-brand-on-surface);
+}
+
+:is(.bg-slate-900, .bg-slate-950) .text-emerald-400 {
+  color: var(--color-dollar-highlight);
+}
+
+:is(.bg-slate-900, .bg-slate-950) :is(.text-red-300, .text-red-400) {
+  color: var(--color-danger-highlight);
+}
+
+/*
+ * En modo oscuro los tonos que sirven como fondo de botón (brand/dollar) no
+ * llegan a 4.5:1 como texto. Se usan los acentos claros del mismo tema.
+ */
+[data-theme="dark"]
+  :is(
+    .text-amber-500,
+    .text-amber-600,
+    .text-amber-700,
+    .text-amber-800,
+    .text-amber-900,
+    .text-amber-950,
+    .text-blue-600,
+    .text-blue-700,
+    .text-purple-600
+  ) {
+  color: var(--color-brand-highlight);
+}
+
+[data-theme="dark"] .text-emerald-600 {
+  color: var(--color-dollar-highlight);
+}
+
+/* Superficie oscura cálida con un brillo ámbar: el azul queda para botones y enlaces. */
+.navbar-surface {
+  background-image: linear-gradient(
+    110deg,
+    var(--bg-brand-surface) 0%,
+    color-mix(in srgb, var(--bg-brand-surface) 82%, var(--color-warning)) 54%,
+    var(--bg-brand-surface) 100%
+  );
+}
+
+:where(input, select, textarea):focus {
+  background-color: var(--bg-surface);
+  border-color: var(--border-focus);
+  color: var(--text-primary);
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+:where(button, a, [role="button"]):focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+:is(button, a, [role="button"]):is(
+    .bg-slate-50,
+    .bg-slate-100,
+    .bg-slate-200
+  ):focus-visible {
+  background-color: var(--color-brand);
+  border-color: var(--color-brand);
+  color: var(--color-brand-on-surface);
+}
+
+/* --- Estilo Nomiflex (experimento sobre los componentes existentes) --- */
+
+/* Variantes de bg-white que el parche de .bg-white no alcanzaba (filas blancas en modo oscuro). */
+.odd\:bg-white:nth-child(odd),
+.even\:bg-white:nth-child(even),
+.hover\:bg-white:hover {
+  background-color: var(--bg-surface);
+}
+
+/* Fondo oscuro y color de texto en el mismo elemento (p. ej. <thead>). */
+:is(.bg-slate-700, .bg-slate-800, .bg-slate-900, .bg-slate-950):is(
+  .text-slate-100,
+  .text-slate-200,
+  .text-slate-300,
+  .text-slate-400
+) {
+  color: var(--color-brand-on-surface);
+}
+
+/* Los campos de formulario necesitan 3:1 de contraste en su borde (WCAG 1.4.11). */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select[class],
+textarea[class] {
+  border-color: var(--border-input);
+}
+
+/* Texto de error y de advertencia con contraste suficiente en ambos temas. */
+:is(.text-red-500, .text-red-600, .text-rose-600) {
+  color: var(--color-danger-text);
+}
+
+.text-orange-600 {
+  color: var(--color-warning-text);
+}
+
+.border-sky-200,
+.border-teal-200 {
+  border-color: var(--color-brand-soft);
+}
+
+/* Cifras con la fuente de la marca y dígitos tabulares, no monoespaciada. */
+.font-mono {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Etiquetas en minúscula inicial: las mayúsculas sostenidas cuestan leer. */
+.uppercase {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Tamaño mínimo legible para metadatos. */
+.text-\[9px\],
+.text-\[10px\] {
+  font-size: 11px;
+}
+
+.font-black {
+  font-weight: 800;
+}
+
+.tabular-nums,
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

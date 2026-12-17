@@ -14,7 +14,7 @@ interface PayrollPeriodControlBarProps {
   onMarkAsPaid: (periodType?: "Q1" | "Q2") => void;
 }
 
-export default function PayrollPeriodControlBar({
+export function PayrollPeriodControlBar({
   currentPeriodStatus,
   activePeriodCodeType,
   selectedYear,

@@ -9,7 +9,7 @@ describe("generatePayrollExcelBuffer", () => {
       {
         id: "log-1",
         employeeId: "emp-1",
-        date: new Date("2026-10-01T00:00:00.000Z"),
+        date: "2026-10-01T00:00:00.000Z",
         shiftType: "AM",
         startTime1: "05:20",
         endTime1: "14:20",
@@ -17,23 +17,20 @@ describe("generatePayrollExcelBuffer", () => {
         hoursWorked: 9,
         isHoliday: false,
         totalPayment: 100000,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: "2026-10-01T00:00:00.000Z",
         employee: {
           id: "emp-1",
           name: "Carlos Gomez",
           documentNumber: "1042456789",
           role: "COACH",
           baseSalary: 1750000,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          createdAt: "2026-10-01T00:00:00.000Z",
         },
       },
       {
         id: "log-2",
         employeeId: "emp-2",
-        date: new Date("2026-10-02T00:00:00.000Z"),
+        date: "2026-10-02T00:00:00.000Z",
         shiftType: "PARTIDO",
         startTime1: "05:20",
         endTime1: "09:35",
@@ -43,17 +40,14 @@ describe("generatePayrollExcelBuffer", () => {
         hoursWorked: 7.42,
         isHoliday: false,
         totalPayment: 85000,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: "2026-10-02T00:00:00.000Z",
         employee: {
           id: "emp-2",
           name: "Ana Morales",
           documentNumber: "1043999888",
           role: "ASESOR",
           baseSalary: 1423500,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          createdAt: "2026-10-02T00:00:00.000Z",
         },
       },
     ];
@@ -114,12 +108,12 @@ describe("generatePayrollExcelBuffer", () => {
     expect(sheet["G8"]?.v).toBe("Asesor");
 
     // 5. Celdas con valor numérico > 0 muestran número; celdas en 0 quedan vacías
-    expect(sheet["H7"]?.v).toBe(1);    // HED = 1.00h (hora extra de 13:20 a 14:20 en el día)
-    expect(sheet["I7"]?.v).toBe("");   // HEN = 0 -> celda vacía
-    expect(sheet["J7"]?.v).toBe("");   // HEDF = 0 -> celda vacía
-    expect(sheet["K7"]?.v).toBe("");   // HENF = 0 -> celda vacía
-    expect(sheet["L7"]?.v).toBe("");   // FESTIVO = 0 -> celda vacía
-    expect(sheet["O7"]?.v).toBe("");   // NOCTURNO FESTIVO = 0 -> celda vacía
+    expect(sheet["H7"]?.v).toBe(1); // HED = 1.00h (hora extra de 13:20 a 14:20 en el día)
+    expect(sheet["I7"]?.v).toBe(""); // HEN = 0 -> celda vacía
+    expect(sheet["J7"]?.v).toBe(""); // HEDF = 0 -> celda vacía
+    expect(sheet["K7"]?.v).toBe(""); // HENF = 0 -> celda vacía
+    expect(sheet["L7"]?.v).toBe(""); // FESTIVO = 0 -> celda vacía
+    expect(sheet["O7"]?.v).toBe(""); // NOCTURNO FESTIVO = 0 -> celda vacía
 
     // 6. Fila final de Totales (Fila 9): suma exacta en JavaScript de las filas exportadas (sin fórmulas)
     expect(sheet["A9"]?.v).toBe("TOTALES");
@@ -135,8 +129,12 @@ describe("generatePayrollExcelBuffer", () => {
     expect(sheet["O9"]?.f).toBeUndefined();
 
     // 7. Pie de página (2 filas en blanco después de totales -> filas 12 y 13)
-    expect(sheet["A12"]?.v).toBe("PERSONA QUE ELABORA EL REPORTE: Angelica muñoz");
-    expect(String(sheet["A13"]?.v)).toContain("FECHA DE ELABORACIÓN DEL REPORTE:");
+    expect(sheet["A12"]?.v).toBe(
+      "PERSONA QUE ELABORA EL REPORTE: Angelica muñoz",
+    );
+    expect(String(sheet["A13"]?.v)).toContain(
+      "FECHA DE ELABORACIÓN DEL REPORTE:",
+    );
 
     // 8. No debe existir columna Q ni R (solo 16 columnas: A a P)
     expect(sheet["Q6"]).toBeUndefined();
@@ -147,7 +145,7 @@ describe("generatePayrollExcelBuffer", () => {
     const pmLogs: WorkLog[] = [1, 2, 3].map((day) => ({
       id: `pm-${day}`,
       employeeId: "emp-qa",
-      date: new Date(`2026-11-0${day}T12:00:00.000Z`),
+      date: `2026-11-0${day}T12:00:00.000Z`,
       shiftType: "PM",
       startTime1: "13:00",
       endTime1: "21:00",
@@ -155,21 +153,22 @@ describe("generatePayrollExcelBuffer", () => {
       hoursWorked: 8,
       isHoliday: false,
       totalPayment: 72537,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: `2026-11-0${day}T12:00:00.000Z`,
       employee: {
         id: "emp-qa",
         name: "Jorge Marquez",
         documentNumber: "1007951119",
         role: "COACH",
         baseSalary: 1750905,
-        isActive: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: `2026-11-0${day}T12:00:00.000Z`,
       },
     }));
 
-    const buffer = generatePayrollExcelBuffer(pmLogs, "NOVIEMBRE", "VIVA BARRANQUILLA");
+    const buffer = generatePayrollExcelBuffer(
+      pmLogs,
+      "NOVIEMBRE",
+      "VIVA BARRANQUILLA",
+    );
     const workbook = XLSX.read(buffer, { type: "buffer" });
     const sheet = workbook.Sheets[workbook.SheetNames[0]];
 
