@@ -181,7 +181,7 @@ function LoginForm() {
 
   return (
     <>
-      <div className="w-full max-w-md space-y-6 pt-10 animate-in fade-in zoom-in-95 duration-200 sm:pt-0">
+      <div className="w-full max-w-md space-y-6 pt-10 duration-200 sm:pt-0">
         {/* Logo y Encabezado */}
         <div className="text-center space-y-2">
           <h1 className="flex justify-center text-white">
@@ -204,7 +204,7 @@ function LoginForm() {
           </div>
 
           {error && (
-            <div className="p-3.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-start gap-2.5 animate-in fade-in">
+            <div className="p-3.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <p className="font-bold text-red-900">No se pudo iniciar sesión</p>
@@ -296,9 +296,9 @@ function LoginForm() {
               handleClosePinModal();
             }
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm duration-200"
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200 overflow-hidden duration-200">
             {/* Cabecera del Modal */}
             <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-amber-500">
               <div className="flex items-center gap-2.5">
@@ -339,7 +339,7 @@ function LoginForm() {
 
               {/* Mensaje de Error en Rojo */}
               {pinError && (
-                <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
+                <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
                   <span className="font-semibold">{pinError}</span>
                 </div>

@@ -9,8 +9,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
-  FileText,
-  Users,
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 
@@ -108,8 +106,8 @@ export default function BulkEmployeeUploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 animate-in fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col border border-slate-200 animate-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col border border-slate-200">
         {/* Cabecera del Modal */}
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-orange-600 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -139,7 +137,7 @@ export default function BulkEmployeeUploadModal({
         <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
           {/* Resultado de Éxito */}
           {result ? (
-            <div className="space-y-4 animate-in fade-in">
+            <div className="space-y-4">
               <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-center space-y-2">
                 <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-7 h-7" />
@@ -222,7 +220,7 @@ export default function BulkEmployeeUploadModal({
 
               {/* Error */}
               {error && (
-                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
                   <span className="font-semibold">{error}</span>
                 </div>

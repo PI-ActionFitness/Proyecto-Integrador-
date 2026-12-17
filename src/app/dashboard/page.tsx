@@ -10,7 +10,7 @@ import WorkLogTable from "@/components/WorkLogTable";
 import NewEmployeeModal from "@/components/NewEmployeeModal";
 import PaySlipModal from "@/components/PaySlipModal";
 import ChangePasswordModal from "@/components/ChangePasswordModal";
-import { UserPlus, ReceiptText, ShieldAlert, KeyRound, Loader2 } from "lucide-react";
+import { UserPlus, ReceiptText, KeyRound, Loader2 } from "lucide-react";
 
 export default function Home() {
   const router = useRouter();
@@ -20,7 +20,7 @@ export default function Home() {
 
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [logs, setLogs] = useState<WorkLog[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [isEmployeeModalOpen, setIsEmployeeModalOpen] = useState(false);
   const [isMyPaySlipOpen, setIsMyPaySlipOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
@@ -77,7 +77,7 @@ export default function Home() {
   if (status === "loading" || status === "unauthenticated") {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4">
-        <div className="w-full max-w-md p-8 bg-white rounded-2xl shadow-2xl border border-slate-800 text-center space-y-3 animate-in fade-in">
+        <div className="w-full max-w-md p-8 bg-white rounded-2xl shadow-2xl border border-slate-800 text-center space-y-3">
           <Loader2 className="w-8 h-8 text-amber-500 animate-spin mx-auto" />
           <p className="text-xs font-bold text-slate-700">Verificando sesión activa...</p>
         </div>

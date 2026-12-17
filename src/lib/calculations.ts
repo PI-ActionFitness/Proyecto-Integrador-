@@ -84,7 +84,7 @@ export function splitDayAndNightMinutes(
     return { dayMinutes: 0, nightMinutes: 0, totalMinutes: 0 };
   }
 
-  let startMin = h1 * 60 + m1;
+  const startMin = h1 * 60 + m1;
   let endMin = h2 * 60 + m2;
 
   if (endMin < startMin) {
@@ -124,7 +124,7 @@ export function calculateMinutesBetween(startTime: string, endTime: string): num
 
   if (isNaN(h1) || isNaN(m1) || isNaN(h2) || isNaN(m2)) return 0;
 
-  let startMin = h1 * 60 + m1;
+  const startMin = h1 * 60 + m1;
   let endMin = h2 * 60 + m2;
 
   if (endMin < startMin) {
@@ -264,7 +264,7 @@ export function calculateShiftWithTimes(
     const [h2, m2] = endStr.split(":").map(Number);
     if (isNaN(h1) || isNaN(m1) || isNaN(h2) || isNaN(m2)) return;
 
-    let startMin = h1 * 60 + m1;
+    const startMin = h1 * 60 + m1;
     let endMin = h2 * 60 + m2;
     if (endMin < startMin) endMin += 24 * 60; // cruce de medianoche
 
@@ -510,7 +510,7 @@ export function calculateDetailedShiftHours(
     const [h2, m2] = endStr.split(":").map(Number);
     if (isNaN(h1) || isNaN(m1) || isNaN(h2) || isNaN(m2)) return;
 
-    let startMin = h1 * 60 + m1;
+    const startMin = h1 * 60 + m1;
     let endMin = h2 * 60 + m2;
     if (endMin < startMin) endMin += 24 * 60; // cruce de medianoche
 

@@ -556,7 +556,7 @@ export default function WorkLogForm({ employees, onLogCreated }: WorkLogFormProp
 
         {/* Bloque 2 de Horarios (Exclusivo para PARTIDO) */}
         {isPartido && (
-          <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/40 space-y-2 animate-in fade-in">
+          <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/40 space-y-2">
             <div className="flex items-center justify-between text-xs font-bold text-amber-900">
               <span className="flex items-center gap-1.5">
                 <Split className="w-3.5 h-3.5 text-amber-600" />
@@ -604,7 +604,7 @@ export default function WorkLogForm({ employees, onLogCreated }: WorkLogFormProp
 
         {/* Alerta de restricción para Turnos Partidos */}
         {isPartido && !partidoValidation.allowed && (
-          <div className="p-4 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs flex items-start gap-3 shadow-xs animate-in fade-in">
+          <div className="p-4 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs flex items-start gap-3 shadow-xs">
             <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
             <div>
               <p className="font-bold text-sm text-red-900">
@@ -710,7 +710,7 @@ export default function WorkLogForm({ employees, onLogCreated }: WorkLogFormProp
 
         {/* Alerta de exceso de horas extras si supera las 2h diarias */}
         {preview && preview.overtimeHours > PAYROLL_CONSTANTS.MAX_DAILY_OVERTIME_HOURS && (
-          <div className="p-4 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs flex items-start gap-3 shadow-xs animate-in fade-in">
+          <div className="p-4 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs flex items-start gap-3 shadow-xs">
             <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
             <div>
               <p className="font-bold text-sm">

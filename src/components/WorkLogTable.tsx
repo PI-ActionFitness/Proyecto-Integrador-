@@ -43,7 +43,7 @@ export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) 
       }
       toast.success("¡Turno eliminado exitosamente!");
       onLogDeleted();
-    } catch (err: any) {
+    } catch {
       toast.error("Ocurrió un error, intenta de nuevo");
     } finally {
       setDeletingId(null);

@@ -160,7 +160,6 @@ export function generatePayrollExcelBuffer(
     const extraHolidayDay = (log.extraHolidayDayHours ?? hours.extraHolidayDayHours) || 0;
     const extraHolidayNight = (log.extraHolidayNightHours ?? hours.extraHolidayNightHours) || 0;
     const holidayDay = (log.holidayDayHours ?? hours.holidayDayHours) || 0;
-    const regular = (log.regularHours ?? hours.regularHours) || 0;
     const nightSurcharge = (log.nightSurchargeHours ?? hours.nightSurchargeHours) || 0;
     const holidayNight = (log.holidayNightHours ?? hours.holidayNightHours) || 0;
 

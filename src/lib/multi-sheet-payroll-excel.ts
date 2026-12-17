@@ -1,6 +1,6 @@
 import * as XLSX from "xlsx-js-style";
 import { Employee, WorkLog } from "@/types/payroll";
-import { calculateTransportAllowance, calculateShiftWithTimes, calculateDetailedShiftHours, splitDayAndNightMinutes } from "./calculations";
+import { calculateTransportAllowance, calculateDetailedShiftHours } from "./calculations";
 import { isNextDayHolidayOrSunday } from "./constants";
 
 export interface PeriodInfo {
@@ -319,16 +319,6 @@ export function generateCompanyPayrollMultiSheetExcel(
       empLogs.forEach((log) => {
         const isPartido = log.shiftType === "PARTIDO";
         const isNextDayHoliday = isNextDayHolidayOrSunday(log.date);
-        const calc = calculateShiftWithTimes(
-          emp.baseSalary,
-          log.startTime1,
-          log.endTime1,
-          isPartido ? log.startTime2 : null,
-          isPartido ? log.endTime2 : null,
-          log.isHoliday,
-          isNextDayHoliday
-        );
-
         const detailed = calculateDetailedShiftHours(
           log.startTime1,
           log.endTime1,

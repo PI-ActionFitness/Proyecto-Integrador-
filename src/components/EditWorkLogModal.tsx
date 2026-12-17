@@ -6,20 +6,15 @@ import {
   Pencil,
   Clock,
   MapPin,
-  Calendar,
   AlertCircle,
   Loader2,
-  DollarSign,
-  Briefcase,
-  CheckCircle2,
 } from "lucide-react";
 import {
   ShiftTypeValue,
-  EXACT_SHIFTS,
   getShiftScheduleForDate,
   isColombianHolidayOrSunday,
 } from "@/lib/constants";
-import { calculateShiftWithTimes, formatMinutesToHours } from "@/lib/calculations";
+import { calculateShiftWithTimes } from "@/lib/calculations";
 import { useToast } from "@/components/ToastProvider";
 
 interface LocationItem {
@@ -180,8 +175,8 @@ export default function EditWorkLogModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col border border-slate-200 animate-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col border border-slate-200">
         {/* Cabecera */}
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b-2 border-orange-600 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -210,7 +205,7 @@ export default function EditWorkLogModal({
         {/* Formulario */}
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto">
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
               <span>{error}</span>
             </div>

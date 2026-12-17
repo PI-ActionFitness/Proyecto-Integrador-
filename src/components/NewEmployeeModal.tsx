@@ -69,7 +69,7 @@ export default function NewEmployeeModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-2 sm:p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col animate-in fade-in zoom-in-95">
+      <div className="bg-white rounded-2xl shadow-xl w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col">
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-900 text-white flex justify-between items-center shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Users className="w-4 h-4 text-amber-400 shrink-0" />

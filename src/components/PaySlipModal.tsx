@@ -28,8 +28,6 @@ import {
 import {
   SMMLV_2026,
   LIMITE_AUXILIO_TRANSPORTE,
-  AUXILIO_TRANSPORTE_MENSUAL,
-  AUXILIO_TRANSPORTE_QUINCENAL,
 } from "@/lib/constants";
 
 function parseMoneyInput(val: string | number): number {
@@ -443,7 +441,7 @@ export default function PaySlipModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 animate-in fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Cabecera del Modal Action Fitness */}
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-orange-600 shrink-0">

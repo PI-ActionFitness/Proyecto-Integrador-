@@ -82,7 +82,7 @@ export default function RegisterPage() {
           Volver al inicio
         </Link>
       </div>
-      <div className="w-full max-w-lg space-y-6 pt-10 animate-in fade-in zoom-in-95 duration-200 sm:pt-0">
+      <div className="w-full max-w-lg space-y-6 pt-10 duration-200 sm:pt-0">
         {/* Cabecera / Marca */}
         <div className="text-center space-y-2">
           <h1 className="flex justify-center text-white">
@@ -101,7 +101,7 @@ export default function RegisterPage() {
 
           {/* Estado de Éxito */}
           {success ? (
-            <div className="py-6 text-center space-y-4 animate-in fade-in">
+            <div className="py-6 text-center space-y-4">
               <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
@@ -154,7 +154,7 @@ export default function RegisterPage() {
 
               {/* Mensaje de Error */}
               {error && (
-                <div className="p-3.5 bg-red-50 border-2 border-red-300 text-red-800 rounded-xl text-xs flex items-start gap-2.5 animate-in fade-in shadow-xs">
+                <div className="p-3.5 bg-red-50 border-2 border-red-300 text-red-800 rounded-xl text-xs flex items-start gap-2.5 shadow-xs">
                   <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <div className="space-y-0.5 w-full">
                     <p className="font-bold text-red-900">No se pudo completar el registro:</p>

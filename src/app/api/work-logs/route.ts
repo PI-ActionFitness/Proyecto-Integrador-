@@ -6,7 +6,6 @@ import { calculateShiftWithTimes } from "@/lib/calculations";
 import { isPeriodClosedForDate } from "@/lib/payroll-period-utils";
 import type { ShiftType } from "@/generated/prisma/client";
 import {
-  EXACT_SHIFTS,
   getShiftScheduleForDate,
   ShiftTypeValue,
   isColombianHolidayOrSunday,
@@ -83,13 +82,13 @@ function getShiftIntervals(
     return [];
   }
   const intervals: TimeInterval[] = [];
-  let start1 = parseTimeToMinutes(s1);
+  const start1 = parseTimeToMinutes(s1);
   let end1 = parseTimeToMinutes(e1);
   if (end1 <= start1) end1 += 1440; // Turno nocturno que cruza medianoche
   intervals.push({ start: start1, end: end1 });
 
   if (isPartido && s2 && e2) {
-    let start2 = parseTimeToMinutes(s2);
+    const start2 = parseTimeToMinutes(s2);
     let end2 = parseTimeToMinutes(e2);
     if (end2 <= start2) end2 += 1440;
     intervals.push({ start: start2, end: end2 });
@@ -124,8 +123,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: errorMsg }, { status: 400 });
     }
 
-    let {
-      employeeId,
+    // isHoliday del cliente se ignora: el festivo se detecta en el servidor.
+    const {
       locationId,
       date,
       shiftType,
@@ -134,9 +133,9 @@ export async function POST(request: Request) {
       startTime2,
       endTime2,
       authorizedBy,
-      isHoliday = false,
       authorizedNovedad = false,
     } = body;
+    let employeeId = body.employeeId;
 
     // REGLA DE SEGURIDAD:
     // Si es EMPLEADO, únicamente puede registrar turnos para su propio perfil
@@ -177,7 +176,6 @@ export async function POST(request: Request) {
 
     // VERIFICACIÓN DE PERÍODO / QUINCENA CERRADA:
     // Si la quincena de esta fecha ya fue cerrada por la Gerencia, se prohíbe crear turnos
-    const targetDateForPeriod = new Date(date);
     // BLOQUEO LEGAL POR CIERRE DE QUINCENA
     const periodCheck = await isPeriodClosedForDate(date, prisma);
     if (periodCheck.isClosed) {

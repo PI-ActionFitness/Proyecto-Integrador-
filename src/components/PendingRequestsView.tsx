@@ -2,21 +2,15 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  Users,
   CheckCircle2,
   AlertCircle,
   UserCheck,
-  CreditCard,
-  Mail,
-  DollarSign,
-  Briefcase,
-  Calendar,
   Loader2,
   X,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { SMMLV_2026, getBaseSalaryByRole } from "@/lib/constants";
+import { getBaseSalaryByRole } from "@/lib/constants";
 import { useToast } from "@/components/ToastProvider";
 
 interface PendingUser {
@@ -353,8 +347,8 @@ export default function PendingRequestsView({
       {/* MODAL DE CONFIRMACIÓN DE APROBACIÓN (SALARIO AUTOMÁTICO) */}
       {/* ======================================================== */}
       {selectedUserForApproval && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 animate-in fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col border border-slate-200 animate-in zoom-in-95">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col border border-slate-200">
             {/* Cabecera del Modal */}
             <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-orange-600 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">

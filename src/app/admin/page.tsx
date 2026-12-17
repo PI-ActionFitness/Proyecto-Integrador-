@@ -364,7 +364,7 @@ export default function AdminPage() {
           <>
             {/* Panel de Analítica Colapsable con Recharts */}
             {showAnalytics && (
-              <div className="animate-in fade-in duration-300">
+              <div className="duration-300">
                 <ExecutiveAnalyticsDashboard
                   data={displayData || []}
                   locations={locations || []}

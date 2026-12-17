@@ -3,18 +3,13 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
   TrendingUp,
-  TrendingDown,
   DollarSign,
-  Clock,
   Users,
   Building2,
-  Sparkles,
   Flame,
   Calendar,
-  Layers,
   BarChart3,
   Activity,
-  ArrowUpRight,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -257,7 +252,7 @@ export default function ExecutiveAnalyticsDashboard({
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6 duration-300">
       {/* 4 TARJETAS EJECUTIVAS EN MODO DARK PREMIUM */}
       {!showOnlyCharts && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
