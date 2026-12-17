@@ -1,25 +1,30 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { X, MapPin, PlusCircle, Hash, AlertCircle } from "lucide-react";
+import { X, MapPin, PlusCircle, Hash, AlertCircle, Pencil } from "lucide-react";
 import { LocationCreateSchema, LocationCreateFormData } from "@/lib/validations";
 import { useToast } from "@/components/ToastProvider";
+import type { ManagedLocation } from "@/components/EditLocationModal";
 
 interface NewLocationModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (createdName?: string) => void;
+  onEditExisting?: (location: ManagedLocation) => void;
 }
 
 export default function NewLocationModal({
   isOpen,
   onClose,
   onCreated,
+  onEditExisting,
 }: NewLocationModalProps) {
   const toast = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [existingLocation, setExistingLocation] = useState<ManagedLocation | null>(null);
 
   const {
     register,
@@ -38,6 +43,7 @@ export default function NewLocationModal({
 
   const onSubmit = async (data: LocationCreateFormData) => {
     setServerError(null);
+    setExistingLocation(null);
     try {
       const res = await fetch("/api/locations", {
         method: "POST",
@@ -47,6 +53,9 @@ export default function NewLocationModal({
 
       const json = await res.json();
       if (!res.ok || !json.success) {
+        if (res.status === 409 && json.existing) {
+          setExistingLocation(json.existing as ManagedLocation);
+        }
         throw new Error(json.error || "No se pudo crear la sede.");
       }
 
@@ -91,10 +100,38 @@ export default function NewLocationModal({
           {serverError && (
             <div
               role="alert"
-              className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold flex items-start gap-2"
+              className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold space-y-2"
             >
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-              <span>{serverError}</span>
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <span>{serverError}</span>
+              </div>
+              {existingLocation &&
+                (onEditExisting ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = existingLocation;
+                      setServerError(null);
+                      setExistingLocation(null);
+                      onClose();
+                      onEditExisting(target);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-3 h-3 text-amber-400" />
+                    <span>Ir a editar la sede existente</span>
+                  </button>
+                ) : (
+                  <Link
+                    href={`/admin/locations?search=${encodeURIComponent(existingLocation.name)}`}
+                    onClick={onClose}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition-colors"
+                  >
+                    <Pencil className="w-3 h-3 text-amber-400" />
+                    <span>Ir a editar la sede existente</span>
+                  </Link>
+                ))}
             </div>
           )}
           <div>

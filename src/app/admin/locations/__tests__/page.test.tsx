@@ -254,6 +254,69 @@ describe("AdminLocationsPage (/admin/locations) — RTL", () => {
     });
   });
 
+  it("409 en NewLocationModal muestra botón 'Ir a editar la sede existente' y abre EditLocationModal precargado", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = init?.method || "GET";
+
+      if (url.includes("/api/locations") && method === "POST") {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: 'Ya existe una sede con el nombre "sede riwi" (CC 28) en tu empresa.',
+            existing: {
+              id: "loc-riwi",
+              companyId: "comp-1",
+              name: "sede riwi",
+              costCenterCode: "28",
+              isActive: true,
+            },
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(JSON.stringify(sampleLocations), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+
+    render(
+      <ToastProvider>
+        <AdminLocationsPage />
+      </ToastProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText("CC Viva").length).toBeGreaterThanOrEqual(1);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Nueva Sede/i }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Nombre de la sede/i)).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Nombre de la sede/i), {
+      target: { value: "sede riwi" },
+    });
+    fireEvent.change(screen.getByLabelText(/Centro de costos/i), {
+      target: { value: "085" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Crear Sede/i }));
+
+    const editExistingBtn = await screen.findByRole("button", {
+      name: /Ir a editar la sede existente/i,
+    });
+    fireEvent.click(editExistingBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText("Editar Sede")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("sede riwi")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("28")).toBeInTheDocument();
+    });
+  });
+
   it("SUPER_ADMIN en /admin/locations es redirigido con AccessDenied", async () => {
     const pushMock = vi.fn();
     useRouterMock.mockReturnValue({ push: pushMock, replace: vi.fn() });

@@ -444,6 +444,10 @@ export default function AdminLocationsPage() {
       <NewLocationModal
         isOpen={isNewModalOpen}
         onClose={() => setIsNewModalOpen(false)}
+        onEditExisting={(existingLoc) => {
+          setIsNewModalOpen(false);
+          setEditingLocation(existingLoc);
+        }}
         onCreated={(createdName) => {
           setSuccessBanner(
             createdName

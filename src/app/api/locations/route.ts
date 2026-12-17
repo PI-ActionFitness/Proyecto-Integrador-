@@ -185,6 +185,13 @@ export async function POST(request: Request) {
         {
           success: false,
           error: message,
+          existing: {
+            id: duplicate.id,
+            companyId: duplicate.companyId,
+            name: duplicate.name,
+            costCenterCode: duplicate.costCenterCode,
+            isActive: duplicate.isActive,
+          },
         },
         { status: 409 }
       );

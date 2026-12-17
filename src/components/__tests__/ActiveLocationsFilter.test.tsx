@@ -144,4 +144,87 @@ describe("Filtro de sedes activas en selects (WorkLogForm, EmployeeModals, Statu
     });
     expect(screen.queryByRole("option", { name: /Sede Desactivada/i })).not.toBeInTheDocument();
   });
+
+  it("ciclo crear -> desactivar: tras desactivar una sede recién creada, WorkLogForm, NewEmployeeModal y EditEmployeeModal la excluyen automáticamente", async () => {
+    let dynamicLocations = [
+      { id: "loc-active", name: "CC Viva", costCenterCode: "046", isActive: true },
+      { id: "loc-temp", name: "Sede Temporal", costCenterCode: "085", isActive: true },
+    ];
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/api/locations")) {
+        const result = url.includes("activeOnly=true")
+          ? dynamicLocations.filter((l) => l.isActive)
+          : dynamicLocations;
+        return new Response(JSON.stringify(result), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
+
+    const emp = {
+      id: "emp-1",
+      name: "Juan Coach",
+      documentNumber: "123456",
+      role: "COACH" as const,
+      baseSalary: 1750905,
+      locationId: "loc-active",
+      createdAt: "2026-10-01T00:00:00.000Z",
+    };
+
+    // Fase 1: recién creada (activa) -> aparece en WorkLogForm
+    render(
+      <ToastProvider>
+        <WorkLogForm employees={[emp]} onLogCreated={vi.fn()} />
+      </ToastProvider>
+    );
+    await waitFor(() => {
+      expect(screen.getByText(/Sede Temporal — Centro de Costos: 085/i)).toBeInTheDocument();
+    });
+    cleanup();
+
+    // Fase 2: desactivada (isActive: false) -> desaparece de WorkLogForm, NewEmployeeModal y EditEmployeeModal
+    dynamicLocations = dynamicLocations.map((l) =>
+      l.id === "loc-temp" ? { ...l, isActive: false } : l
+    );
+
+    render(
+      <ToastProvider>
+        <WorkLogForm employees={[emp]} onLogCreated={vi.fn()} />
+      </ToastProvider>
+    );
+    await waitFor(() => {
+      expect(screen.getByText(/CC Viva — Centro de Costos: 046/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Sede Temporal/i)).not.toBeInTheDocument();
+    cleanup();
+
+    render(
+      <ToastProvider>
+        <NewEmployeeModal isOpen={true} onClose={vi.fn()} onEmployeeCreated={vi.fn()} />
+      </ToastProvider>
+    );
+    await waitFor(() => {
+      expect(screen.getByText(/CC Viva — CC 046/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Sede Temporal/i)).not.toBeInTheDocument();
+    cleanup();
+
+    render(
+      <ToastProvider>
+        <EditEmployeeModal
+          isOpen={true}
+          onClose={vi.fn()}
+          onSuccess={vi.fn()}
+          employee={emp}
+          locations={dynamicLocations}
+        />
+      </ToastProvider>
+    );
+    expect(screen.getByText(/CC Viva — Centro de Costos: 046/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Sede Temporal/i)).not.toBeInTheDocument();
+  });
 });
