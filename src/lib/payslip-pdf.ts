@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { formatMultiplier } from "./legal-parameters";
 
 export interface PaySlipData {
   location?: {
@@ -33,7 +34,8 @@ export interface PaySlipData {
     transportAllowance: number; // Auxilio Transporte (No salarial)
     transportDays?: number;     // Días liquidados de auxilio de transporte
     mobilityAllowance?: number; // Auxilio de Movilidad (No salarial / Excluido IBC)
-    holidayPay?: number;        // DOMINICAL/FESTI (1.90x / Suma a IBC)
+    holidayPay?: number;        // DOMINICAL/FESTI (Suma a IBC)
+    holidayMultiplier?: number; // Recargo dominical/festivo del periodo (1.90x o 2.00x)
     holidayHours?: number;      // Horas Dominical/Festi
     auxilioMonta?: number;      // Auxilio de Monta (No salarial)
     completarTurno?: number;    // Completar Turno en COP (No salarial)
@@ -158,7 +160,7 @@ export function generateActionFitnessPaySlipPDF(data: PaySlipData) {
   if (data.earnings.holidayPay && data.earnings.holidayPay > 0) {
     const holidayHoursText = data.earnings.holidayHours
       ? `${data.earnings.holidayHours} hrs`
-      : "1.90x";
+      : formatMultiplier(data.earnings.holidayMultiplier ?? 1.9);
     earningsItems.push([
       "DOMINICAL/FESTI",
       holidayHoursText,
@@ -306,7 +308,7 @@ export function generateActionFitnessPaySlipPDF(data: PaySlipData) {
   });
 
   // 4. CAJA DE TOTAL NETO A PAGAR
-  const finalY = (doc as any).lastAutoTable.finalY + 16;
+  const finalY = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 16;
 
   doc.setFillColor(15, 23, 42); // slate-900
   doc.roundedRect(40, finalY, pageWidth - 80, 48, 6, 6, "F");

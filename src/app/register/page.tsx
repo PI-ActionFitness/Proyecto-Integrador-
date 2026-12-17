@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { NomiflexMark, ThemeToggle } from "@/components/shell";
+import { CURRENT_TENANT } from "@/lib/tenant";
 import {
   User,
   CreditCard,
@@ -13,13 +14,11 @@ import {
   CheckCircle2,
   ArrowLeft,
   Loader2,
-  Dumbbell,
   ShieldAlert,
 } from "lucide-react";
+import { errorMessageOf } from "@/lib/user-error-message";
 
 export default function RegisterPage() {
-  const router = useRouter();
-
   const [name, setName] = useState("");
   const [documentNumber, setDocumentNumber] = useState("");
   const [email, setEmail] = useState("");
@@ -49,11 +48,11 @@ export default function RegisterPage() {
         }),
       });
 
-      let data: any = {};
+      let data: { error?: string; message?: string } = {};
       const rawText = await res.text();
       try {
         data = JSON.parse(rawText);
-      } catch (parseErr) {
+      } catch {
         data = { error: `Error ${res.status}: ${rawText.slice(0, 150)}` };
       }
 
@@ -62,43 +61,48 @@ export default function RegisterPage() {
       }
 
       setSuccess(data.message || "Registro completado con éxito");
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error al registrarse:", err);
-      setError(err?.message || "Ocurrió un error inesperado al registrarte");
+      setError(errorMessageOf(err) || "Ocurrió un error inesperado al registrarte");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-amber-500 selection:text-slate-950">
-      <div className="w-full max-w-lg space-y-6 animate-in fade-in zoom-in-95 duration-200">
+    <div className="relative min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-amber-500 selection:text-slate-950">
+      <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+        <ThemeToggle className="border border-white/20 text-white hover:bg-white/10" />
+      </div>
+      <div className="absolute left-4 top-4 z-10 sm:left-6 sm:top-6">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-[11px] font-bold text-white backdrop-blur transition-colors hover:bg-slate-700"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Volver al inicio
+        </Link>
+      </div>
+      <div className="w-full max-w-lg space-y-6 pt-10 duration-200 sm:pt-0">
         {/* Cabecera / Marca */}
         <div className="text-center space-y-2">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500 text-slate-950 font-black text-2xl flex items-center justify-center mx-auto shadow-xl shadow-amber-500/20">
-            <Dumbbell className="w-9 h-9" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-black text-white tracking-wider">
-              ACTION FITNESS
-            </h1>
-            <p className="text-xs font-semibold text-amber-400 tracking-widest uppercase">
-              SEDE VIVA BARRANQUILLA • PORTAL DE COLABORADORES
-            </p>
-          </div>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            Crea tu cuenta de colaborador para acceder al registro de turnos y desprendibles de nómina.
+          <h1 className="flex justify-center text-white">
+            <NomiflexMark size={36} className="[&>span:last-child]:text-3xl" />
+          </h1>
+          <p className="text-sm text-white/80">
+            Espacio de trabajo: <span className="font-semibold text-white">{CURRENT_TENANT.name}</span>
+          </p>
+          <p className="text-sm text-white/80 max-w-sm mx-auto">
+            Crea tu cuenta de colaborador para registrar turnos y consultar tus desprendibles. La gerencia la aprueba antes de tu primer turno.
           </p>
         </div>
 
         {/* Tarjeta Principal */}
         <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-800 relative overflow-hidden">
-          {/* Barra decorativa superior */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600" />
 
           {/* Estado de Éxito */}
           {success ? (
-            <div className="py-6 text-center space-y-4 animate-in fade-in">
+            <div className="py-6 text-center space-y-4">
               <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
@@ -129,6 +133,13 @@ export default function RegisterPage() {
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ir al Inicio de Sesión</span>
                 </Link>
+                <Link
+                  href="/"
+                  className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 hover:text-slate-900 transition-colors"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Volver al inicio
+                </Link>
               </div>
             </div>
           ) : (
@@ -144,7 +155,7 @@ export default function RegisterPage() {
 
               {/* Mensaje de Error */}
               {error && (
-                <div className="p-3.5 bg-red-50 border-2 border-red-300 text-red-800 rounded-xl text-xs flex items-start gap-2.5 animate-in fade-in shadow-xs">
+                <div className="p-3.5 bg-red-50 border-2 border-red-300 text-red-800 rounded-xl text-xs flex items-start gap-2.5 shadow-xs">
                   <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <div className="space-y-0.5 w-full">
                     <p className="font-bold text-red-900">No se pudo completar el registro:</p>
@@ -155,11 +166,12 @@ export default function RegisterPage() {
 
               {/* Nombre Completo */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                <label htmlFor="name" className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-slate-400" />
                   Nombre Completo *
                 </label>
                 <input
+                  id="name"
                   type="text"
                   required
                   placeholder="Ej. Milton Daniel Escamilla"
@@ -173,11 +185,12 @@ export default function RegisterPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {/* Cédula de Ciudadanía */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                  <label htmlFor="documentNumber" className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                     <CreditCard className="w-3.5 h-3.5 text-slate-400" />
                     Cédula de Ciudadanía *
                   </label>
                   <input
+                    id="documentNumber"
                     type="text"
                     required
                     placeholder="Ej. 1127595941"
@@ -189,11 +202,12 @@ export default function RegisterPage() {
 
                 {/* Cargo / Rol */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                  <label htmlFor="role" className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                     <Briefcase className="w-3.5 h-3.5 text-slate-400" />
                     Cargo / Rol *
                   </label>
                   <select
+                    id="role"
                     value={role}
                     onChange={(e) =>
                       setRole(e.target.value as "COACH" | "COACH_PRO")
@@ -209,11 +223,12 @@ export default function RegisterPage() {
 
               {/* Correo Electrónico */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                <label htmlFor="email" className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5 text-slate-400" />
                   Correo Electrónico *
                 </label>
                 <input
+                  id="email"
                   type="email"
                   required
                   placeholder="tu.correo@actionfitness.com"
@@ -225,11 +240,12 @@ export default function RegisterPage() {
 
               {/* Contraseña */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                <label htmlFor="password" className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-slate-400" />
                   Contraseña de Acceso *
                 </label>
                 <input
+                  id="password"
                   type="password"
                   required
                   placeholder="Mínimo 6 caracteres"
@@ -240,7 +256,7 @@ export default function RegisterPage() {
                 />
               </div>
 
-              <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-xl text-[11px] text-amber-900">
+              <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-xl text-[11px] text-amber-400">
                 💡 <strong>Nota sobre el Salario:</strong> Tu salario será asignado automáticamente según tu rol al ser aprobada tu cuenta.
               </div>
 
@@ -260,13 +276,19 @@ export default function RegisterPage() {
                 )}
               </button>
 
-              <div className="pt-2 text-center border-t border-slate-100">
+              <div className="pt-3 text-center border-t border-slate-100 space-y-2">
                 <Link
                   href="/login"
                   className="text-xs text-slate-500 hover:text-slate-800 font-bold inline-flex items-center gap-1.5 transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>¿Ya tienes cuenta? Inicia sesión aquí</span>
+                </Link>
+                <Link
+                  href="/"
+                  className="block text-[11px] font-bold text-slate-700 hover:text-slate-900 transition-colors"
+                >
+                  Volver al inicio
                 </Link>
               </div>
             </form>

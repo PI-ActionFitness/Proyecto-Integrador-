@@ -1,26 +1,28 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { formatMultiplier, getSundayHolidayMultiplier } from "@/lib/legal-parameters";
 import { useSession } from "next-auth/react";
-import { WorkLog } from "@/types/payroll";
+import type { LocationItem, WorkLog } from "@/types/payroll";
 import { formatMinutesToHours } from "@/lib/calculations";
 import { Trash2, Download, Table, Calendar, ShieldCheck, Lock, Pencil } from "lucide-react";
-import EditWorkLogModal from "./EditWorkLogModal";
+import { EditWorkLogModal } from "./EditWorkLogModal";
 import { useToast } from "@/components/ToastProvider";
+import type { EditableWorkLog } from "./EditWorkLogModal";
 
 interface WorkLogTableProps {
   logs: WorkLog[];
   onLogDeleted: () => void;
 }
 
-export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) {
+export function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) {
   const toast = useToast();
   const { data: session } = useSession();
   const isAdmin = session?.user?.role === "ADMIN";
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [editingLog, setEditingLog] = useState<any | null>(null);
-  const [locations, setLocations] = useState<any[]>([]);
+  const [editingLog, setEditingLog] = useState<EditableWorkLog | null>(null);
+  const [locations, setLocations] = useState<LocationItem[]>([]);
 
   useEffect(() => {
     fetch("/api/locations")
@@ -43,7 +45,7 @@ export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) 
       }
       toast.success("¡Turno eliminado exitosamente!");
       onLogDeleted();
-    } catch (err: any) {
+    } catch {
       toast.error("Ocurrió un error, intenta de nuevo");
     } finally {
       setDeletingId(null);
@@ -122,7 +124,111 @@ export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) 
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+          <div className="sm:hidden divide-y divide-slate-100">
+            {logs.map((log) => (
+              <article key={log.id} className="space-y-3 p-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900">
+                      {new Date(log.date).toLocaleDateString("es-CO", {
+                        timeZone: "UTC",
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </p>
+                    <p className="mt-0.5 break-words text-sm font-bold text-slate-900">
+                      {log.employee?.name || "Sin nombre"}
+                    </p>
+                    <p className="text-[10px] font-mono text-slate-500">
+                      C.C. {log.employee?.documentNumber || "N/A"}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-[10px] font-bold uppercase text-slate-500">Liquidado</p>
+                    <p className="font-mono text-sm font-black text-slate-900">
+                      ${log.totalPayment.toLocaleString("es-CO")}
+                    </p>
+                    <p className="text-[10px] text-slate-400">COP</p>
+                  </div>
+                </div>
+
+                {log.location && (
+                  <span className="inline-flex max-w-full items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-900">
+                    <span className="truncate">{log.location.name} · CC {log.location.costCenterCode}</span>
+                  </span>
+                )}
+
+                <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold text-slate-500">Turno y horario</p>
+                    <p className="truncate font-bold text-slate-800">
+                      {log.shiftType === "DESCANSO"
+                        ? "Descanso"
+                        : log.startTime2
+                          ? `${log.startTime1}-${log.endTime1} / ${log.startTime2}-${log.endTime2}`
+                          : `${log.startTime1} a ${log.endTime1}`}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold text-slate-500">Horas</p>
+                    <p className="font-bold text-slate-800">
+                      {log.hoursWorked} hrs <span className="font-normal text-slate-500">({formatMinutesToHours(Math.round(log.hoursWorked * 60))})</span>
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold text-slate-500">Festivo</p>
+                    <p className="font-bold text-slate-800">{log.isHoliday ? "Sí" : "No"}</p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold text-slate-500">Autorizado por</p>
+                    <p className="truncate font-medium text-slate-700">{log.authorizedBy || "-"}</p>
+                  </div>
+                </div>
+
+                <div className="flex min-h-11 items-center justify-between gap-2">
+                  {log.isClosed ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800">
+                      <Lock className="h-3.5 w-3.5" /> Quincena cerrada
+                    </span>
+                  ) : isAdmin ? (
+                    <div className="ml-auto flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingLog(log)}
+                        title="Editar turno"
+                        aria-label="Editar turno"
+                        className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(log.id)}
+                        disabled={deletingId === log.id}
+                        title="Eliminar turno"
+                        aria-label="Eliminar turno"
+                        className="flex h-11 w-11 items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-40"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700">
+                      Registrado
+                    </span>
+                  )}
+                </div>
+              </article>
+            ))}
+            <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3.5 text-xs font-bold">
+              <span className="text-slate-600">{Math.round(totalHoras * 100) / 100} hrs acumuladas</span>
+              <span className="text-right font-mono text-emerald-700">${totalNomina.toLocaleString("es-CO")} COP</span>
+            </div>
+          </div>
+
+          <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-600 whitespace-nowrap">
             {/* Encabezado en Gris Oscuro Profesional */}
             <thead className="bg-slate-800 text-slate-100 uppercase tracking-wider text-[11px] font-bold border-b border-slate-700">
@@ -217,7 +323,7 @@ export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) 
                   <td className="py-3 px-3 text-center whitespace-nowrap hidden sm:table-cell">
                     {log.isHoliday ? (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                        SÍ (1.90x)
+                        {`SÍ (${formatMultiplier(getSundayHolidayMultiplier(log.date))})`}
                       </span>
                     ) : (
                       <span className="text-slate-400 text-[11px]">NO</span>
@@ -286,7 +392,8 @@ export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) 
               </tr>
             </tfoot>
           </table>
-        </div>
+          </div>
+        </>
       )}
 
       {/* Modal de Edición de Turno para Admin */}

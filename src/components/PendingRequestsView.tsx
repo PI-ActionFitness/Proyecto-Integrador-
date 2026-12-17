@@ -2,22 +2,18 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  Users,
   CheckCircle2,
   AlertCircle,
   UserCheck,
-  CreditCard,
-  Mail,
-  DollarSign,
-  Briefcase,
-  Calendar,
   Loader2,
   X,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { SMMLV_2026, getBaseSalaryByRole } from "@/lib/constants";
+import { getBaseSalaryByRole } from "@/lib/constants";
 import { useToast } from "@/components/ToastProvider";
+import { useModalA11y } from "@/hooks/useModalA11y";
+import { errorMessageOf, toUserErrorMessage } from "@/lib/user-error-message";
 
 interface PendingUser {
   id: string;
@@ -37,7 +33,7 @@ interface PendingRequestsViewProps {
   onApprovalSuccess?: () => void;
 }
 
-export default function PendingRequestsView({
+export function PendingRequestsView({
   onApprovalSuccess,
 }: PendingRequestsViewProps) {
   const toast = useToast();
@@ -52,6 +48,7 @@ export default function PendingRequestsView({
   // Modal de Confirmación de Aprobación (Sin digitación manual de salario)
   const [selectedUserForApproval, setSelectedUserForApproval] =
     useState<PendingUser | null>(null);
+  const dialogA11y = useModalA11y(Boolean(selectedUserForApproval), () => setSelectedUserForApproval(null));
   const [approvingUserId, setApprovingUserId] = useState<string | null>(null);
 
   const fetchPending = async () => {
@@ -64,8 +61,8 @@ export default function PendingRequestsView({
         throw new Error(json.error || "Error al consultar solicitudes");
       }
       setPendingUsers(json.users || []);
-    } catch (err: any) {
-      setError(err?.message || "Error al cargar solicitudes pendientes");
+    } catch (err) {
+      setError(errorMessageOf(err) || "Error al cargar solicitudes pendientes");
     } finally {
       setLoading(false);
     }
@@ -102,10 +99,8 @@ export default function PendingRequestsView({
       if (onApprovalSuccess) {
         onApprovalSuccess();
       }
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       toast.error(msg);
     } finally {
       setApprovingUserId(null);
@@ -182,7 +177,71 @@ export default function PendingRequestsView({
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="sm:hidden divide-y divide-slate-100">
+            {pendingUsers.map((item) => {
+              const emp = item.employee;
+              const autoSalary =
+                emp?.baseSalary && emp.baseSalary > 0
+                  ? emp.baseSalary
+                  : getBaseSalaryByRole(emp?.role || "COACH");
+              const dateStr = new Date(item.createdAt).toLocaleDateString("es-CO", {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              const isApproving = approvingUserId === item.id;
+
+              return (
+                <article key={item.id} className="space-y-3 p-3.5">
+                  <div className="flex items-start gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-sm font-bold text-amber-900">
+                      {emp?.name.charAt(0) || "U"}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="wrap-break-word text-sm font-bold text-slate-900">{emp?.name || "Sin Perfil"}</p>
+                      <p className="break-all text-[11px] text-slate-600">{item.email}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-amber-300 bg-amber-50 px-2 py-1 text-[9px] font-bold text-amber-800">
+                      Pendiente
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs">
+                    <div>
+                      <p className="text-[10px] font-semibold text-slate-500">Cédula</p>
+                      <p className="font-mono font-medium text-slate-800">{emp?.documentNumber || "N/A"}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold text-slate-500">Rol</p>
+                      <p className="font-bold text-slate-800">{emp?.role || "COLABORADOR"}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold text-slate-500">Salario automático</p>
+                      <p className="font-mono font-bold text-emerald-700">${autoSalary.toLocaleString("es-CO")}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold text-slate-500">Solicitud</p>
+                      <p className="text-[11px] font-medium text-slate-700">{dateStr}</p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedUserForApproval(item)}
+                    disabled={isApproving}
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-xs disabled:opacity-50"
+                  >
+                    <UserCheck className="h-4 w-4" />
+                    Aprobar solicitud
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left text-xs whitespace-nowrap">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
                 <tr>
@@ -289,16 +348,16 @@ export default function PendingRequestsView({
       {/* MODAL DE CONFIRMACIÓN DE APROBACIÓN (SALARIO AUTOMÁTICO) */}
       {/* ======================================================== */}
       {selectedUserForApproval && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 animate-in fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col border border-slate-200 animate-in zoom-in-95">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4">
+          <div {...dialogA11y.dialogProps} className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col border border-slate-200">
             {/* Cabecera del Modal */}
-            <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-amber-500 shrink-0">
+            <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-orange-600 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold shrink-0">
                   <UserCheck className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-white tracking-wide truncate">
+                  <h3 id={dialogA11y.titleId} className="text-sm font-bold text-white tracking-wide truncate">
                     Confirmar Aprobación
                   </h3>
                   <p className="text-[10px] text-slate-400 truncate">
@@ -310,6 +369,7 @@ export default function PendingRequestsView({
               <button
                 type="button"
                 onClick={() => setSelectedUserForApproval(null)}
+                aria-label="Cerrar"
                 className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />

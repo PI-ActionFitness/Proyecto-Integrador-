@@ -9,10 +9,10 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
-  FileText,
-  Users,
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
+import { useModalA11y } from "@/hooks/useModalA11y";
+import { toUserErrorMessage } from "@/lib/user-error-message";
 
 interface BulkEmployeeUploadModalProps {
   isOpen: boolean;
@@ -20,7 +20,7 @@ interface BulkEmployeeUploadModalProps {
   onSuccess: () => void;
 }
 
-export default function BulkEmployeeUploadModal({
+export function BulkEmployeeUploadModal({
   isOpen,
   onClose,
   onSuccess,
@@ -44,7 +44,6 @@ export default function BulkEmployeeUploadModal({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  if (!isOpen) return null;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -89,10 +88,8 @@ export default function BulkEmployeeUploadModal({
       });
 
       onSuccess();
-    } catch (err: any) {
-      const msg = err?.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error al procesar el archivo, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err, "Ocurrió un error al procesar el archivo, intenta de nuevo");
       setError(msg);
       toast.error(msg);
     } finally {
@@ -107,17 +104,21 @@ export default function BulkEmployeeUploadModal({
     onClose();
   };
 
+  const dialogA11y = useModalA11y(isOpen, handleClose);
+
+  if (!isOpen) return null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 animate-in fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col border border-slate-200 animate-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4">
+      <div {...dialogA11y.dialogProps} className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col border border-slate-200">
         {/* Cabecera del Modal */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-amber-500 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-orange-600 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold shrink-0">
               <FileSpreadsheet className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-white tracking-wide truncate">
+              <h3 id={dialogA11y.titleId} className="text-sm font-bold text-white tracking-wide truncate">
                 Carga Masiva de Empleados
               </h3>
               <p className="text-[10px] text-slate-400 truncate">
@@ -126,12 +127,12 @@ export default function BulkEmployeeUploadModal({
             </div>
           </div>
 
-          <button
+          <button aria-label="Cerrar"
             type="button"
             onClick={handleClose}
             className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
 
@@ -139,7 +140,7 @@ export default function BulkEmployeeUploadModal({
         <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
           {/* Resultado de Éxito */}
           {result ? (
-            <div className="space-y-4 animate-in fade-in">
+            <div className="space-y-4">
               <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-center space-y-2">
                 <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-7 h-7" />
@@ -222,7 +223,7 @@ export default function BulkEmployeeUploadModal({
 
               {/* Error */}
               {error && (
-                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
                   <span className="font-semibold">{error}</span>
                 </div>
@@ -234,7 +235,7 @@ export default function BulkEmployeeUploadModal({
                 className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
                   file
                     ? "border-emerald-400 bg-emerald-50/40"
-                    : "border-slate-300 hover:border-amber-500 bg-slate-50/50 hover:bg-amber-50/20"
+                    : "border-slate-300 hover:border-orange-600 bg-slate-50/50 hover:bg-orange-100"
                 }`}
               >
                 <input

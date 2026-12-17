@@ -1,11 +1,10 @@
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 enum Role {
@@ -145,11 +144,11 @@ model AuditLog {
 
 model AiAuditCache {
   id        String   @id @default(uuid())
-  cacheKey  String   @unique // ej. 'audit:default:2026-10-Q1' o 'payslip:emp-uuid:2026-10-Q1'
-  kind      String   // 'AUDIT_PERIOD' | 'EXPLAIN_PAYSLIP'
-  inputHash String   // SHA-256 del payload anonimizado enviado al modelo
-  payload   Json     // Resultado cacheado (alerts[] o explicación)
-  expiresAt DateTime @default(now()) // TTL de expiración (30 días al escribir)
+  cacheKey  String   @unique
+  kind      String
+  inputHash String
+  payload   Json
+  expiresAt DateTime @default(now())
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

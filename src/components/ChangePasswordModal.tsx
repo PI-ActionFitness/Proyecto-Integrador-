@@ -2,13 +2,15 @@
 
 import React, { useState } from "react";
 import { KeyRound, Lock, Eye, EyeOff, CheckCircle2, AlertCircle, X, Loader2 } from "lucide-react";
+import { useModalA11y } from "@/hooks/useModalA11y";
+import { toUserErrorMessage } from "@/lib/user-error-message";
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProps) {
+export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProps) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -20,7 +22,6 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,10 +71,8 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
         setSuccess(null);
         onClose();
       }, 1800);
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       setError(msg);
     } finally {
       setLoading(false);
@@ -90,40 +89,44 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
     onClose();
   };
 
+  const dialogA11y = useModalA11y(isOpen, handleClose);
+
+  if (!isOpen) return null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-sm duration-200">
+      <div {...dialogA11y.dialogProps} className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col duration-200">
         {/* Header */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-4 sm:p-5 text-white flex items-center justify-between border-b border-amber-500/40 shrink-0">
+        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-4 sm:p-5 text-white flex items-center justify-between border-b border-orange-600/70 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
               <KeyRound className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-black text-sm sm:text-base text-slate-100 truncate">Cambiar Contraseña</h3>
+              <h3 id={dialogA11y.titleId} className="font-black text-sm sm:text-base text-slate-100 truncate">Cambiar Contraseña</h3>
               <p className="text-[11px] sm:text-xs text-slate-400 truncate">Actualiza tu clave de acceso</p>
             </div>
           </div>
-          <button
+          <button aria-label="Cerrar"
             onClick={handleClose}
             disabled={loading}
             className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto">
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2.5 text-red-700 text-xs font-semibold animate-in fade-in">
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2.5 text-red-700 text-xs font-semibold">
               <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2.5 text-emerald-800 text-xs font-semibold animate-in fade-in">
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2.5 text-emerald-800 text-xs font-semibold">
               <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
               <span>{success}</span>
             </div>

@@ -6,12 +6,10 @@ import {
   calculateTransportAllowance,
   splitDayAndNightMinutes,
   calculateShiftWithTimes,
-  calculateShiftPayment,
   calculateDetailedShiftHours,
 } from "../calculations";
 import {
   PAYROLL_CONSTANTS,
-  SMMLV_2026,
   isColombianHolidayOrSunday,
   isNextDayHolidayOrSunday,
   isPartidoAllowedOnDate,

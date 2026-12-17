@@ -1,5 +1,8 @@
 import { RoleValue, ShiftTypeValue } from "@/lib/constants";
 
+// Fechas: string en el cliente (JSON) y Date al leerlas de Prisma en el servidor.
+export type DateValue = string | Date;
+
 export interface LocationItem {
   id: string;
   name: string;
@@ -14,7 +17,7 @@ export interface Employee {
   baseSalary: number;
   locationId?: string | null;
   location?: LocationItem | null;
-  createdAt: string;
+  createdAt: DateValue;
 }
 
 export interface WorkLog {
@@ -23,7 +26,7 @@ export interface WorkLog {
   employee?: Employee;
   locationId?: string | null;
   location?: LocationItem | null;
-  date: string;
+  date: DateValue;
   shiftType: ShiftTypeValue;
   startTime1: string;
   endTime1: string;
@@ -35,7 +38,7 @@ export interface WorkLog {
   isHoliday: boolean;
   isClosed?: boolean;
   totalPayment: number;
-  createdAt: string;
+  createdAt: DateValue;
   // Desglose de horas detallado
   extraDayHours?: number | null;
   extraNightHours?: number | null;

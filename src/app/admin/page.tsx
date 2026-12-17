@@ -1,15 +1,11 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
-  Users,
   Calendar,
-  DollarSign,
   Briefcase,
-  ArrowLeft,
   FileSpreadsheet,
   FileText,
   ReceiptText,
@@ -23,21 +19,31 @@ import {
   BarChart3,
 } from "lucide-react";
 import { generatePayrollPDF } from "@/lib/pdf";
-import PaySlipModal from "@/components/PaySlipModal";
-import QuincenalPayrollView from "@/components/QuincenalPayrollView";
-import PendingRequestsView from "@/components/PendingRequestsView";
-import BulkEmployeeUploadModal from "@/components/BulkEmployeeUploadModal";
-import EditEmployeeModal from "@/components/EditEmployeeModal";
-import EditWorkLogModal from "@/components/EditWorkLogModal";
-import EmployeeProfile360Modal from "@/components/EmployeeProfile360Modal";
-import ExecutiveAnalyticsDashboard from "@/components/ExecutiveAnalyticsDashboard";
+import { PaySlipModal } from "@/components/payslip";
+import { QuincenalPayrollView } from "@/components/payroll";
+import { PendingRequestsView } from "@/components/PendingRequestsView";
+import { BulkEmployeeUploadModal } from "@/components/BulkEmployeeUploadModal";
+import { EditEmployeeModal } from "@/components/EditEmployeeModal";
+import { EditWorkLogModal } from "@/components/EditWorkLogModal";
+import { EmployeeProfile360Modal } from "@/components/EmployeeProfile360Modal";
+import { ExecutiveAnalyticsDashboard } from "@/components/ExecutiveAnalyticsDashboard";
 import { useToast } from "@/components/ToastProvider";
+import { CURRENT_TENANT } from "@/lib/tenant";
 import { EmployeeMetric } from "@/types/admin";
 import { useAdminConsolidated } from "@/hooks/useAdminConsolidated";
-import PayrollPeriodControlBar from "@/components/admin/PayrollPeriodControlBar";
-import EmployeeConsolidatedTable from "@/components/admin/EmployeeConsolidatedTable";
-import PayrollAiAuditPanel from "@/components/admin/PayrollAiAuditPanel";
+import { PayrollPeriodControlBar } from "@/components/admin/PayrollPeriodControlBar";
+import { EmployeeConsolidatedTable } from "@/components/admin/EmployeeConsolidatedTable";
+import type { EditableWorkLog } from "@/components/EditWorkLogModal";
+import { PayrollAiAuditPanel } from "@/components/admin/PayrollAiAuditPanel";
 import type { AIResponseSource, PayrollAuditAlert } from "@/infrastructure/ai/types";
+
+type AdminView = "CONSOLIDADO_MENSUAL" | "NOMINA_QUINCENAL" | "SOLICITUDES_PENDIENTES";
+
+const VIEW_TABS: { id: AdminView; label: string; icon: typeof Briefcase }[] = [
+  { id: "CONSOLIDADO_MENSUAL", label: "Turnos y suplementario", icon: Briefcase },
+  { id: "NOMINA_QUINCENAL", label: "Nómina quincenal", icon: ReceiptText },
+  { id: "SOLICITUDES_PENDIENTES", label: "Solicitudes", icon: UserCheck },
+];
 
 export default function AdminPage() {
   const router = useRouter();
@@ -88,16 +94,17 @@ export default function AdminPage() {
   } = useAdminConsolidated();
 
   // Estados visuales y de Modals
-  const [activeView, setActiveView] = useState<
-    "CONSOLIDADO_MENSUAL" | "NOMINA_QUINCENAL" | "SOLICITUDES_PENDIENTES"
-  >("CONSOLIDADO_MENSUAL");
+  const [activeView, setActiveView] = useState<AdminView>("CONSOLIDADO_MENSUAL");
   const [showAnalytics, setShowAnalytics] = useState<boolean>(false);
 
-  const [selectedEmployee, setSelectedEmployee] = useState<any | null>(null);
+  const [selectedEmployee, setSelectedEmployee] = useState<EmployeeMetric["employee"] | null>(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState<boolean>(false);
   const [paySlipEmployee, setPaySlipEmployee] = useState<EmployeeMetric | null>(null);
   const [editingEmployee, setEditingEmployee] = useState<EmployeeMetric["employee"] | null>(null);
-  const [editingWorkLog, setEditingWorkLog] = useState<{ log: any; employee: any } | null>(null);
+  const [editingWorkLog, setEditingWorkLog] = useState<{
+    log: EditableWorkLog;
+    employee: EmployeeMetric["employee"];
+  } | null>(null);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState<boolean>(false);
   const [aiAuditAlerts, setAiAuditAlerts] = useState<PayrollAuditAlert[] | null>(null);
   const [aiAuditSource, setAiAuditSource] = useState<AIResponseSource | undefined>(undefined);
@@ -106,9 +113,7 @@ export default function AdminPage() {
 
   const employeeNameMap = React.useMemo(() => {
     const map: Record<string, string> = {};
-    for (const row of data) {
-      map[row.employee.id] = row.employee.name;
-    }
+    for (const row of data) map[row.employee.id] = row.employee.name;
     return map;
   }, [data]);
 
@@ -116,31 +121,27 @@ export default function AdminPage() {
     setIsAuditingAI(true);
     setAiAuditError(null);
     try {
-      const res = await fetch("/api/ai/audit-period", {
+      const response = await fetch("/api/ai/audit-period", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          year: selectedYear,
-          month: selectedMonth,
-          period: selectedPeriod,
-        }),
+        body: JSON.stringify({ year: selectedYear, month: selectedMonth, period: selectedPeriod }),
       });
-      const json = (await res.json()) as {
+      const result = (await response.json()) as {
         success: boolean;
         data?: PayrollAuditAlert[];
         source?: AIResponseSource;
         error?: string;
       };
-      if (!res.ok || !json.success || !Array.isArray(json.data)) {
-        throw new Error(json.error || "La IA no respondió a tiempo. Intenta de nuevo.");
+      if (!response.ok || !result.success || !Array.isArray(result.data)) {
+        throw new Error(result.error || "No se pudo completar la auditoría con IA.");
       }
-      setAiAuditAlerts(json.data);
-      setAiAuditSource(json.source);
-      toast.success(`Auditoría completada: ${json.data.length} hallazgo(s) detectado(s).`);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "La IA no respondió a tiempo. Intenta de nuevo.";
-      setAiAuditError(msg);
-      toast.error(msg);
+      setAiAuditAlerts(result.data);
+      setAiAuditSource(result.source);
+      toast.success(`Auditoría completada: ${result.data.length} hallazgo(s).`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Error al auditar la nómina.";
+      setAiAuditError(message);
+      toast.error(message);
     } finally {
       setIsAuditingAI(false);
     }
@@ -167,6 +168,11 @@ export default function AdminPage() {
     );
   }
 
+  const selectedLocationName =
+    selectedLocationId === "ALL"
+      ? "Todas las sedes"
+      : locations.find((loc) => loc.id === selectedLocationId)?.name ?? locationLabel;
+
   const flattenedWorkLogs = (Array.isArray(data) ? data : []).flatMap((item) =>
     (Array.isArray(item?.workLogs) ? item.workLogs : []).map((log) => ({
       ...log,
@@ -180,33 +186,23 @@ export default function AdminPage() {
       return;
     }
     toast.success("Descargando desprendible...");
-    generatePayrollPDF(flattenedWorkLogs as any, monthLabel, locationLabel);
+    generatePayrollPDF(flattenedWorkLogs, monthLabel, locationLabel);
   };
 
   return (
-    <main className="bg-slate-50 min-h-screen py-4 sm:py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    <main className="bg-canvas min-h-screen py-5 sm:py-8">
+      <div className="page-shell min-w-0 space-y-4 sm:space-y-6">
         {/* Barra Superior de Control y Exportación */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-3 sm:p-5 rounded-xl border border-slate-200 shadow-xs w-full min-w-0 overflow-hidden">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="p-2 rounded-xl text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors cursor-pointer"
-              title="Volver al Registro de Turnos"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-            <div>
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">
-                Nómina y Turnos
-              </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {locationLabel} • {monthLabel}
-              </p>
-            </div>
+        <div className="flex flex-col gap-4 w-full min-w-0">
+          <div className="min-w-0">
+            <p className="text-sm text-ink-3">
+              {CURRENT_TENANT.name} <span aria-hidden="true">/</span> {selectedLocationName}
+            </p>
+            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-ink">Nómina y equipo</h1>
+            <p className="text-sm text-ink-2">{monthLabel}</p>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full">
             {/* Barra de Búsqueda por Nombre o Cédula */}
             <div className="relative flex items-center bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-300 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 transition-all w-full sm:w-60 md:w-64">
               <Search className="w-4 h-4 text-slate-400 shrink-0 mr-1.5" />
@@ -292,17 +288,15 @@ export default function AdminPage() {
                 <span>PDF</span>
               </button>
 
-              {session?.user?.role === "ADMIN" && (
-                <button
-                  type="button"
-                  onClick={() => void handleRunAiAudit()}
-                  disabled={isAuditingAI}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-xl text-xs font-black shadow-xs transition-all cursor-pointer disabled:opacity-60 col-span-2 sm:col-span-1"
-                  title="Auditar nómina del período con IA antes del cierre"
-                >
-                  <span>{isAuditingAI ? "⏳ Auditando..." : "🤖 Auditar Nómina con IA"}</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => void handleRunAiAudit()}
+                disabled={isAuditingAI}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+                title="Auditar nómina del período antes del cierre"
+              >
+                <span>{isAuditingAI ? "Auditando..." : "Auditar con IA"}</span>
+              </button>
 
               <button
                 onClick={() => setIsBulkUploadOpen(true)}
@@ -327,12 +321,11 @@ export default function AdminPage() {
           onMarkAsPaid={handleMarkAsPaidAdmin}
         />
 
-        {/* Panel de Alertas de Auditoría Pre-Cierre con IA (HU-09) */}
         {(aiAuditAlerts || aiAuditError) && (
           <PayrollAiAuditPanel
             alerts={aiAuditAlerts}
             employeeNameMap={employeeNameMap}
-            periodLabel={`${monthLabel} ${selectedYear} (${selectedPeriod === "ALL" ? "Mes Completo" : selectedPeriod})`}
+            periodLabel={`${monthLabel} ${selectedYear} (${selectedPeriod === "ALL" ? "Mes completo" : selectedPeriod})`}
             source={aiAuditSource}
             error={aiAuditError}
             isRetrying={isAuditingAI}
@@ -345,137 +338,84 @@ export default function AdminPage() {
           />
         )}
 
-        {/* 3 Tarjetas Ejecutivas Minimalistas (KPIs Consolidados) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Tarjeta 1: NÓMINA TOTAL */}
-          <div className="bg-white p-3 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Nómina Total
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <DollarSign className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <p className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tracking-tight">
+        {/* Resumen del periodo en una sola franja */}
+        <dl className="grid grid-cols-1 divide-y divide-line rounded-2xl border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
+            <dt className="text-sm font-medium text-ink-2">Nómina estimada</dt>
+            <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
+              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink tabular-nums">
                 ${totalNominaEstimada.toLocaleString("es-CO")}
-                <span className="text-xs text-slate-400 font-sans font-semibold ml-1.5">COP</span>
-              </p>
-              <p className="text-xs text-slate-500 mt-1">
-                Básico: ${totalBasicoEstimado.toLocaleString("es-CO")} • Suplementario: ${totalNominaMes.toLocaleString("es-CO")}
-              </p>
-            </div>
-          </div>
-
-          {/* Tarjeta 2: COLABORADORES ACTIVOS */}
-          <div className="bg-white p-3 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Colaboradores Activos
               </span>
-              <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                <Users className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <p className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tracking-tight">
-                {activeEmployeesCount}
-              </p>
-              <p className="text-xs text-slate-500 mt-1">
-                {displayData.length} colaboradores en nómina este período
-              </p>
-            </div>
-          </div>
-
-          {/* Tarjeta 3: SOLICITUDES PENDIENTES */}
-          <div className="bg-white p-3 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Solicitudes Pendientes
+              <span className="ml-1.5 text-sm font-medium text-ink-3">COP</span>
+              <span className="mt-1 block text-sm text-ink-2 tabular-nums">
+                Básico ${totalBasicoEstimado.toLocaleString("es-CO")}, suplementario{" "}
+                <span className="font-semibold text-money">${totalNominaMes.toLocaleString("es-CO")}</span>
               </span>
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${pendingCount > 0 ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-500"}`}>
-                <UserCheck className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <p className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tracking-tight">
-                {pendingCount}
-              </p>
+            </dd>
+          </div>
+          <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
+            <dt className="text-sm font-medium text-ink-2">Colaboradores activos</dt>
+            <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
+              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink tabular-nums">{activeEmployeesCount}</span>
+              <span className="mt-1 block text-sm text-ink-2">{displayData.length} con turnos en este periodo</span>
+            </dd>
+          </div>
+          <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
+            <dt className="text-sm font-medium text-ink-2">Solicitudes de acceso</dt>
+            <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
+              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink tabular-nums">{pendingCount}</span>
               {pendingCount > 0 ? (
                 <button
                   type="button"
                   onClick={() => setActiveView("SOLICITUDES_PENDIENTES")}
-                  className="mt-1 text-xs font-bold text-amber-600 hover:text-amber-700 hover:underline flex items-center gap-1 cursor-pointer"
+                  className="mt-1 block text-sm font-semibold text-live-ink underline-offset-2 hover:underline"
                 >
-                  Revisar solicitudes ({pendingCount}) →
+                  Revisar {pendingCount === 1 ? "la solicitud" : `las ${pendingCount} solicitudes`}
                 </button>
               ) : (
-                <p className="text-xs text-emerald-600 font-semibold mt-1">
-                  ✓ Al día • Sin pendientes
-                </p>
+                <span className="mt-1 block text-sm text-ink-2">No hay solicitudes por revisar</span>
               )}
-            </div>
+            </dd>
           </div>
-        </div>
+        </dl>
 
-        {/* Barra de Navegación y Botón de Analíticas */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-3 sm:px-4 py-2.5 rounded-xl border border-slate-200 shadow-xs w-full min-w-0 overflow-hidden">
-          <div className="w-full sm:w-auto overflow-x-auto whitespace-nowrap pb-1 sm:pb-0 px-2 sm:px-0 min-w-0">
-            <div className="flex items-center gap-2 min-w-max">
-              <button
-                onClick={() => setActiveView("CONSOLIDADO_MENSUAL")}
-                className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  activeView === "CONSOLIDADO_MENSUAL"
-                    ? "bg-slate-900 text-amber-400 font-extrabold shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                <Briefcase className="w-3.5 h-3.5 inline mr-1.5" />
-                <span>Trabajo Suplementario y Turnos</span>
-              </button>
-
-              <button
-                onClick={() => setActiveView("NOMINA_QUINCENAL")}
-                className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  activeView === "NOMINA_QUINCENAL"
-                    ? "bg-slate-900 text-amber-400 font-extrabold shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                <ReceiptText className="w-3.5 h-3.5 inline mr-1.5" />
-                <span>Nómina Quincenal</span>
-              </button>
-
-              <button
-                onClick={() => setActiveView("SOLICITUDES_PENDIENTES")}
-                className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeView === "SOLICITUDES_PENDIENTES"
-                    ? "bg-slate-900 text-amber-400 font-extrabold shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                <UserCheck className="w-3.5 h-3.5" />
-                <span>Solicitudes</span>
-                {pendingCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-black bg-amber-500 text-slate-950">
-                    {pendingCount}
-                  </span>
-                )}
-              </button>
-            </div>
+        {/* Pestañas de la sección */}
+        <div className="flex flex-col gap-3 border-b border-line sm:flex-row sm:items-end sm:justify-between">
+          <div aria-label="Vistas de nómina y equipo" className="-mb-px flex overflow-x-auto">
+            {VIEW_TABS.map(({ id, label, icon: Icon }) => {
+              const isActive = activeView === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setActiveView(id)}
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-semibold transition-colors ${
+                    isActive ? "border-live text-ink" : "border-transparent text-ink-2 hover:border-line hover:text-ink"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {label}
+                  {id === "SOLICITUDES_PENDIENTES" && pendingCount > 0 && (
+                    <span className="rounded-full bg-live px-2 text-xs font-bold text-[var(--bg-brand-surface)] tabular-nums">
+                      {pendingCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Botón Colapsable de Gráficas Recharts */}
           {activeView === "CONSOLIDADO_MENSUAL" && (
             <button
               type="button"
               onClick={() => setShowAnalytics(!showAnalytics)}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold border border-slate-300 transition-all cursor-pointer w-full sm:w-auto"
+              aria-expanded={showAnalytics}
+              className="mb-2 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink"
             >
-              <BarChart3 className="w-4 h-4 text-amber-500" />
-              <span>{showAnalytics ? "Ocultar Analíticas" : "Ver Analíticas Detalladas"}</span>
-              {showAnalytics ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              <BarChart3 className="h-4 w-4" aria-hidden="true" />
+              {showAnalytics ? "Ocultar gráficas" : "Ver gráficas"}
+              {showAnalytics ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
             </button>
           )}
         </div>
@@ -497,7 +437,7 @@ export default function AdminPage() {
           <>
             {/* Panel de Analítica Colapsable con Recharts */}
             {showAnalytics && (
-              <div className="animate-in fade-in duration-300">
+              <div className="duration-300">
                 <ExecutiveAnalyticsDashboard
                   data={displayData || []}
                   locations={locations || []}

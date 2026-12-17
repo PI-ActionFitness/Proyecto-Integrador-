@@ -78,7 +78,7 @@ export async function POST(
       message: `Quincena ${period.periodCode} marcada como PAGADA e inmutable exitosamente.`,
       period: updatedPeriod,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error al marcar período como PAGADO:", error);
     return NextResponse.json(
       { error: "Error al actualizar el estado del período a PAGADA" },

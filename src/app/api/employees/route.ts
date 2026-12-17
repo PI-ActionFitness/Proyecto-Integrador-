@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isRole } from "@/lib/enum-guards";
 
 export async function GET() {
   try {
@@ -66,6 +67,9 @@ export async function POST(request: Request) {
     }
 
     const cleanRole = String(role).toUpperCase().trim();
+    if (!isRole(cleanRole)) {
+      return NextResponse.json({ error: "Rol inválido" }, { status: 400 });
+    }
     if (cleanRole === "ASESOR" || cleanRole === "ASEADOR") {
       return NextResponse.json(
         { error: "Rol en mantenimiento para Fase 2" },
@@ -89,7 +93,7 @@ export async function POST(request: Request) {
       data: {
         name: String(name).trim(),
         documentNumber: documentNumber ? String(documentNumber).trim() : "1000000000",
-        role: role as any,
+        role: cleanRole,
         baseSalary: salaryNumber,
       },
     });

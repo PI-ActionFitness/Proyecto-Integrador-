@@ -1,251 +1,216 @@
-"use client";
+import Link from "next/link";
+import { PublicHeader } from "@/components/shell";
+import { ACTION_FITNESS_LOCATIONS } from "@/lib/constants";
+import { CURRENT_TENANT, PLATFORM_NAME } from "@/lib/tenant";
 
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
-import { Employee, WorkLog } from "@/types/payroll";
-import WorkLogForm from "@/components/WorkLogForm";
-import WorkLogTable from "@/components/WorkLogTable";
-import NewEmployeeModal from "@/components/NewEmployeeModal";
-import PaySlipModal from "@/components/PaySlipModal";
-import ChangePasswordModal from "@/components/ChangePasswordModal";
-import { UserPlus, Users, Clock, DollarSign, ReceiptText, ShieldAlert, KeyRound, Loader2 } from "lucide-react";
+// Pizarra de ejemplo: horarios reales de los tipos de turno (constants.ts), eje de 05:00 a 23:00.
+const BOARD_START = 5;
+const BOARD_HOURS = 18;
+const NIGHT_START = 19;
 
-export default function Home() {
-  const router = useRouter();
-  const { data: session, status } = useSession();
-  const user = session?.user;
-  const isAdmin = user?.role === "ADMIN";
+interface PreviewShift {
+  from: number;
+  to: number;
+  pending?: boolean;
+}
 
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [logs, setLogs] = useState<WorkLog[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [isEmployeeModalOpen, setIsEmployeeModalOpen] = useState(false);
-  const [isMyPaySlipOpen, setIsMyPaySlipOpen] = useState(false);
-  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+interface PreviewRow {
+  name: string;
+  shifts: PreviewShift[];
+}
 
-  // Redirección inmediata si el usuario no está autenticado
-  useEffect(() => {
-    if (status === "unauthenticated") {
-      setEmployees([]);
-      setLogs([]);
-      router.replace("/login");
-    }
-  }, [status, router]);
+const PREVIEW_ROWS: PreviewRow[] = [
+  { name: "Valentina", shifts: [{ from: 5 + 20 / 60, to: 9 + 35 / 60 }, { from: 17 + 10 / 60, to: 20 + 20 / 60 }] },
+  { name: "Andrés", shifts: [{ from: 5, to: 13 }] },
+  { name: "Camila", shifts: [{ from: 10, to: 18 }] },
+  { name: "Julián", shifts: [{ from: 13, to: 21 }, { from: 21, to: 22, pending: true }] },
+];
 
-  const fetchEmployees = async () => {
-    try {
-      const res = await fetch("/api/employees");
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        setEmployees(data);
-      }
-    } catch (err) {
-      console.error("Error al cargar empleados:", err);
-    }
-  };
+const NOW_HOUR = 18 + 40 / 60;
+const TICKS = [5, 9, 13, 17];
 
-  const fetchLogs = async () => {
-    try {
-      const res = await fetch("/api/work-logs");
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        setLogs(data);
-      }
-    } catch (err) {
-      console.error("Error al cargar registros:", err);
-    }
-  };
+function pct(hour: number): string {
+  return `${((hour - BOARD_START) / BOARD_HOURS) * 100}%`;
+}
 
-  const loadData = async () => {
-    setLoading(true);
-    await Promise.all([fetchEmployees(), fetchLogs()]);
-    setLoading(false);
-  };
+const STEPS = [
+  {
+    title: "Cada persona registra su turno",
+    body: "Elige el tipo de turno de su sede y ve al instante cuántas horas son nocturnas o extra.",
+    tone: "border-accent text-accent-ink",
+  },
+  {
+    title: "La gerencia revisa lo pendiente",
+    body: "Aprueba horas extra, solicitudes de acceso y cambios de horario desde una sola lista.",
+    tone: "border-live text-live-ink",
+  },
+  {
+    title: "Cierras la quincena",
+    body: "Se consolidan recargos y auxilio de transporte, y salen los desprendibles y el Excel para pagar.",
+    tone: "border-money text-money",
+  },
+];
 
-  useEffect(() => {
-    if (status === "authenticated" && session) {
-      loadData();
-    } else if (status === "unauthenticated") {
-      setEmployees([]);
-      setLogs([]);
-    }
-  }, [status, session]);
+const FEATURES = [
+  { title: "Sedes y centros de costo", body: "La nómina sale separada por sede, lista para contabilidad." },
+  { title: "Roles por sede", body: "Gerencia, coaches, asesores y aseo ven lo que les toca." },
+  {
+    title: "Las reglas de tu gimnasio",
+    body: "Turno partido entre semana o coaches solo en la mañana el fin de semana.",
+  },
+  { title: "La ley de Colombia", body: "Festivos con Ley Emiliani, recargo nocturno desde las 19:00 y salario mínimo vigente." },
+];
 
-  // Si la sesión está cargando o no está autenticada, mostrar pantalla de carga limpia sin revelar datos
-  if (status === "loading" || status === "unauthenticated") {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4">
-        <div className="w-full max-w-md p-8 bg-white rounded-2xl shadow-2xl border border-slate-800 text-center space-y-3 animate-in fade-in">
-          <Loader2 className="w-8 h-8 text-amber-500 animate-spin mx-auto" />
-          <p className="text-xs font-bold text-slate-700">Verificando sesión activa...</p>
-        </div>
-      </div>
-    );
-  }
-
-  const totalNomina = logs.reduce((acc, log) => acc + log.totalPayment, 0);
-  const totalHoras = logs.reduce((acc, log) => acc + log.hoursWorked, 0);
-
-  // Perfil del empleado actual de forma segura (sin fallbacks inseguros a otros empleados)
-  const myEmployeeProfile = user?.employeeId
-    ? employees.find((e) => e.id === user.employeeId) || null
-    : null;
-
+export default function LandingPage() {
   return (
-    <main className="bg-slate-50 min-h-screen py-4 sm:py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
-        {/* Barra Superior de Control */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <PublicHeader
+        links={[
+          { href: "#como", label: "Cómo funciona" },
+          { href: "#sedes", label: "Varias sedes" },
+          { href: "#gimnasios", label: CURRENT_TENANT.name },
+        ]}
+      />
+
+      <main className="flex-1">
+        <section className="page-shell grid items-center gap-10 py-12 sm:py-16 lg:gap-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:py-24">
           <div>
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-              {isAdmin ? "Supervisión de Turnos" : "Mis Turnos Laborados"}
+            <h1 className="max-w-[13ch] text-4xl font-extrabold leading-[1.06] tracking-tight sm:text-5xl">
+              Turnos y nómina para gimnasios con varias sedes
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {isAdmin
-                ? "Sede Viva Barranquilla • Registro y consulta de turnos del equipo"
-                : `${user?.name || "Colaborador"} • Registro de turnos diarios y consulta de liquidación`}
+            <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-ink-2">
+              Tu equipo registra cada turno desde el celular. {PLATFORM_NAME} separa horas diurnas, nocturnas,
+              dominicales y extras según la ley colombiana, y deja la quincena lista para pagar, sede por sede.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/register" className="inline-flex min-h-12 w-full items-center justify-center rounded-lg sm:w-auto bg-accent px-6 text-[15px] font-semibold text-white hover:bg-accent-hover">
+                Crear cuenta de colaborador
+              </Link>
+              <Link href="/login" className="inline-flex min-h-12 w-full items-center justify-center rounded-lg sm:w-auto border border-line bg-surface px-6 text-[15px] font-semibold text-ink hover:bg-surface-2">
+                Entrar a {CURRENT_TENANT.name}
+              </Link>
+            </div>
+          </div>
+
+          <figure className="m-0 rounded-2xl border border-line bg-surface p-5 sm:p-6" aria-label="Ejemplo de la pizarra de turnos de una sede">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-[15px] font-bold">CC Viva, hoy</p>
+              <p className="text-sm text-ink-3 tabular-nums">3 personas en turno a las 18:40</p>
+            </div>
+            <div className="mt-5 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3">
+              <div />
+              <div className="relative h-5 text-xs text-ink-3 tabular-nums" aria-hidden="true">
+                {TICKS.map((hour) => (
+                  <span key={hour} className="absolute" style={{ left: pct(hour) }}>
+                    {String(hour).padStart(2, "0")}
+                  </span>
+                ))}
+                <span className="absolute font-semibold text-ink-2" style={{ left: pct(NIGHT_START) }}>
+                  19 nocturno
+                </span>
+              </div>
+              <ul className="space-y-2.5 py-2 text-sm font-semibold">
+                {PREVIEW_ROWS.map((row) => (
+                  <li key={row.name} className="flex h-7 items-center">{row.name}</li>
+                ))}
+              </ul>
+              <div className="relative space-y-2.5 py-2" aria-hidden="true">
+                <div className="absolute inset-y-0 right-0 rounded-md bg-accent-soft" style={{ left: pct(NIGHT_START) }} />
+                {PREVIEW_ROWS.map((row) => (
+                  <div key={row.name} className="relative h-7">
+                    {row.shifts.map((shift) => (
+                      <div
+                        key={shift.from}
+                        className={`absolute h-7 rounded-md ${shift.pending ? "border-[1.5px] border-dashed border-live-ink bg-live-soft" : "bg-accent"}`}
+                        style={{ left: pct(shift.from), width: `${((shift.to - shift.from) / BOARD_HOURS) * 100}%` }}
+                      />
+                    ))}
+                  </div>
+                ))}
+                <div className="absolute -inset-y-1 w-0.5 bg-live" style={{ left: pct(NOW_HOUR) }} />
+              </div>
+            </div>
+            <figcaption className="mt-4 text-sm leading-relaxed text-ink-2">
+              La franja clara marca el recargo nocturno. La hora extra de Julián espera aprobación de la gerencia.
+            </figcaption>
+          </figure>
+        </section>
+
+        <section id="como" className="border-y border-line bg-surface">
+          <div className="page-shell py-14 sm:py-16">
+            <h2 className="text-3xl font-extrabold tracking-tight">De turno registrado a quincena pagada</h2>
+            <ol className="mt-10 grid gap-8 md:grid-cols-3">
+              {STEPS.map((step, index) => (
+                <li key={step.title} className={`border-t-[3px] pt-5 ${step.tone.split(" ")[0]}`}>
+                  <p className={`text-sm font-bold ${step.tone.split(" ")[1]}`}>Paso {index + 1}</p>
+                  <h3 className="mt-1.5 text-lg font-bold text-ink">{step.title}</h3>
+                  <p className="mt-2 leading-relaxed text-ink-2">{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="sedes" className="page-shell grid gap-10 py-14 sm:py-20 lg:gap-16 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div>
+            <h2 className="max-w-[16ch] text-3xl font-extrabold tracking-tight">Un espacio por gimnasio, todas sus sedes adentro</h2>
+            <p className="mt-4 max-w-[42ch] leading-relaxed text-ink-2">
+              Cada gimnasio ve solo sus datos. Dentro, cada sede tiene su centro de costo, su equipo y su pizarra del día.
             </p>
           </div>
+          <dl className="grid gap-x-8 sm:grid-cols-2">
+            {FEATURES.map((feature) => (
+              <div key={feature.title} className="border-b border-line py-5">
+                <dt className="font-bold">{feature.title}</dt>
+                <dd className="mt-1.5 leading-relaxed text-ink-2">{feature.body}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
-            {/* Si es empleado, puede ver su propio desprendible y cambiar contraseña */}
-            {!isAdmin && (
-              <>
-                {myEmployeeProfile && (
-                  <button
-                    type="button"
-                    onClick={() => setIsMyPaySlipOpen(true)}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-black text-xs rounded-xl shadow-md shadow-amber-500/20 transition-all cursor-pointer w-full sm:w-auto"
-                  >
-                    <ReceiptText className="w-4 h-4" />
-                    <span>Ver Mi Desprendible</span>
-                  </button>
-                )}
+        <section id="gimnasios" className="bg-shell text-shell-ink">
+          <div className="page-shell grid items-start gap-10 py-14 sm:py-16 lg:grid-cols-2">
+            <div>
+              <h2 className="text-3xl font-extrabold tracking-tight">
+                {CURRENT_TENANT.name} opera sus sedes de {CURRENT_TENANT.city} en {PLATFORM_NAME}
+              </h2>
+              <p className="mt-4 max-w-[46ch] leading-relaxed text-shell-ink-2">
+                Fue el primer gimnasio en la plataforma: sus reglas de turnos dieron forma a la pizarra y al cierre de quincena.
+              </p>
+            </div>
+            <ul className="grid grid-cols-2 gap-3 tabular-nums">
+              {ACTION_FITNESS_LOCATIONS.map((location) => (
+                <li key={location.costCenterCode} className="rounded-xl border border-shell-line p-4">
+                  <span className="block font-bold">{location.name}</span>
+                  <span className="text-sm text-shell-ink-2">Centro de costo {location.costCenterCode}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
 
-                <button
-                  type="button"
-                  onClick={() => setIsPasswordModalOpen(true)}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 transition-all cursor-pointer w-full sm:w-auto"
-                >
-                  <KeyRound className="w-4 h-4 text-slate-600" />
-                  <span>Cambiar Contraseña</span>
-                </button>
-              </>
-            )}
+        <section className="page-shell flex flex-wrap items-center justify-between gap-6 py-14 sm:py-20">
+          <div>
+            <h2 className="text-3xl font-extrabold tracking-tight">¿Trabajas en {CURRENT_TENANT.name}?</h2>
+            <p className="mt-2 text-ink-2">Crea tu cuenta; la gerencia de tu sede la aprueba antes del primer turno.</p>
+          </div>
+          <Link href="/register" className="inline-flex min-h-12 w-full items-center justify-center rounded-lg sm:w-auto bg-accent px-6 text-[15px] font-semibold text-white hover:bg-accent-hover">
+            Crear cuenta de colaborador
+          </Link>
+        </section>
+      </main>
 
-            {/* Si es Admin, botón primario de Nuevo Empleado */}
-            {isAdmin && (
-              <button
-                onClick={() => setIsEmployeeModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-black text-xs rounded-xl shadow-md shadow-amber-500/20 transition-all cursor-pointer w-full sm:w-auto"
-              >
-                <UserPlus className="w-4 h-4 text-slate-950" />
-                <span>Nuevo Colaborador</span>
-              </button>
-            )}
+      <footer className="border-t border-line">
+        <div className="page-shell flex flex-wrap justify-between gap-3 py-6 text-sm text-ink-3">
+          <p>
+            © {new Date().getFullYear()} {PLATFORM_NAME}. Turnos y nómina para gimnasios en Colombia.
+          </p>
+          <div className="flex gap-5">
+            <Link href="/login" className="hover:text-ink">Iniciar sesión</Link>
+            <Link href="/register" className="hover:text-ink">Crear cuenta</Link>
           </div>
         </div>
-
-        {/* 3 Tarjetas de Resumen */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5">
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs text-slate-500 font-bold uppercase tracking-wider truncate">
-                {isAdmin ? "Colaboradores Activos" : "Mi Cargo / Rol"}
-              </p>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5 tracking-tight truncate">
-                {isAdmin ? employees.length : myEmployeeProfile?.role || "COLABORADOR"}
-              </p>
-              <p className="text-[11px] text-slate-400 mt-1 truncate">
-                {isAdmin ? "Equipo en nómina" : `C.C. ${myEmployeeProfile?.documentNumber || "N/A"}`}
-              </p>
-            </div>
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <Users className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" />
-            </div>
-          </div>
-
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs text-slate-500 font-bold uppercase tracking-wider truncate">
-                {isAdmin ? "Horas Registradas" : "Mis Horas Laboradas"}
-              </p>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5 tracking-tight font-mono truncate">
-                {Math.round(totalHoras * 100) / 100}{" "}
-                <span className="text-xs font-semibold text-slate-400 font-sans">hrs</span>
-              </p>
-              <p className="text-[11px] text-slate-400 mt-1 truncate">
-                {isAdmin ? "Total general turnos" : `${logs.length} turnos registrados`}
-              </p>
-            </div>
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <Clock className="w-5 h-5 sm:w-6 sm:h-6 text-amber-600" />
-            </div>
-          </div>
-
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs text-slate-500 font-bold uppercase tracking-wider truncate">
-                {isAdmin ? "Total Suplementario" : "Total Devengado Turnos"}
-              </p>
-              <p className="text-2xl sm:text-3xl font-black text-emerald-600 mt-1.5 tracking-tight font-mono truncate">
-                ${totalNomina.toLocaleString("es-CO")}
-              </p>
-              <p className="text-[11px] text-slate-400 mt-1">Pesos colombianos (COP)</p>
-            </div>
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <DollarSign className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-600" />
-            </div>
-          </div>
-        </div>
-
-        {/* Layout Principal de 2 Columnas */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5">
-            <WorkLogForm
-              employees={employees}
-              onLogCreated={fetchLogs}
-            />
-          </div>
-
-          <div className="lg:col-span-7">
-            <WorkLogTable
-              logs={logs}
-              onLogDeleted={fetchLogs}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Modal para Crear Empleado (Solo Admin) */}
-      {isAdmin && (
-        <NewEmployeeModal
-          isOpen={isEmployeeModalOpen}
-          onClose={() => setIsEmployeeModalOpen(false)}
-          onEmployeeCreated={() => {
-            fetchEmployees();
-          }}
-        />
-      )}
-
-      {/* Modal de Desprendible para el propio empleado */}
-      {myEmployeeProfile && (
-        <PaySlipModal
-          isOpen={isMyPaySlipOpen}
-          onClose={() => setIsMyPaySlipOpen(false)}
-          employee={myEmployeeProfile}
-          workLogs={logs}
-          selectedMonth={new Date().getMonth() + 1}
-          selectedYear={new Date().getFullYear()}
-        />
-      )}
-
-      {/* Modal para cambiar contraseña */}
-      <ChangePasswordModal
-        isOpen={isPasswordModalOpen}
-        onClose={() => setIsPasswordModalOpen(false)}
-      />
-    </main>
+      </footer>
+    </div>
   );
 }

@@ -4,8 +4,6 @@ import React, { useState } from "react";
 import {
   X,
   Pencil,
-  Building2,
-  DollarSign,
   User,
   CreditCard,
   Briefcase,
@@ -18,6 +16,8 @@ import {
   Mail,
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
+import { useModalA11y } from "@/hooks/useModalA11y";
+import { toUserErrorMessage } from "@/lib/user-error-message";
 
 interface LocationItem {
   id: string;
@@ -28,7 +28,7 @@ interface LocationItem {
 interface EditEmployeeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (updatedEmp?: any) => void;
+  onSuccess: (updatedEmp?: unknown) => void;
   employee: {
     id: string;
     name: string;
@@ -44,7 +44,7 @@ interface EditEmployeeModalProps {
   locations: LocationItem[];
 }
 
-export default function EditEmployeeModal({
+export function EditEmployeeModal({
   isOpen,
   onClose,
   onSuccess,
@@ -67,6 +67,8 @@ export default function EditEmployeeModal({
   const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const dialogA11y = useModalA11y(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -94,10 +96,8 @@ export default function EditEmployeeModal({
 
       toast.success("¡Contraseña restablecida exitosamente!");
       setSuccessMsg(json.message || "Contraseña restablecida a la cédula del colaborador");
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       setError(msg);
       toast.error(msg);
     } finally {
@@ -157,10 +157,8 @@ export default function EditEmployeeModal({
       toast.success("¡Datos del colaborador actualizados!");
       onSuccess(json.employee);
       onClose();
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       setError(msg);
       toast.error(msg);
     } finally {
@@ -176,16 +174,16 @@ export default function EditEmployeeModal({
   const hourlyRate = currentSalaryNum > 0 ? currentSalaryNum / 210 : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col border border-slate-200 animate-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4">
+      <div {...dialogA11y.dialogProps} className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col border border-slate-200">
         {/* Cabecera */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-amber-500 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-orange-600 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold shrink-0">
               <Pencil className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-white tracking-wide truncate">
+              <h3 id={dialogA11y.titleId} className="text-sm font-bold text-white tracking-wide truncate">
                 Editar Colaborador
               </h3>
               <p className="text-[10px] text-slate-400 truncate">
@@ -194,12 +192,12 @@ export default function EditEmployeeModal({
             </div>
           </div>
 
-          <button
+          <button aria-label="Cerrar"
             type="button"
             onClick={onClose}
             className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
 
@@ -213,7 +211,7 @@ export default function EditEmployeeModal({
           )}
 
           {successMsg && (
-            <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
+            <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span className="font-bold">{successMsg}</span>
             </div>

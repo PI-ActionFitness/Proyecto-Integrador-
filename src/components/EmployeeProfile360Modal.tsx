@@ -4,10 +4,7 @@ import React, { useState, useEffect } from "react";
 import {
   X,
   User,
-  CreditCard,
-  Mail,
   Briefcase,
-  MapPin,
   DollarSign,
   Clock,
   Sparkles,
@@ -16,13 +13,14 @@ import {
   Trash2,
   AlertCircle,
   Loader2,
-  CheckCircle2,
   ShieldCheck,
-  RefreshCw,
-  Power,
   Lock,
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
+import { useModalA11y } from "@/hooks/useModalA11y";
+import { errorMessageOf, toUserErrorMessage } from "@/lib/user-error-message";
+import type { EmployeeMetric, ProfileEmployee, ProfileWorkLog } from "@/types/admin";
+import type { EditableWorkLog } from "./EditWorkLogModal";
 
 interface LocationItem {
   id: string;
@@ -33,20 +31,19 @@ interface LocationItem {
 interface EmployeeProfile360ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  employee?: any | null;
+  employee?: EmployeeMetric["employee"] | null;
   employeeId?: string | null;
   locations: LocationItem[];
-  onEditEmployee: (emp: any) => void;
-  onEditWorkLog: (log: any, emp: any) => void;
+  onEditEmployee: (emp: EmployeeMetric["employee"]) => void;
+  onEditWorkLog: (log: EditableWorkLog, emp: EmployeeMetric["employee"]) => void;
   onDataChanged?: () => void;
 }
 
-export default function EmployeeProfile360Modal({
+export function EmployeeProfile360Modal({
   isOpen,
   onClose,
   employee,
   employeeId,
-  locations,
   onEditEmployee,
   onEditWorkLog,
   onDataChanged,
@@ -55,7 +52,7 @@ export default function EmployeeProfile360Modal({
   const targetId = employeeId || employee?.id;
 
   const [data, setData] = useState<{
-    employee: any;
+    employee: ProfileEmployee;
     metrics: {
       totalHoursWorked: number;
       totalOvertimeHours: number;
@@ -83,8 +80,8 @@ export default function EmployeeProfile360Modal({
         throw new Error(json.error || "Error al cargar el perfil del colaborador");
       }
       setData(json);
-    } catch (err: any) {
-      setError(err?.message || "Ocurrió un error al cargar la información");
+    } catch (err) {
+      setError(errorMessageOf(err) || "Ocurrió un error al cargar la información");
     } finally {
       setLoading(false);
     }
@@ -96,9 +93,11 @@ export default function EmployeeProfile360Modal({
     }
   }, [isOpen, targetId]);
 
+  const dialogA11y = useModalA11y(isOpen && Boolean(targetId), onClose);
+
   if (!isOpen || !targetId) return null;
 
-  const handleDeleteShift = async (shift: any) => {
+  const handleDeleteShift = async (shift: ProfileWorkLog) => {
     const dateFormatted = new Date(shift.date).toLocaleDateString("es-CO", {
       timeZone: "UTC",
       day: "2-digit",
@@ -126,10 +125,8 @@ export default function EmployeeProfile360Modal({
       if (onDataChanged) {
         onDataChanged();
       }
-    } catch (err: any) {
-      const msg = err?.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       toast.error(msg);
     } finally {
       setDeletingId(null);
@@ -143,17 +140,17 @@ export default function EmployeeProfile360Modal({
   const hourlyRate = emp?.baseSalary ? emp.baseSalary / 210 : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-5 animate-in fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-5xl max-h-[90vh] overflow-hidden flex flex-col border border-slate-200 animate-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-5">
+      <div {...dialogA11y.dialogProps} className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-5xl max-h-[90vh] overflow-hidden flex flex-col border border-slate-200">
         {/* Cabecera Corporativa 360 */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-amber-500 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-orange-600 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shrink-0">
               <User className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <h2 className="text-sm sm:text-base font-bold text-white tracking-wide truncate">
+                <h2 id={dialogA11y.titleId} className="text-sm sm:text-base font-bold text-white tracking-wide truncate">
                   Perfil 360°
                 </h2>
                 {emp?.role && (
@@ -197,12 +194,12 @@ export default function EmployeeProfile360Modal({
               </button>
             )}
 
-            <button
+            <button aria-label="Cerrar"
               type="button"
               onClick={onClose}
               className="text-slate-400 hover:text-white p-1.5 rounded-lg transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X aria-hidden="true" className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -334,7 +331,7 @@ export default function EmployeeProfile360Modal({
                     <Briefcase className="w-4 h-4 text-slate-600" />
                     <span>Historial de Turnos ({workLogs.length})</span>
                   </h3>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="hidden sm:inline text-[11px] text-slate-400">
                     Edita horarios o elimina registros directamente desde esta tabla
                   </span>
                 </div>
@@ -344,7 +341,95 @@ export default function EmployeeProfile360Modal({
                     Este colaborador aún no cuenta con turnos registrados.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-xs">
+                  <>
+                  <div className="sm:hidden divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
+                    {workLogs.map((log) => {
+                      const dateStr = new Date(log.date).toLocaleDateString("es-CO", {
+                        timeZone: "UTC",
+                        weekday: "short",
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      });
+
+                      return (
+                        <article key={log.id} className="space-y-3 p-3.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-slate-900">{dateStr}</p>
+                              <p className="text-sm font-bold text-slate-800">{log.shiftType}</p>
+                              <p className="wrap-break-word text-[11px] font-mono text-slate-600">
+                                {log.shiftType === "DESCANSO"
+                                  ? "Descanso de Ley"
+                                  : log.startTime2
+                                    ? `${log.startTime1}-${log.endTime1} / ${log.startTime2}-${log.endTime2}`
+                                    : `${log.startTime1}-${log.endTime1}`}
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <p className="text-[10px] font-bold uppercase text-slate-500">Liquidado</p>
+                              <p className="font-mono text-sm font-black text-slate-900">
+                                ${log.totalPayment.toLocaleString("es-CO")}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs">
+                            <div>
+                              <p className="text-[10px] font-semibold text-slate-500">Horas</p>
+                              <p className="font-bold text-slate-800">{log.hoursWorked} hrs</p>
+                            </div>
+                            <div>
+                              <p className="text-[10px] font-semibold text-slate-500">Festivo</p>
+                              <p className="font-bold text-slate-800">{log.isHoliday ? "Sí" : "No"}</p>
+                            </div>
+                            <div className="col-span-2 min-w-0">
+                              <p className="text-[10px] font-semibold text-slate-500">Sede · Auditado por</p>
+                              <p className="wrap-break-word text-slate-700">
+                                {log.location?.name || "Sin sede"} · {log.updatedBy || log.authorizedBy || "-"}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex min-h-11 items-center justify-between gap-2">
+                            {log.isClosed ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800">
+                                <Lock className="h-3.5 w-3.5" /> Quincena cerrada
+                              </span>
+                            ) : (
+                              <div className="ml-auto flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => onEditWorkLog(log, emp)}
+                                  title="Editar turno"
+                                  aria-label="Editar turno"
+                                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteShift(log)}
+                                  disabled={deletingId === log.id}
+                                  title="Eliminar turno"
+                                  aria-label="Eliminar turno"
+                                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-40"
+                                >
+                                  {deletingId === log.id ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="h-4 w-4" />
+                                  )}
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  <div className="hidden sm:block overflow-x-auto border border-slate-200 rounded-xl shadow-xs">
                     <table className="w-full text-left text-xs text-slate-600 whitespace-nowrap">
                       <thead className="bg-slate-800 text-slate-100 uppercase tracking-wider text-[10px] font-bold border-b border-slate-700">
                         <tr>
@@ -360,7 +445,7 @@ export default function EmployeeProfile360Modal({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 font-medium bg-white">
-                        {workLogs.map((log: any) => {
+                        {workLogs.map((log) => {
                           const dateObj = new Date(log.date);
                           const dateStr = dateObj.toLocaleDateString("es-CO", {
                             timeZone: "UTC",
@@ -460,6 +545,7 @@ export default function EmployeeProfile360Modal({
                       </tbody>
                     </table>
                   </div>
+                  </>
                 )}
               </div>
             </>

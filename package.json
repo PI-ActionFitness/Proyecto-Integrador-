@@ -2,11 +2,13 @@
   "name": "planilla-mvp",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "postinstall": "prisma generate",
     "db:reset-demo": "npx tsx prisma/reset-demo.ts",
@@ -14,38 +16,40 @@
     "restore": "bash scripts/restore-db.sh"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.6",
-    "@prisma/client": "^6.4.1",
+    "@hookform/resolvers": "^7.0.16",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "bcryptjs": "^3.0.3",
-    "clsx": "^2.1.1",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
-    "lucide-react": "^1.16.0",
-    "next": "^15.1.12",
+    "lucide-react": "^1.91.0",
+    "next": "^16.5.1",
     "next-auth": "^4.24.15",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-hook-form": "^7.92.0",
-    "recharts": "^3.10.1",
-    "tailwind-merge": "^3.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.93.0",
+    "recharts": "^3.11.3",
     "xlsx-js-style": "^1.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/bcryptjs": "^2.4.6",
-    "@types/node": "^22.13.5",
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4",
-    "@types/supertest": "^7.2.1",
-    "autoprefixer": "^10.6.2",
-    "postcss": "^8.5.3",
-    "prisma": "^6.4.1",
-    "supertest": "^7.3.2",
-    "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.3",
-    "vitest": "^4.1.12"
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "dotenv": "^18.0.10",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.1",
+    "postcss": "^8.5.35",
+    "prisma": "^7.10.1",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   },
-  "prisma": {
-    "seed": "npx tsx prisma/seed.ts"
+  "overrides": {
+    "effect": "3.22.6"
   }
 }
