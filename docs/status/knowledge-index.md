@@ -7,6 +7,7 @@ La documentación canónica vive en `docs/`. Las fuentes heredadas permanecen te
 | Tema | Destino canónico | Fuente |
 |---|---|---|
 | Requisitos y SRS | [product/requirements.md](../product/requirements.md) | `nomiflex-docs /nomiflex-cerebro-docs/Reglas-de-negocio-Nomiflex.md` |
+| Reglas de negocio implementadas | [product/business-rules.md](../product/business-rules.md) | Extraídas de endpoints y servicios de `frontend @ 7ee22d7` |
 | Backlog | [product/PRODUCT_BACKLOG.md](../product/PRODUCT_BACKLOG.md) | `PRODUCT_BACKLOG.md` heredado |
 | Arquitectura de sistema | [architecture/system.md](../architecture/system.md) | `arquitectura.md` heredado |
 | Modelo de datos | [architecture/data-model.md](../architecture/data-model.md) | `modelo-datos.md` heredado |
@@ -20,6 +21,7 @@ La documentación canónica vive en `docs/`. Las fuentes heredadas permanecen te
 | Despliegue | [operations/deployment.md](../operations/deployment.md) | `operacion-despliegue.md` heredado |
 | Seguridad | [operations/security.md](../operations/security.md) | `permisos-seguridad.md` heredado |
 | Pruebas | [quality/testing-strategy.md](../quality/testing-strategy.md) | `estrategia-pruebas.md` heredado |
+| Auditoría API y seguridad | [audits/backend/2026-12-17-api-security-review.md](../audits/backend/2026-12-17-api-security-review.md) | Revisión estática de los 17 Route Handlers y auth/proxy en `frontend @ 7ee22d7` |
 | Baseline técnica | [audits/baseline/2026-12-16-technical-baseline.md](../audits/baseline/2026-12-16-technical-baseline.md) | `frontend/docs/baseline/` |
 | Auditoría visual | [audits/frontend/2026-12-16-visual-audit.md](../audits/frontend/2026-12-16-visual-audit.md) | `frontend/docs/audits/` |
 | Trello vs código | [audits/frontend/2026-12-17-trello-vs-code.md](../audits/frontend/2026-12-17-trello-vs-code.md) | `frontend/docs/audits/` |
