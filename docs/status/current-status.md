@@ -15,7 +15,7 @@
 | `feature/docs` | `2bfeec575087` |
 | `feature/current-status` | `96cf232b9fe2` |
 | `feature/locations-management` | `a0025728a2d3` |
-| `docs/restructure` | Rama creada para esta reorganización. |
+| `docs/restructure` | `b977068bf9be` |
 
 ## Divergencia documental y frontend
 
@@ -68,6 +68,13 @@ La rama documental debe integrarse primero mediante PR revisable. La estabilizac
 
 No se leyeron todos los route handlers ni todos los archivos de pruebas. No se ejecutaron `npm test`, `npm run lint`, `npm run typecheck` ni `npm run build`. Las métricas heredadas de 113 tests y lint/typecheck deben tratarse como históricas hasta una nueva ejecución.
 
+
+## Pull Request documental
+
+- PR [#1 — Reorganización de documentación](https://github.com/PI-ActionFitness/Proyecto-Integrador-/pull/1), abierto en borrador contra `feature/docs`.
+- HEAD de `docs/restructure`: `b977068bf9be0aecde427efc24720d3e1c68ce1d`.
+- Comparación remota: 56 commits por delante, 0 por detrás; 38 archivos añadidos, 0 modificados/eliminados en el diff.
+- GitHub reporta estado de merge `clean`; no se ha ejecutado el merge.
 
 ## Revisión API y seguridad
 
