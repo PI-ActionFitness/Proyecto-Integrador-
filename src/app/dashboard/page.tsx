@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { CURRENT_TENANT } from "@/lib/tenant";
 import { useSession } from "next-auth/react";
 import { Employee, WorkLog } from "@/types/payroll";
-import WorkLogForm from "@/components/WorkLogForm";
+import { WorkLogForm } from "@/components/worklog";
 import WorkLogTable from "@/components/WorkLogTable";
 import NewEmployeeModal from "@/components/NewEmployeeModal";
-import PaySlipModal from "@/components/PaySlipModal";
+import { PaySlipModal } from "@/components/payslip";
 import ChangePasswordModal from "@/components/ChangePasswordModal";
 import { UserPlus, ReceiptText, KeyRound, Loader2 } from "lucide-react";
 

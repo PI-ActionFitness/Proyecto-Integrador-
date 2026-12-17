@@ -19,8 +19,8 @@ import {
   BarChart3,
 } from "lucide-react";
 import { generatePayrollPDF } from "@/lib/pdf";
-import PaySlipModal from "@/components/PaySlipModal";
-import QuincenalPayrollView from "@/components/QuincenalPayrollView";
+import { PaySlipModal } from "@/components/payslip";
+import { QuincenalPayrollView } from "@/components/payroll";
 import PendingRequestsView from "@/components/PendingRequestsView";
 import BulkEmployeeUploadModal from "@/components/BulkEmployeeUploadModal";
 import EditEmployeeModal from "@/components/EditEmployeeModal";
