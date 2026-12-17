@@ -43,17 +43,23 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast, success, error, info }}>
       {children}
-      {/* Toast Floating Container (Verde flotante para confirmaciones) */}
-      <div className="fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm pointer-events-none">
+      {/* Región viva permanente: los lectores de pantalla anuncian cada notificación nueva */}
+      <div
+        aria-live="polite"
+        aria-relevant="additions"
+        aria-label="Notificaciones"
+        className="fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm pointer-events-none"
+      >
         {toasts.map((t) => (
           <div
             key={t.id}
+            role={t.type === "error" ? "alert" : "status"}
             className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border text-xs font-bold transition-all transform duration-200 ${
               t.type === "success"
                 ? "bg-emerald-600 text-white border-emerald-500 shadow-emerald-950/20"
                 : t.type === "error"
                 ? "bg-red-600 text-white border-red-500 shadow-red-950/20"
-                : "bg-slate-900 text-amber-400 border-slate-800 shadow-slate-950/20"
+                : "bg-slate-900 text-white border-slate-800 shadow-slate-950/20"
             }`}
           >
             {t.type === "success" && <CheckCircle2 className="w-5 h-5 text-white shrink-0" />}
@@ -63,9 +69,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => removeToast(t.id)}
-              className="p-1 rounded-lg hover:bg-white/20 transition-colors text-white/80 hover:text-white shrink-0 cursor-pointer"
+              aria-label="Cerrar notificación"
+              className="p-1.5 rounded-lg hover:bg-white/20 transition-colors text-white/80 hover:text-white shrink-0 cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
         ))}

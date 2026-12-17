@@ -216,6 +216,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-17 | V3: toasts anunciados por lectores de pantalla (región `aria-live`) |
 | 2026-12-17 | E2.7: fechas de "hoy" en hora de Colombia |
 | 2026-12-17 | E2.0: parámetros legales 2027 por año y recargo dominical por fecha |
 | 2026-12-17 | Limpieza (`34d582a`) y división de los 3 componentes gigantes sin cambio de comportamiento (snapshots de caracterización idénticos). Nuevo hallazgo E2.7 (fecha en UTC); C3 confirmado con funciones aisladas |
