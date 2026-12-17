@@ -6,7 +6,7 @@ Esta sección describe qué problema resuelve Nomiflex, para quién, qué reglas
 
 - [Requisitos](./requirements.md): SRS y alcance del producto.
 - [Backlog](./PRODUCT_BACKLOG.md): épicas, historias, prioridad y estado documentado.
-- **Reglas de negocio:** actualmente forman parte del SRS. La extracción a un documento independiente queda pendiente para evitar duplicar reglas o alterar su significado durante una migración mecánica.
+- [Reglas de negocio](./business-rules.md): comportamiento observado en los endpoints y servicios de turno/nómina. Describe implementación actual, no certifica cumplimiento legal.
 
 ## Distinción obligatoria
 
