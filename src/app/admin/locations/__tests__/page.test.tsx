@@ -163,4 +163,27 @@ describe("AdminLocationsPage (/admin/locations) — RTL", () => {
       expect(screen.getByText("No tienes sedes registradas todavía")).toBeInTheDocument();
     });
   });
+
+  it("si GET /api/locations falla (500), llama fetch una sola vez, muestra estado de error con Reintentar y NO muestra empty state", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ success: false, error: "Error al consultar las sedes" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    render(
+      <ToastProvider>
+        <AdminLocationsPage />
+      </ToastProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("No se pudieron cargar las sedes")).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole("button", { name: /Reintentar/i })).toBeInTheDocument();
+    expect(screen.queryByText("No tienes sedes registradas todavía")).not.toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
 });

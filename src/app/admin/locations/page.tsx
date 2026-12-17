@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -14,6 +14,7 @@ import {
   Loader2,
   Building2,
   AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import NewLocationModal from "@/components/NewLocationModal";
@@ -31,19 +32,31 @@ export default function AdminLocationsPage() {
 
   const [locations, setLocations] = useState<ManagedLocation[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [isNewModalOpen, setIsNewModalOpen] = useState<boolean>(false);
   const [editingLocation, setEditingLocation] = useState<ManagedLocation | null>(null);
   const [confirmDeleteLocation, setConfirmDeleteLocation] = useState<ManagedLocation | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const hasShownErrorRef = useRef(false);
+
+  const isAdminAuthenticated =
+    status === "authenticated" && session?.user?.role === "ADMIN";
+
   useEffect(() => {
     if (status === "authenticated" && session?.user?.role !== "ADMIN") {
       router.push("/login?callbackUrl=/admin/locations&error=AccessDenied");
     }
-  }, [status, session, router]);
+  }, [status, session?.user?.role, router]);
 
-  const fetchLocations = useCallback(async () => {
+  const fetchLocations = useCallback(async (isManualRetry = false) => {
     setLoading(true);
+    setFetchError(null);
+    if (isManualRetry) {
+      hasShownErrorRef.current = false;
+    }
     try {
       const res = await fetch("/api/locations", { cache: "no-store" });
       const data = await res.json();
@@ -52,20 +65,25 @@ export default function AdminLocationsPage() {
       }
       if (Array.isArray(data)) {
         setLocations(data);
+        hasShownErrorRef.current = false;
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Error cargando sedes.";
-      toast.error(msg);
+      const msg = err instanceof Error ? err.message : "Error al consultar las sedes.";
+      setFetchError(msg);
+      if (!hasShownErrorRef.current) {
+        hasShownErrorRef.current = true;
+        toastRef.current.error(msg);
+      }
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, []);
 
   useEffect(() => {
-    if (status === "authenticated" && session?.user?.role === "ADMIN") {
+    if (isAdminAuthenticated) {
       void fetchLocations();
     }
-  }, [status, session, fetchLocations]);
+  }, [isAdminAuthenticated, fetchLocations]);
 
   const handleToggleActive = async (loc: ManagedLocation) => {
     setBusyId(loc.id);
@@ -172,6 +190,24 @@ export default function AdminLocationsPage() {
             <div className="p-12 flex flex-col items-center justify-center gap-2 text-slate-500">
               <Loader2 className="w-6 h-6 text-amber-500 animate-spin" />
               <p className="text-xs font-semibold">Cargando sedes de la empresa...</p>
+            </div>
+          ) : fetchError ? (
+            <div className="p-12 text-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <h2 className="text-sm font-bold text-slate-900">
+                No se pudieron cargar las sedes
+              </h2>
+              <p className="text-xs text-red-700 max-w-sm mx-auto">{fetchError}</p>
+              <button
+                type="button"
+                onClick={() => void fetchLocations(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reintentar</span>
+              </button>
             </div>
           ) : locations.length === 0 ? (
             <div className="p-12 text-center space-y-3">
