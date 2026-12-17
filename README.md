@@ -55,8 +55,12 @@ src/
  │   ├── login/         # Acceso de colaboradores y gerencia
  │   ├── register/      # Registro público de colaboradores
  │   └── api/           # Endpoints (work-logs, payroll-periods)
- ├── components/        # Componentes UI (PaySlipModal, Dashboard)
- ├── lib/               # Lógica pura (calculations.ts, payslip-pdf.ts)
+ ├── components/        # UI por funcionalidad (ver docs/architecture/componentes.md)
+ │   ├── shell/         # Marco de la app: barra lateral, cabecera pública, tema
+ │   ├── payslip/       # Desprendible de nómina
+ │   ├── payroll/       # Liquidación quincenal de la empresa
+ │   └── worklog/       # Registro de turnos
+ ├── lib/               # Lógica pura (calculations.ts, constants.ts, payslip-pdf.ts, tenant.ts)
  └── prisma/            # Esquema de DB y migraciones
 ```
 
@@ -105,7 +109,11 @@ Para ejecutar el proyecto, necesitas crear un archivo `.env` basado en esta tabl
 
 El proyecto cuenta con una suite completa de pruebas automatizadas con **Vitest** (`src/lib/__tests__/calculations.test.ts`) que simula 11 escenarios y volantes de pago reales de la empresa, verificando la coincidencia matemática al centavo ($0 pesos de diferencia) y el ajuste exacto de recargo nocturno de 26h ($75.873 COP).
 
+Además, `src/components/__tests__/` guarda snapshots de caracterización del desprendible, la liquidación quincenal y el formulario de turnos, y cada carpeta de `src/components/` prueba sus cálculos puros.
+
 *   `npm run test`: Ejecuta la suite de pruebas unitarias y de integración con Vitest.
+*   `npm run typecheck`: Verifica los tipos de TypeScript sin compilar.
+*   `npm run lint`: Revisa el código con ESLint.
 *   `npm run dev`: Servidor en modo desarrollo con recarga rápida.
 *   `npm run build`: Compila el proyecto para producción y valida tipos TypeScript.
 *   `npm run db:reset-demo`: Resetea turnos y colaboradores demo post-presentación gerencial.
