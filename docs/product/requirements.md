@@ -8,6 +8,8 @@
 
 > **Nota de estado (2026-12-17, rama `frontend` @ `53fb943`, árbol limpio):** este SRS describe el producto objetivo (SaaS multitenant). La implementación actual en `nomina-action-fitness` es una aplicación funcional **single-tenant dedicada a Action Fitness** (0 usos de `any`, 113 tests, lint 0 errores/22 warnings): el gimnasio activo sale de `CURRENT_TENANT` (`src/lib/tenant.ts`) y todavía no existen `Company`/`Organization` ni aislamiento por `tenantId`. El plan para llegar a multitenancy es la Etapa 5 de `docs/baseline/2026-12-16-auditoria-baseline.md`; los pendientes inmediatos están en `docs/ESTADO-ACTUAL.md`. Las funcionalidades y reglas ya implementadas se resumen en §4.1.
 
+> **Revalidación de implementación:** para el estado del código, usar [estado actual](../status/current-status.md) y [auditoría API y seguridad](../audits/backend/2026-12-17-api-security-review.md), contrastados con `frontend @ 7ee22d7`. Las métricas y referencias de commit incluidas en la nota heredada de arriba corresponden a un corte anterior y no se han reejecutado.
+
 ---
 
 ## 1. INTRODUCCIÓN
