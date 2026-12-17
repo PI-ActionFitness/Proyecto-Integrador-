@@ -106,11 +106,11 @@ export default function EmployeeFortnightStatusPanel({
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/locations")
+    fetch("/api/locations?activeOnly=true")
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) {
-          setLocations(data);
+          setLocations(data.filter((loc: LocationOption) => loc.isActive !== false));
         }
       })
       .catch((err) => console.error("Error cargando sedes:", err));
@@ -271,7 +271,7 @@ export default function EmployeeFortnightStatusPanel({
             <option value="ALL">Todas las sedes</option>
             {locations.map((loc) => (
               <option key={loc.id} value={loc.id}>
-                {loc.isActive === false ? `${loc.name} (inactiva)` : loc.name}
+                {loc.name}
               </option>
             ))}
           </select>

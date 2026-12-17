@@ -187,8 +187,12 @@ Todos los endpoints en `/src/app/api/**` deben responder bajo un contrato JSON u
 
 ### Reglas de Negocio
 1. **Protección de última sede activa:** Un `ADMIN` no puede desactivar ni eliminar la última sede activa de su empresa (`400 Bad Request`).
-2. **Desactivación segura (auditoría):** Al desactivar una sede (`isActive = false`), no se puede asignar a empleados nuevos (`NewEmployeeModal` / `EditEmployeeModal`) ni registrar turnos nuevos (`WorkLogForm` bloquea el registro si la sede asignada al colaborador está inactiva), pero el historial de turnos y filtros de consulta (`EmployeeFortnightStatusPanel`, marcada como `(inactiva)`) permanecen intactos.
-3. **Decisión MVP para `SUPER_ADMIN`:** Para mantener el aislamiento del MVP simple y sin mutaciones cruzadas accidentales, los endpoints de `/api/locations` y la vista `/admin/locations` bloquean el acceso a `SUPER_ADMIN` con `403 Forbidden`, reservando la gestión operativa de sucursales exclusivamente al `ADMIN` de cada empresa.
+2. **Desactivación segura (auditoría):** Al desactivar una sede (`isActive = false`), no aparece en los selectores de sedes activas (`WorkLogForm`, `NewEmployeeModal`, `EditEmployeeModal` y `EmployeeFortnightStatusPanel`) y `WorkLogForm` bloquea el registro con un aviso si la sede asignada al colaborador fue desactivada; los registros históricos permanecen intactos en BD para auditoría.
+3. **Decisión MVP para `SUPER_ADMIN`:** Para mantener el aislamiento del MVP simple y sin mutaciones cruzadas accidentales, los endpoints de `/api/locations` y la vista `/admin/locations` bloquean el acceso a `SUPER_ADMIN` con `403 Forbidden` (y redirigen en UI), reservando la gestión operativa de sucursales exclusivamente al `ADMIN` de cada empresa.
+
+### Deuda Técnica Conocida
+- **Tenant legacy (`companyId = "default"`):** Las 4 sedes legacy de Action Fitness y el admin actual usan `companyId = 'default'`. Cuando se implemente el onboarding real (HU-01), se debe migrar a UUID real de `Company` antes de exponer el SaaS a nuevos clientes.
+- **Actualización de dependencias en `package.json`:** La actualización a Next.js `16.5.1`, React `19.3.1`, Prisma `7.10.1` (`@prisma/adapter-pg`), Tailwind CSS `4.3.5`, TypeScript `6.0.2` y Vitest `5.1.2` proviene de la sincronización con la rama oficial del equipo `origin/frontend` (`chore: actualizar dependencias` + nuevo diseño visual, Landing Page y `/dashboard`), complementada con `@testing-library/react`, `@testing-library/jest-dom` y `jsdom` para pruebas automatizadas de UI.
 
 ---
 

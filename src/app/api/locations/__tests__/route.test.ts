@@ -217,4 +217,88 @@ describe("API Gestión de Sedes (/api/locations y /api/locations/[id])", () => {
     const noCompRes = await GET(new Request("http://localhost:3000/api/locations"));
     expect(noCompRes.status).toBe(403);
   });
+
+  it("DELETE /api/locations/[id]: devuelve 409 con WorkLog asociados, 400 si es la última sede activa y 403 si es de otra empresa", async () => {
+    // 1. Con WorkLog asociados (0 empleados, 2 turnos) -> 409
+    getServerSessionMock.mockResolvedValueOnce({
+      user: { id: "u-admin", role: "ADMIN", companyId: "comp-1" },
+    });
+    findUniqueMock.mockResolvedValueOnce({
+      id: "loc-logs",
+      companyId: "comp-1",
+      name: "Sede Histórica",
+      costCenterCode: "044",
+      isActive: true,
+      _count: { employees: 0, workLogs: 2 },
+    });
+    const logsRes = await DELETE(
+      makeJsonReq("http://localhost:3000/api/locations/loc-logs", "DELETE"),
+      { params: Promise.resolve({ id: "loc-logs" }) }
+    );
+    expect(logsRes.status).toBe(409);
+
+    // 2. Vacía pero última sede activa -> 400
+    getServerSessionMock.mockResolvedValueOnce({
+      user: { id: "u-admin", role: "ADMIN", companyId: "comp-1" },
+    });
+    findUniqueMock.mockResolvedValueOnce({
+      id: "loc-last",
+      companyId: "comp-1",
+      name: "Única Sede",
+      costCenterCode: "001",
+      isActive: true,
+      _count: { employees: 0, workLogs: 0 },
+    });
+    countMock.mockResolvedValueOnce(1);
+    const lastRes = await DELETE(
+      makeJsonReq("http://localhost:3000/api/locations/loc-last", "DELETE"),
+      { params: Promise.resolve({ id: "loc-last" }) }
+    );
+    expect(lastRes.status).toBe(400);
+
+    // 3. Sede de otra empresa -> 403
+    getServerSessionMock.mockResolvedValueOnce({
+      user: { id: "u-admin", role: "ADMIN", companyId: "comp-1" },
+    });
+    findUniqueMock.mockResolvedValueOnce({
+      id: "loc-foreign",
+      companyId: "comp-2",
+      name: "Sede Ajena",
+      costCenterCode: "777",
+      isActive: true,
+      _count: { employees: 0, workLogs: 0 },
+    });
+    const foreignRes = await DELETE(
+      makeJsonReq("http://localhost:3000/api/locations/loc-foreign", "DELETE"),
+      { params: Promise.resolve({ id: "loc-foreign" }) }
+    );
+    expect(foreignRes.status).toBe(403);
+    expect(deleteMock).not.toHaveBeenCalled();
+  });
+
+  it("POST / PATCH / DELETE: bloquean a SUPER_ADMIN con 403", async () => {
+    getServerSessionMock.mockResolvedValue({
+      user: { id: "u-super", role: "SUPER_ADMIN", companyId: "comp-1" },
+    });
+
+    const postRes = await POST(
+      makeJsonReq("http://localhost:3000/api/locations", "POST", {
+        name: "Sede Super",
+        costCenterCode: "111",
+      })
+    );
+    expect(postRes.status).toBe(403);
+
+    const patchRes = await PATCH(
+      makeJsonReq("http://localhost:3000/api/locations/loc-1", "PATCH", { name: "X" }),
+      { params: Promise.resolve({ id: "loc-1" }) }
+    );
+    expect(patchRes.status).toBe(403);
+
+    const delRes = await DELETE(
+      makeJsonReq("http://localhost:3000/api/locations/loc-1", "DELETE"),
+      { params: Promise.resolve({ id: "loc-1" }) }
+    );
+    expect(delRes.status).toBe(403);
+  });
 });

@@ -186,4 +186,32 @@ describe("AdminLocationsPage (/admin/locations) — RTL", () => {
     expect(screen.queryByText("No tienes sedes registradas todavía")).not.toBeInTheDocument();
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
+
+  it("SUPER_ADMIN en /admin/locations es redirigido con AccessDenied", async () => {
+    const pushMock = vi.fn();
+    useRouterMock.mockReturnValue({ push: pushMock, replace: vi.fn() });
+    useSessionMock.mockReturnValue({
+      status: "authenticated",
+      data: {
+        user: {
+          id: "u-super",
+          name: "Super Admin",
+          role: "SUPER_ADMIN",
+          companyId: "comp-1",
+        },
+      },
+    });
+
+    render(
+      <ToastProvider>
+        <AdminLocationsPage />
+      </ToastProvider>
+    );
+
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith(
+        "/login?callbackUrl=/admin/locations&error=AccessDenied"
+      );
+    });
+  });
 });
