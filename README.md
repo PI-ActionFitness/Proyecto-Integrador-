@@ -55,8 +55,12 @@ src/
  │   ├── login/         # Acceso de colaboradores y gerencia
  │   ├── register/      # Registro público de colaboradores
  │   └── api/           # Endpoints (work-logs, payroll-periods)
- ├── components/        # Componentes UI (PaySlipModal, Dashboard)
- ├── lib/               # Lógica pura (calculations.ts, payslip-pdf.ts)
+ ├── components/        # UI por funcionalidad (ver docs/architecture/componentes.md)
+ │   ├── shell/         # Marco de la app: barra lateral, cabecera pública, tema
+ │   ├── payslip/       # Desprendible de nómina
+ │   ├── payroll/       # Liquidación quincenal de la empresa
+ │   └── worklog/       # Registro de turnos
+ ├── lib/               # Lógica pura (calculations.ts, constants.ts, payslip-pdf.ts, tenant.ts)
  └── prisma/            # Esquema de DB y migraciones
 ```
 
@@ -69,10 +73,9 @@ Para ejecutar el proyecto, necesitas crear un archivo `.env` basado en esta tabl
 | Variable | Descripción | Dónde obtenerla |
 | :--- | :--- | :--- |
 | `DATABASE_URL` | Cadena de conexión agrupada a PostgreSQL (Pooler / Transaction mode). | En el panel de [Neon.tech](https://neon.tech) o [Supabase](https://supabase.com). Formato: `postgresql://user:pass@host:6543/db?pgbouncer=true` |
-| `DIRECT_URL` | Cadena de conexión directa a PostgreSQL (Session mode, puerto 5432). Requerida por Prisma para migraciones y `db push`. | En el panel de Neon/Supabase ("Direct connection"). Formato: `postgresql://user:pass@host:5432/db` |
+| `DIRECT_URL` | Cadena de conexión directa a PostgreSQL (Session mode, puerto 5432). Requerida por Prisma para las migraciones. | En el panel de Neon/Supabase ("Direct connection"). Formato: `postgresql://user:pass@host:5432/db` |
 | `NEXTAUTH_SECRET` | Clave secreta para firmar y verificar tokens de sesión JWT en NextAuth. | Generar en consola con `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | URL canónica de despliegue de la aplicación. | `http://localhost:3000` en desarrollo o la URL de producción (ej. `https://nomina-action-fitness.vercel.app`) |
-| `NEXT_PUBLIC_ADMIN_PIN` *(opcional)* | PIN de seguridad predeterminado para el acceso 2FA de Administrador. | Por defecto `2828` |
 
 ---
 
@@ -87,11 +90,13 @@ Para ejecutar el proyecto, necesitas crear un archivo `.env` basado en esta tabl
 
 2. **Configurar variables de entorno:** Crea el `.env` (ver tabla arriba).
 
-3. **Sincronizar base de datos:**
+3. **Aplicar migraciones:**
    ```bash
    npx prisma generate
-   npx prisma db push
+   npx prisma migrate deploy
    ```
+
+   Para cambiar el schema, crea una migración con `npx prisma migrate dev --name <cambio>` y súbela junto con `schema.prisma`. No uses `prisma db push`: deja la base fuera del historial de `prisma/migrations` (el CI comprueba que migraciones y schema coincidan).
 
 4. **Levantar servidor:**
    ```bash
@@ -104,7 +109,11 @@ Para ejecutar el proyecto, necesitas crear un archivo `.env` basado en esta tabl
 
 El proyecto cuenta con una suite completa de pruebas automatizadas con **Vitest** (`src/lib/__tests__/calculations.test.ts`) que simula 11 escenarios y volantes de pago reales de la empresa, verificando la coincidencia matemática al centavo ($0 pesos de diferencia) y el ajuste exacto de recargo nocturno de 26h ($75.873 COP).
 
+Además, `src/components/__tests__/` guarda snapshots de caracterización del desprendible, la liquidación quincenal y el formulario de turnos, y cada carpeta de `src/components/` prueba sus cálculos puros.
+
 *   `npm run test`: Ejecuta la suite de pruebas unitarias y de integración con Vitest.
+*   `npm run typecheck`: Verifica los tipos de TypeScript sin compilar.
+*   `npm run lint`: Revisa el código con ESLint.
 *   `npm run dev`: Servidor en modo desarrollo con recarga rápida.
 *   `npm run build`: Compila el proyecto para producción y valida tipos TypeScript.
 *   `npm run db:reset-demo`: Resetea turnos y colaboradores demo post-presentación gerencial.

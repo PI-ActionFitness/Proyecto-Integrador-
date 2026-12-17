@@ -3,7 +3,7 @@
 import React from "react";
 import { SessionProvider } from "next-auth/react";
 
-export default function SessionProviderWrapper({
+export function SessionProviderWrapper({
   children,
 }: {
   children: React.ReactNode;

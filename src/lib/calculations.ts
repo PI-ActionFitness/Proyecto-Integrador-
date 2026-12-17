@@ -1,3 +1,4 @@
+import { getLegalParameters, getSundayHolidayMultiplier } from "./legal-parameters";
 import {
   PAYROLL_CONSTANTS,
   EXACT_SHIFTS,
@@ -84,7 +85,7 @@ export function splitDayAndNightMinutes(
     return { dayMinutes: 0, nightMinutes: 0, totalMinutes: 0 };
   }
 
-  let startMin = h1 * 60 + m1;
+  const startMin = h1 * 60 + m1;
   let endMin = h2 * 60 + m2;
 
   if (endMin < startMin) {
@@ -124,7 +125,7 @@ export function calculateMinutesBetween(startTime: string, endTime: string): num
 
   if (isNaN(h1) || isNaN(m1) || isNaN(h2) || isNaN(m2)) return 0;
 
-  let startMin = h1 * 60 + m1;
+  const startMin = h1 * 60 + m1;
   let endMin = h2 * 60 + m2;
 
   if (endMin < startMin) {
@@ -194,10 +195,14 @@ export function calculateNightSurcharge(
  * Aplica el valor hora con 4 decimales: (holidayHours * calculateHourlyRate(baseSalary) * 1.90)
  * Redondeo final al entero más cercano en pesos COP.
  */
-export function calculateHolidayPay(baseSalary: number, holidayHours: number): number {
+export function calculateHolidayPay(
+  baseSalary: number,
+  holidayHours: number,
+  shiftDate?: string | Date | null
+): number {
   if (baseSalary <= 0 || holidayHours <= 0) return 0;
   const hourlyRate = calculateHourlyRate(baseSalary);
-  const exact = holidayHours * hourlyRate * PAYROLL_CONSTANTS.HOLIDAY_MULTIPLIER;
+  const exact = holidayHours * hourlyRate * getSundayHolidayMultiplier(shiftDate);
   return Math.round(exact);
 }
 
@@ -216,8 +221,11 @@ export function calculateShiftWithTimes(
   startTime2?: string | null,
   endTime2?: string | null,
   isHoliday: boolean = false,
-  isNextDayHoliday: boolean = false
+  isNextDayHoliday: boolean = false,
+  shiftDate?: string | Date | null
 ): ShiftCalculationResult {
+  // Recargo dominical/festivo vigente en la fecha del turno (Ley 2466): 1.90x o 2.00x.
+  const holidayMultiplier = getSundayHolidayMultiplier(shiftDate);
   const hourlyRate = calculateHourlyRate(baseSalary);
   const s1 = normalizeTimeString(startTime1);
   const e1 = normalizeTimeString(endTime1);
@@ -264,7 +272,7 @@ export function calculateShiftWithTimes(
     const [h2, m2] = endStr.split(":").map(Number);
     if (isNaN(h1) || isNaN(m1) || isNaN(h2) || isNaN(m2)) return;
 
-    let startMin = h1 * 60 + m1;
+    const startMin = h1 * 60 + m1;
     let endMin = h2 * 60 + m2;
     if (endMin < startMin) endMin += 24 * 60; // cruce de medianoche
 
@@ -322,25 +330,25 @@ export function calculateShiftWithTimes(
 
   // Multiplicador base diurno
   const dayMultiplier = isHoliday
-    ? PAYROLL_CONSTANTS.HOLIDAY_MULTIPLIER
+    ? holidayMultiplier
     : PAYROLL_CONSTANTS.REGULAR_MULTIPLIER;
 
   // Pago de horas ordinarias diurnas (usando minutos exactos en punto flotante sin truncar)
   const regularDayPayment =
     (regDayRegularMinutes / 60) * hourlyRate * PAYROLL_CONSTANTS.REGULAR_MULTIPLIER +
-    (regDayHolidayMinutes / 60) * hourlyRate * PAYROLL_CONSTANTS.HOLIDAY_MULTIPLIER;
+    (regDayHolidayMinutes / 60) * hourlyRate * holidayMultiplier;
 
   // Pago de horas ordinarias nocturnas (Recargo Nocturno Ordinario 1.35x y Festivo RNF 2.25x)
   const regularNightPayment =
     (regNightRegularMinutes / 60) * hourlyRate * PAYROLL_CONSTANTS.NIGHT_ORDINARY_MULTIPLIER +
-    (regNightHolidayMinutes / 60) * hourlyRate * (PAYROLL_CONSTANTS.HOLIDAY_MULTIPLIER + PAYROLL_CONSTANTS.NIGHT_SURCHARGE_RATE);
+    (regNightHolidayMinutes / 60) * hourlyRate * (holidayMultiplier + PAYROLL_CONSTANTS.NIGHT_SURCHARGE_RATE);
 
   const regularPayment = regularDayPayment + regularNightPayment;
 
   // Pago de horas extras
   const overtimePayment =
     (otRegularMinutes / 60) * hourlyRate * PAYROLL_CONSTANTS.OVERTIME_DAY_MULTIPLIER +
-    (otHolidayMinutes / 60) * hourlyRate * (PAYROLL_CONSTANTS.HOLIDAY_MULTIPLIER * PAYROLL_CONSTANTS.OVERTIME_DAY_MULTIPLIER);
+    (otHolidayMinutes / 60) * hourlyRate * (holidayMultiplier * PAYROLL_CONSTANTS.OVERTIME_DAY_MULTIPLIER);
 
   const totalPayment = Math.round(regularPayment + overtimePayment);
 
@@ -400,14 +408,15 @@ export interface TransportAllowanceResult {
  */
 export function calculateTransportAllowance(
   baseSalary: number,
-  daysWorked: number = 30
+  daysWorked: number = 30,
+  year?: number
 ): TransportAllowanceResult {
-  const threshold =
-    PAYROLL_CONSTANTS.MAX_SMMLV_FOR_TRANSPORT *
-    PAYROLL_CONSTANTS.MINIMUM_WAGE_2026;
+  // Valores del año del periodo; sin año, los de 2026 (comportamiento previo).
+  const legal = getLegalParameters(year);
+  const threshold = legal.transportThreshold;
   const entitled = baseSalary <= threshold;
-  const monthlyAllowance = PAYROLL_CONSTANTS.TRANSPORT_ALLOWANCE_2026;
-  const dailyAllowance = Math.round((monthlyAllowance / 30) * 100) / 100;
+  const monthlyAllowance = legal.transportAllowance;
+  const dailyAllowance = legal.dailyTransportAllowance;
 
   if (!entitled) {
     return {
@@ -510,7 +519,7 @@ export function calculateDetailedShiftHours(
     const [h2, m2] = endStr.split(":").map(Number);
     if (isNaN(h1) || isNaN(m1) || isNaN(h2) || isNaN(m2)) return;
 
-    let startMin = h1 * 60 + m1;
+    const startMin = h1 * 60 + m1;
     let endMin = h2 * 60 + m2;
     if (endMin < startMin) endMin += 24 * 60; // cruce de medianoche
 

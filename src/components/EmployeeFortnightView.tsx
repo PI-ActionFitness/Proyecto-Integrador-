@@ -18,7 +18,7 @@ import {
   toColombiaIsoDate,
   toIsoDateUTC,
 } from "@/lib/fortnight-status";
-import EditWorkLogModal from "@/components/EditWorkLogModal";
+import { EditWorkLogModal } from "@/components/EditWorkLogModal";
 import type { EmployeePeriodFilter } from "@/components/EmployeeShiftHistoryModal";
 
 const WEEKDAYS_ES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];

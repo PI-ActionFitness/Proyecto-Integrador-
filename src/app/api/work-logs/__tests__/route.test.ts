@@ -1,7 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import { POST } from "../route";
 import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/prisma";
+
+// Las dependencias están mockeadas con vi.fn(); esto expone la API de mock con tipos.
+const asMock = (fn: unknown): Mock => fn as Mock;
 
 vi.mock("next-auth/next", () => ({
   getServerSession: vi.fn(),
@@ -29,7 +32,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
 
   it("1) Registro exitoso de turno: debe retornar HTTP 201 y el turno calculado", async () => {
     // 1. Mock de sesión activa como ADMIN
-    (getServerSession as any).mockResolvedValue({
+    asMock(getServerSession).mockResolvedValue({
       user: {
         id: "admin-1",
         email: "admin@actionfitness.com",
@@ -38,7 +41,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
     });
 
     // 2. Mock de empleado existente
-    (prisma.employee.findUnique as any).mockResolvedValue({
+    asMock(prisma.employee.findUnique).mockResolvedValue({
       id: "emp-1",
       name: "Milton Escamilla",
       role: "COACH",
@@ -47,13 +50,13 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
     });
 
     // 3. Mock de período abierto (no cerrado)
-    (prisma.payrollPeriod.findUnique as any).mockResolvedValue(null);
+    asMock(prisma.payrollPeriod.findUnique).mockResolvedValue(null);
 
     // 4. Mock de turnos previos del día (sin turnos previos)
-    (prisma.workLog.findMany as any).mockResolvedValue([]);
+    asMock(prisma.workLog.findMany).mockResolvedValue([]);
 
     // 5. Mock de creación de turno
-    (prisma.workLog.create as any).mockImplementation(({ data }: any) => {
+    asMock(prisma.workLog.create).mockImplementation(({ data }: { data: Record<string, unknown> }) => {
       return Promise.resolve({
         id: "log-1",
         ...data,
@@ -90,7 +93,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
 
   it("2) Rechazo de registro en quincena cerrada: debe retornar HTTP 403 Forbidden", async () => {
     // 1. Mock de sesión
-    (getServerSession as any).mockResolvedValue({
+    asMock(getServerSession).mockResolvedValue({
       user: {
         id: "admin-1",
         email: "admin@actionfitness.com",
@@ -99,7 +102,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
     });
 
     // 2. Mock de empleado
-    (prisma.employee.findUnique as any).mockResolvedValue({
+    asMock(prisma.employee.findUnique).mockResolvedValue({
       id: "emp-1",
       name: "Milton Escamilla",
       role: "COACH",
@@ -107,7 +110,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
     });
 
     // 3. Mock de quincena en estado CERRADA
-    (prisma.payrollPeriod.findUnique as any).mockResolvedValue({
+    asMock(prisma.payrollPeriod.findUnique).mockResolvedValue({
       id: "period-1",
       periodCode: "2026-10-Q1",
       status: "CERRADA",
@@ -136,7 +139,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
 
   it("3) Rechazo por solapamiento de turno: debe retornar HTTP 400 Bad Request si el horario se cruza", async () => {
     // 1. Mock de sesión
-    (getServerSession as any).mockResolvedValue({
+    asMock(getServerSession).mockResolvedValue({
       user: {
         id: "admin-1",
         email: "admin@actionfitness.com",
@@ -145,7 +148,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
     });
 
     // 2. Mock de empleado
-    (prisma.employee.findUnique as any).mockResolvedValue({
+    asMock(prisma.employee.findUnique).mockResolvedValue({
       id: "emp-1",
       name: "Milton Escamilla",
       role: "COACH",
@@ -153,10 +156,10 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
     });
 
     // 3. Mock de período abierto
-    (prisma.payrollPeriod.findUnique as any).mockResolvedValue(null);
+    asMock(prisma.payrollPeriod.findUnique).mockResolvedValue(null);
 
     // 4. Mock de turno preexistente en el mismo día (05:00 a 13:00)
-    (prisma.workLog.findMany as any).mockResolvedValue([
+    asMock(prisma.workLog.findMany).mockResolvedValue([
       {
         id: "log-existente",
         employeeId: "emp-1",
@@ -190,7 +193,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
   });
 
   it("4) Validación Zod en Backend: debe retornar HTTP 400 si el payload viola el esquema", async () => {
-    (getServerSession as any).mockResolvedValue({
+    asMock(getServerSession).mockResolvedValue({
       user: { id: "admin-1", email: "admin@actionfitness.com", role: "ADMIN" },
     });
 
@@ -215,23 +218,22 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
   });
 
   it("5) Bloqueo de doble registro (Race Condition P2002): debe retornar HTTP 400 controlado", async () => {
-    (getServerSession as any).mockResolvedValue({
+    asMock(getServerSession).mockResolvedValue({
       user: { id: "admin-1", email: "admin@actionfitness.com", role: "ADMIN" },
     });
 
-    (prisma.employee.findUnique as any).mockResolvedValue({
+    asMock(prisma.employee.findUnique).mockResolvedValue({
       id: "emp-1",
       name: "Milton Escamilla",
       role: "COACH",
       baseSalary: 1750905,
     });
-    (prisma.payrollPeriod.findUnique as any).mockResolvedValue(null);
-    (prisma.workLog.findMany as any).mockResolvedValue([]);
+    asMock(prisma.payrollPeriod.findUnique).mockResolvedValue(null);
+    asMock(prisma.workLog.findMany).mockResolvedValue([]);
 
     // Simular error P2002 de Prisma (Unique constraint violation)
-    const p2002Error: any = new Error("Unique constraint failed");
-    p2002Error.code = "P2002";
-    (prisma.workLog.create as any).mockRejectedValue(p2002Error);
+    const p2002Error = Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
+    asMock(prisma.workLog.create).mockRejectedValue(p2002Error);
 
     const request = new Request("http://localhost:3000/api/work-logs", {
       method: "POST",

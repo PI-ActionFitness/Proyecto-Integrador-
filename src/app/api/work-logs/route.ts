@@ -6,7 +6,6 @@ import { calculateShiftWithTimes } from "@/lib/calculations";
 import { isPeriodClosedForDate } from "@/lib/payroll-period-utils";
 import type { ShiftType } from "@/generated/prisma/client";
 import {
-  EXACT_SHIFTS,
   getShiftScheduleForDate,
   ShiftTypeValue,
   isColombianHolidayOrSunday,
@@ -15,6 +14,7 @@ import {
   PAYROLL_CONSTANTS,
 } from "@/lib/constants";
 import { WorkLogSchema } from "@/lib/validations";
+import { errorCodeOf, errorMessageOf } from "@/lib/user-error-message";
 
 export async function GET(request: Request) {
   try {
@@ -83,13 +83,13 @@ function getShiftIntervals(
     return [];
   }
   const intervals: TimeInterval[] = [];
-  let start1 = parseTimeToMinutes(s1);
+  const start1 = parseTimeToMinutes(s1);
   let end1 = parseTimeToMinutes(e1);
   if (end1 <= start1) end1 += 1440; // Turno nocturno que cruza medianoche
   intervals.push({ start: start1, end: end1 });
 
   if (isPartido && s2 && e2) {
-    let start2 = parseTimeToMinutes(s2);
+    const start2 = parseTimeToMinutes(s2);
     let end2 = parseTimeToMinutes(e2);
     if (end2 <= start2) end2 += 1440;
     intervals.push({ start: start2, end: end2 });
@@ -118,14 +118,16 @@ export async function POST(request: Request) {
     // Se ejecuta al inicio de la petición antes de cualquier otra validación
     try {
       WorkLogSchema.parse(body);
-    } catch (err: any) {
+    } catch (err) {
       const errorMsg =
-        err?.errors?.[0]?.message || err?.message || "Datos de turno inválidos";
+        (err as { errors?: Array<{ message?: string }> } | null)?.errors?.[0]?.message ||
+        errorMessageOf(err) ||
+        "Datos de turno inválidos";
       return NextResponse.json({ error: errorMsg }, { status: 400 });
     }
 
-    let {
-      employeeId,
+    // isHoliday del cliente se ignora: el festivo se detecta en el servidor.
+    const {
       locationId,
       date,
       shiftType,
@@ -134,9 +136,9 @@ export async function POST(request: Request) {
       startTime2,
       endTime2,
       authorizedBy,
-      isHoliday = false,
       authorizedNovedad = false,
     } = body;
+    let employeeId = body.employeeId;
 
     // REGLA DE SEGURIDAD:
     // Si es EMPLEADO, únicamente puede registrar turnos para su propio perfil
@@ -177,7 +179,6 @@ export async function POST(request: Request) {
 
     // VERIFICACIÓN DE PERÍODO / QUINCENA CERRADA:
     // Si la quincena de esta fecha ya fue cerrada por la Gerencia, se prohíbe crear turnos
-    const targetDateForPeriod = new Date(date);
     // BLOQUEO LEGAL POR CIERRE DE QUINCENA
     const periodCheck = await isPeriodClosedForDate(date, prisma);
     if (periodCheck.isClosed) {
@@ -256,6 +257,7 @@ export async function POST(request: Request) {
       e2,
       resolvedIsHoliday,
       isNextDayHoliday,
+      date,
     );
 
     // VALIDACIÓN LEGAL 1: El turno individual no puede exceder 2 horas extras
@@ -405,8 +407,8 @@ export async function POST(request: Request) {
       },
       { status: 201 },
     );
-  } catch (error: any) {
-    if (error?.code === "P2002") {
+  } catch (error) {
+    if (errorCodeOf(error) === "P2002") {
       return NextResponse.json(
         {
           error:

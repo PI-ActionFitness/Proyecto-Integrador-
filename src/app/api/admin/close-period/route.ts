@@ -107,7 +107,7 @@ export async function POST(request: Request) {
     const periodCode = `${year}-${String(month).padStart(2, "0")}-${periodType}`;
     const userEmail = session.user.email || "admin@actionfitness.com";
 
-    const { startDate, endDate, startDay, endDay } = getPeriodDateRange(year, month, periodType);
+    const { startDate, endDate, endDay } = getPeriodDateRange(year, month, periodType);
     const quincenaLabel = `${periodType === "Q1" ? "Quincena 1 (01 al 15)" : `Quincena 2 (16 al ${endDay})`} de ${month}/${year}`;
 
     // Consultar estado existente

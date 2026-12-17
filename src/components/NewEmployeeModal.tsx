@@ -6,6 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { UserPlus, X, Users, CreditCard, MapPin } from "lucide-react";
 import { EmployeeSchema, EmployeeFormData } from "@/lib/validations";
 import { useToast } from "@/components/ToastProvider";
+import { useModalA11y } from "@/hooks/useModalA11y";
+import { toUserErrorMessage } from "@/lib/user-error-message";
 
 interface ActiveLocation {
   id: string;
@@ -20,7 +22,7 @@ interface NewEmployeeModalProps {
   onEmployeeCreated: () => void;
 }
 
-export default function NewEmployeeModal({
+export function NewEmployeeModal({
   isOpen,
   onClose,
   onEmployeeCreated,
@@ -61,6 +63,8 @@ export default function NewEmployeeModal({
       .catch(() => {});
   }, [isOpen, setValue]);
 
+  const dialogA11y = useModalA11y(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const onSubmit = async (data: EmployeeFormData) => {
@@ -86,27 +90,25 @@ export default function NewEmployeeModal({
       reset();
       onEmployeeCreated();
       onClose();
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       toast.error(msg);
     }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-2 sm:p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col animate-in fade-in zoom-in-95">
+      <div {...dialogA11y.dialogProps} className="bg-white rounded-2xl shadow-xl w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col">
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-900 text-white flex justify-between items-center shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Users className="w-4 h-4 text-amber-400 shrink-0" />
-            <h3 className="font-bold text-sm truncate">Registrar Nuevo Colaborador</h3>
+            <h3 id={dialogA11y.titleId} className="font-bold text-sm truncate">Registrar Nuevo Colaborador</h3>
           </div>
-          <button
+          <button aria-label="Cerrar"
             onClick={onClose}
             className="text-slate-400 hover:text-white p-1 rounded-lg shrink-0 cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
 

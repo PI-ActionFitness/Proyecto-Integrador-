@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import * as XLSX from "xlsx-js-style";
 import bcrypt from "bcryptjs";
 import type { Role } from "@/generated/prisma/client";
-import { SMMLV_2026 } from "@/lib/constants";
+import { getBaseSalaryByRole } from "@/lib/constants";
 
 export async function POST(request: Request) {
   try {
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
 
     const firstSheetName = workbook.SheetNames[0];
     const sheet = workbook.Sheets[firstSheetName];
-    const rawRows = XLSX.utils.sheet_to_json<Record<string, any>>(sheet);
+    const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
 
     if (!rawRows || rawRows.length === 0) {
       return NextResponse.json(
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     }> = [];
 
     // Helper para buscar claves sin importar mayúsculas, minúsculas o tildes
-    const getVal = (row: Record<string, any>, possibleKeys: string[]): any => {
+    const getVal = (row: Record<string, unknown>, possibleKeys: string[]): unknown => {
       const rowKeys = Object.keys(row);
       for (const pk of possibleKeys) {
         const foundKey = rowKeys.find(
@@ -162,7 +162,7 @@ export async function POST(request: Request) {
       }
 
       // Normalización de Salario Base
-      let baseSalary = role === "COACH_PRO" ? 2_200_000 : SMMLV_2026;
+      let baseSalary = getBaseSalaryByRole(role);
       if (rawSalary !== undefined && rawSalary !== null) {
         const cleanSalaryStr = String(rawSalary).replace(/[^\d]/g, "");
         const parsedSalary = parseFloat(cleanSalaryStr);
@@ -235,7 +235,7 @@ export async function POST(request: Request) {
           email,
           salary: baseSalary,
         });
-      } catch (err: any) {
+      } catch (err) {
         console.error(`Error procesando fila ${rowNum}:`, err);
         errors.push(`Fila ${rowNum} (${name}): Error de base de datos.`);
       }
@@ -248,7 +248,7 @@ export async function POST(request: Request) {
       errors: errors.length > 0 ? errors : undefined,
       employees: processedEmployees,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error en carga masiva de empleados:", error);
     return NextResponse.json(
       { error: "Error interno al procesar el archivo Excel" },

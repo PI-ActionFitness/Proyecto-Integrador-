@@ -4,6 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { calculateDetailedShiftHours } from "@/lib/calculations";
 import { isNextDayHolidayOrSunday } from "@/lib/constants";
+import type { Prisma } from "@/generated/prisma/client";
+import { isRole } from "@/lib/enum-guards";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -52,7 +54,7 @@ export async function GET(request: Request) {
       targetLocId = foundLoc ? foundLoc.id : locationId;
     }
 
-    const workLogsWhere: any = {
+    const workLogsWhere: Prisma.WorkLogWhereInput = {
       date: {
         gte: startDate,
         lte: endDate,
@@ -63,14 +65,16 @@ export async function GET(request: Request) {
       workLogsWhere.locationId = targetLocId;
     }
 
-    const employeeWhere: any = {};
+    const employeeWhere: Prisma.EmployeeWhereInput = {};
     if (role && role !== "ALL" && role !== "") {
+      if (!isRole(role)) {
+        return NextResponse.json({ error: "Rol inválido" }, { status: 400 });
+      }
       employeeWhere.role = role;
     }
 
     if (targetLocId) {
       employeeWhere.AND = [
-        ...(employeeWhere.AND || []),
         {
           OR: [
             { locationId: targetLocId },

@@ -2,17 +2,18 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CURRENT_TENANT } from "@/lib/tenant";
 import { useSession } from "next-auth/react";
 import { Employee, WorkLog } from "@/types/payroll";
-import WorkLogForm from "@/components/WorkLogForm";
+import { WorkLogForm } from "@/components/worklog";
 import EmployeeFortnightStatusPanel from "@/components/EmployeeFortnightStatusPanel";
 import EmployeeFortnightView from "@/components/EmployeeFortnightView";
 import EmployeeShiftHistoryModal, {
   EmployeePeriodFilter,
 } from "@/components/EmployeeShiftHistoryModal";
-import NewEmployeeModal from "@/components/NewEmployeeModal";
-import PaySlipModal from "@/components/PaySlipModal";
-import ChangePasswordModal from "@/components/ChangePasswordModal";
+import { NewEmployeeModal } from "@/components/NewEmployeeModal";
+import { PaySlipModal } from "@/components/payslip";
+import { ChangePasswordModal } from "@/components/ChangePasswordModal";
 import {
   computeEmployeeFortnightMetrics,
   getColombiaDate,
@@ -24,7 +25,6 @@ import {
 import { ShiftTypeValue } from "@/lib/constants";
 import {
   UserPlus,
-  Users,
   Clock,
   DollarSign,
   ReceiptText,
@@ -59,7 +59,7 @@ export default function Home() {
 
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [logs, setLogs] = useState<WorkLog[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [isEmployeeModalOpen, setIsEmployeeModalOpen] = useState(false);
   const [isMyPaySlipOpen, setIsMyPaySlipOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
@@ -204,7 +204,7 @@ export default function Home() {
   if (status === "loading" || status === "unauthenticated") {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4">
-        <div className="w-full max-w-md p-8 bg-white rounded-2xl shadow-2xl border border-slate-800 text-center space-y-3 animate-in fade-in">
+        <div className="w-full max-w-md p-8 bg-white rounded-2xl shadow-2xl border border-slate-800 text-center space-y-3">
           <Loader2 className="w-8 h-8 text-amber-500 animate-spin mx-auto" />
           <p className="text-xs font-bold text-slate-700">Verificando sesión activa...</p>
         </div>
@@ -225,18 +225,19 @@ export default function Home() {
       : `${empMonthLabel} ${empYear} · Mes completo`;
 
   return (
-    <main className="bg-slate-50 min-h-screen py-3 sm:py-8">
+    <main className="bg-canvas min-h-screen py-5 sm:py-8">
       <div className="page-shell min-w-0 space-y-4 sm:space-y-6">
-        {/* Barra Superior de Control */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
-          <div>
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-              {isAdmin ? "Supervisión de Turnos" : "Mis Turnos Laborados"}
+        {/* Cabecera de la página */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm text-ink-3">
+              {CURRENT_TENANT.name} <span aria-hidden="true">/</span> {isAdmin ? "Gerencia" : user?.name || "Colaborador"}
+            </p>
+            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-ink">
+              {isAdmin ? "Turnos del equipo" : "Mis turnos"}
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {isAdmin
-                ? "Sede Viva Barranquilla • Registro y consulta de turnos del equipo"
-                : `${user?.name || "Colaborador"} • Registro de turnos diarios y consulta de liquidación`}
+            <p className="text-sm text-ink-2">
+              {isAdmin ? "Registra y consulta los turnos de todas las sedes." : "Registra tu turno del día y consulta lo que llevas de la quincena."}
             </p>
           </div>
 
@@ -279,7 +280,7 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Selector de Período y 4 Tarjetas KPI para Empleado / 3 KPIs para Admin */}
+        {/* Selector de Período y 4 Tarjetas KPI para Empleado / Resumen en una franja para Admin */}
         {!isAdmin ? (
           <div className="space-y-4">
             {/* Selector de Mes/Año y Quincena */}
@@ -453,57 +454,40 @@ export default function Home() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5">
-            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs text-slate-500 font-bold uppercase tracking-wider truncate">
-                  Colaboradores Activos
-                </p>
-                <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5 tracking-tight truncate">
+          <dl className="grid grid-cols-1 divide-y divide-line rounded-2xl border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
+              <dt className="text-sm font-medium text-ink-2">Colaboradores activos</dt>
+              <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
+                <span className="block truncate text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
                   {employees.length}
-                </p>
-                <p className="text-[11px] text-slate-400 mt-1 truncate">
+                </span>
+                <span className="mt-1 block truncate text-sm text-ink-2">
                   Equipo en nómina
-                </p>
-              </div>
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <Users className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" />
-              </div>
+                </span>
+              </dd>
             </div>
-
-            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs text-slate-500 font-bold uppercase tracking-wider truncate">
-                  Horas Registradas
-                </p>
-                <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5 tracking-tight font-mono truncate">
-                  {Math.round(totalHoras * 100) / 100}{" "}
-                  <span className="text-xs font-semibold text-slate-400 font-sans">hrs</span>
-                </p>
-                <p className="text-[11px] text-slate-400 mt-1 truncate">
-                  Total general turnos
-                </p>
-              </div>
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <Clock className="w-5 h-5 sm:w-6 sm:h-6 text-amber-600" />
-              </div>
+            <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
+              <dt className="text-sm font-medium text-ink-2">Horas registradas</dt>
+              <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
+                <span className="text-2xl font-extrabold tracking-tight text-ink tabular-nums sm:text-3xl">
+                  {Math.round(totalHoras * 100) / 100}
+                </span>
+                <span className="ml-1.5 text-sm font-medium text-ink-3">h</span>
+                <span className="mt-1 block text-sm text-ink-2 tabular-nums">
+                  Suma de todos los turnos
+                </span>
+              </dd>
             </div>
-
-            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs text-slate-500 font-bold uppercase tracking-wider truncate">
-                  Total Suplementario
-                </p>
-                <p className="text-2xl sm:text-3xl font-black text-emerald-600 mt-1.5 tracking-tight font-mono truncate">
+            <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
+              <dt className="text-sm font-medium text-ink-2">Total suplementario</dt>
+              <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
+                <span className="text-2xl font-extrabold tracking-tight text-money tabular-nums sm:text-3xl">
                   ${totalNomina.toLocaleString("es-CO")}
-                </p>
-                <p className="text-[11px] text-slate-400 mt-1">Pesos colombianos (COP)</p>
-              </div>
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <DollarSign className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-600" />
-              </div>
+                </span>
+                <span className="ml-1.5 text-sm font-medium text-ink-3">COP</span>
+              </dd>
             </div>
-          </div>
+          </dl>
         )}
 
         {/* Vista de Registro y Seguimiento */}
@@ -524,8 +508,8 @@ export default function Home() {
             />
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-5" ref={formSectionRef}>
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <div className="min-w-0 xl:col-span-5" ref={formSectionRef}>
               <WorkLogForm
                 employees={employees}
                 onLogCreated={fetchLogs}
@@ -533,7 +517,7 @@ export default function Home() {
               />
             </div>
 
-            <div className="lg:col-span-7">
+            <div className="min-w-0 xl:col-span-7">
               <EmployeeFortnightView
                 year={empYear}
                 month={empMonth}

@@ -6,21 +6,18 @@ import {
   Pencil,
   Clock,
   MapPin,
-  Calendar,
   AlertCircle,
   Loader2,
-  DollarSign,
-  Briefcase,
-  CheckCircle2,
 } from "lucide-react";
 import {
   ShiftTypeValue,
-  EXACT_SHIFTS,
   getShiftScheduleForDate,
   isColombianHolidayOrSunday,
 } from "@/lib/constants";
-import { calculateShiftWithTimes, formatMinutesToHours } from "@/lib/calculations";
+import { calculateShiftWithTimes } from "@/lib/calculations";
 import { useToast } from "@/components/ToastProvider";
+import { useModalA11y } from "@/hooks/useModalA11y";
+import { toUserErrorMessage } from "@/lib/user-error-message";
 
 interface LocationItem {
   id: string;
@@ -28,11 +25,7 @@ interface LocationItem {
   costCenterCode: string;
 }
 
-interface EditWorkLogModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
-  workLog: {
+export interface EditableWorkLog {
     id: string;
     employeeId: string;
     employee?: {
@@ -51,11 +44,17 @@ interface EditWorkLogModalProps {
     isHoliday?: boolean;
     hoursWorked?: number;
     totalPayment?: number;
-  } | null;
+}
+
+interface EditWorkLogModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+  workLog: EditableWorkLog | null;
   locations: LocationItem[];
 }
 
-export default function EditWorkLogModal({
+export function EditWorkLogModal({
   isOpen,
   onClose,
   onSuccess,
@@ -127,9 +126,13 @@ export default function EditWorkLogModal({
       endTime1,
       isPartido ? startTime2 : null,
       isPartido ? endTime2 : null,
-      isHoliday
+      isHoliday,
+      false,
+      workLog?.date
     );
   }, [workLog, isDescanso, isPartido, startTime1, endTime1, startTime2, endTime2, isHoliday]);
+
+  const dialogA11y = useModalA11y(isOpen && Boolean(workLog), onClose);
 
   if (!isOpen || !workLog) return null;
 
@@ -160,10 +163,8 @@ export default function EditWorkLogModal({
       toast.success("¡Turno actualizado exitosamente!");
       onSuccess();
       onClose();
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       setError(msg);
       toast.error(msg);
     } finally {
@@ -180,16 +181,16 @@ export default function EditWorkLogModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col border border-slate-200 animate-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4">
+      <div {...dialogA11y.dialogProps} className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col border border-slate-200">
         {/* Cabecera */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b-2 border-amber-500 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b-2 border-orange-600 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold shrink-0">
               <Pencil className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-white tracking-wide truncate">
+              <h3 id={dialogA11y.titleId} className="text-sm font-bold text-white tracking-wide truncate">
                 Editar Turno Laboral
               </h3>
               <p className="text-[10px] text-slate-400 capitalize truncate">
@@ -198,19 +199,19 @@ export default function EditWorkLogModal({
             </div>
           </div>
 
-          <button
+          <button aria-label="Cerrar"
             type="button"
             onClick={onClose}
             className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
 
         {/* Formulario */}
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto">
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
               <span>{error}</span>
             </div>

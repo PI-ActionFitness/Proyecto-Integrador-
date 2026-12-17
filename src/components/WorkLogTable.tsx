@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { formatMultiplier, getSundayHolidayMultiplier } from "@/lib/legal-parameters";
 import { useSession } from "next-auth/react";
-import { WorkLog } from "@/types/payroll";
+import type { LocationItem, WorkLog } from "@/types/payroll";
 import { Trash2, Download, Table, Calendar, ShieldCheck, Lock, Pencil } from "lucide-react";
-import EditWorkLogModal from "./EditWorkLogModal";
+import { EditWorkLogModal } from "./EditWorkLogModal";
 import { useToast } from "@/components/ToastProvider";
+import type { EditableWorkLog } from "./EditWorkLogModal";
 
 interface WorkLogTableProps {
   logs: WorkLog[];
@@ -16,7 +18,7 @@ interface WorkLogTableProps {
   hideHeader?: boolean;
 }
 
-export default function WorkLogTable({
+export function WorkLogTable({
   logs,
   onLogDeleted,
   exportHref = "/api/export",
@@ -29,8 +31,8 @@ export default function WorkLogTable({
   const isAdmin = session?.user?.role === "ADMIN";
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [editingLog, setEditingLog] = useState<any | null>(null);
-  const [locations, setLocations] = useState<any[]>([]);
+  const [editingLog, setEditingLog] = useState<EditableWorkLog | null>(null);
+  const [locations, setLocations] = useState<LocationItem[]>([]);
 
   useEffect(() => {
     fetch("/api/locations")
@@ -53,7 +55,7 @@ export default function WorkLogTable({
       }
       toast.success("¡Turno eliminado exitosamente!");
       onLogDeleted();
-    } catch (err: any) {
+    } catch {
       toast.error("Ocurrió un error, intenta de nuevo");
     } finally {
       setDeletingId(null);
@@ -338,7 +340,7 @@ export default function WorkLogTable({
                       </span>
                     ) : log.isHoliday ? (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                        SÍ (1.90x)
+                        {`SÍ (${formatMultiplier(getSundayHolidayMultiplier(log.date))})`}
                       </span>
                     ) : (
                       <span className="text-slate-400 text-[11px]">NO</span>

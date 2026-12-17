@@ -1,11 +1,16 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { WorkLog } from "@/types/payroll";
+import type { Employee, WorkLog } from "@/types/payroll";
+
+// Turno para el PDF consolidado: del empleado solo se usan nombre, cédula y rol.
+export type PdfWorkLog = Omit<WorkLog, "employee"> & {
+  employee?: Pick<Employee, "name" | "documentNumber" | "role"> | null;
+};
 import { calculateDetailedShiftHours } from "./calculations";
 import { isNextDayHolidayOrSunday } from "./constants";
 
 export function generatePayrollPDF(
-  workLogs: WorkLog[],
+  workLogs: PdfWorkLog[],
   monthLabel: string = "Octubre 2026",
   locationTitle: string = "ACTION FITNESS BARRANQUILLA"
 ) {
@@ -64,7 +69,7 @@ export function generatePayrollPDF(
   let sumNightSurcharge = 0;
   let sumHolidayNight = 0;
 
-  const tableBody = workLogs.map((log: WorkLog) => {
+  const tableBody = workLogs.map((log: PdfWorkLog) => {
     const isPartido = log.shiftType === "PARTIDO";
     const isDescanso = log.shiftType === "DESCANSO";
     const horaEntrada = isDescanso

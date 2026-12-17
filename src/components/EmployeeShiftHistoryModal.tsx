@@ -4,7 +4,7 @@ import React, { useMemo, useState, useEffect } from "react";
 import { X, Calendar, Download, Filter, Search, History } from "lucide-react";
 import { WorkLog } from "@/types/payroll";
 import { toIsoDateUTC } from "@/lib/fortnight-status";
-import WorkLogTable from "@/components/WorkLogTable";
+import { WorkLogTable } from "@/components/WorkLogTable";
 
 export type EmployeePeriodFilter = "Q1" | "Q2" | "ALL";
 

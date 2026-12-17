@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx-js-style";
+import { formatMultiplier, getSundayHolidayMultiplier } from "./legal-parameters";
 import { Employee, WorkLog } from "@/types/payroll";
-import { calculateTransportAllowance, calculateShiftWithTimes, calculateDetailedShiftHours, splitDayAndNightMinutes } from "./calculations";
+import { calculateTransportAllowance, calculateDetailedShiftHours } from "./calculations";
 import { isNextDayHolidayOrSunday } from "./constants";
 
 export interface PeriodInfo {
@@ -88,7 +89,8 @@ export function generateCompanyPayrollMultiSheetExcel(
     const daysForTransport = 15;
     const transportCalc = calculateTransportAllowance(
       emp.baseSalary,
-      daysForTransport
+      daysForTransport,
+      periodInfo.year
     );
     const auxTransporte = transportCalc.proportionalAllowance;
 
@@ -319,16 +321,6 @@ export function generateCompanyPayrollMultiSheetExcel(
       empLogs.forEach((log) => {
         const isPartido = log.shiftType === "PARTIDO";
         const isNextDayHoliday = isNextDayHolidayOrSunday(log.date);
-        const calc = calculateShiftWithTimes(
-          emp.baseSalary,
-          log.startTime1,
-          log.endTime1,
-          isPartido ? log.startTime2 : null,
-          isPartido ? log.endTime2 : null,
-          log.isHoliday,
-          isNextDayHoliday
-        );
-
         const detailed = calculateDetailedShiftHours(
           log.startTime1,
           log.endTime1,
@@ -359,7 +351,7 @@ export function generateCompanyPayrollMultiSheetExcel(
           hed > 0 ? hed : "-",
           hen > 0 ? hen : "-",
           rn > 0 ? rn : "-",
-          log.isHoliday ? "SÍ (1.90x)" : "NO",
+          log.isHoliday ? `SÍ (${formatMultiplier(getSundayHolidayMultiplier(log.date))})` : "NO",
           log.isClosed ? "🔒 CERRADO" : "ABIERTO",
           log.authorizedBy,
           log.totalPayment,

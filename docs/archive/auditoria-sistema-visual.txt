@@ -1,0 +1,273 @@
+AUDITORÍA DEL SISTEMA VISUAL — ACTION FITNESS / NOMIFLEX
+Fecha: 15 de diciembre de 2026
+Alcance: revisión en solo lectura del sistema visual existente. No se modificaron archivos
+de código ni se instalaron dependencias durante la auditoría. Los contrastes se
+calcularon manualmente a partir de los tokens (no es una medición automatizada).
+
+================================================================================
+A. INVENTARIO DEL SISTEMA VISUAL ACTUAL
+================================================================================
+
+Framework y estilos
+  - Next.js 16.5.1 + React 19.
+  - Tailwind CSS 4.3.5 via `@import "tailwindcss"` y `@tailwindcss/postcss`
+    (postcss.config.cjs). No hay directiva `@config` en globals.css.
+
+Dependencias relacionadas con UI y estilos
+  - lucide-react 1.91 (iconos), clsx + tailwind-merge, recharts 3.11,
+    jspdf, xlsx-js-style, react-hook-form + zod, next-auth.
+  - No hay librería de componentes (Radix/shadcn), ni tailwindcss-animate,
+    ni next/font.
+
+Tokens (src/app/globals.css)
+  - :root (claro, lineas 12-67), [data-theme="dark"] (69-122),
+    @theme inline (124-204) y reglas de parche (257-388).
+  - Familias: superficies (canvas, surface, surface-elevated, surface-hover,
+    brand-surface), bordes (subtle, focus, brand, dollar, danger),
+    brand (violeta), dollar (verde), danger, warning, texto (primary,
+    secondary, muted, on-primary), 4 elevaciones + overlay y 6 tokens --chart-*.
+
+Tipografia
+  - font-family: "Inter", sans-serif en html (linea 215) y font-sans en body.
+  - font-mono del sistema para cifras COP. Sin carga de fuente real.
+
+Formas y elevacion
+  - rounded-lg/xl/2xl/3xl; shadow-xs/sm/md/lg/xl/2xl + shadow-inner,
+    shadow-2xs y sombras coloreadas (shadow-amber-500/20).
+
+Componentes visuales
+  - Navbar (dos variantes), ToastProvider, 7 modales, WorkLogForm,
+    WorkLogTable, vistas admin, ExecutiveAnalyticsDashboard (recharts con
+    var(--chart-*)), landing y pantallas de autenticacion.
+  - Convencion: "use client" en interactivos, clases Tailwind en linea,
+    iconos lucide w-3.5/4/5, estados hover/active/disabled y cursor-pointer.
+
+No se encontro evidencia de Storybook, documentacion de tokens ni tests
+visuales o de accesibilidad en el repositorio.
+
+================================================================================
+B. ARQUITECTURA Y CONVENCIONES DETECTADAS
+================================================================================
+
+1. Aliasing semantico de utilidades: @theme inline redirige nombres Tailwind
+   estandar a tokens propios. amber -> brand, emerald -> dollar,
+   slate -> superficies/texto, y blue/purple/indigo/cyan/sky/teal -> brand.
+   Por eso el primario se escribe `bg-amber-500 text-slate-950`.
+
+2. Tema por atributo, no por clase: data-theme="dark" en <html>. Cero
+   variantes `dark:` en src. El theming se logra reasignando utilidades.
+
+3. Reglas de parche: fondos bg-slate-900/950 -> --bg-brand-surface,
+   bordes -> tokens semanticos y un selector que fuerza texto claro dentro
+   de superficies oscuras (globals.css:329-356).
+
+4. Layout: providers (SessionProvider, ToastProvider) + Navbar. El Navbar
+   se oculta en /login y /register, dejando solo el toggle de tema
+   (Navbar.tsx:47-60).
+
+5. Contenedores: .page-shell con padding-inline:
+   clamp(0.5rem, 1.25vw, 1.25rem); min-w-0 y overflow-x-auto para tablas.
+
+6. Modales: fixed inset-0 z-50 + overlay + tarjeta bg-white rounded-2xl
+   max-h-[90vh] overflow-hidden + cabecera bg-slate-900 text-white +
+   animate-in zoom-in-95.
+
+7. Datos monetarios: font-mono + toLocaleString("es-CO").
+
+8. Graficas: colores inyectados como var(--chart-grid|axis|brand|dollar|
+   warning) en recharts (ExecutiveAnalyticsDashboard.tsx:388-549), coherente
+   con el tema.
+
+================================================================================
+C. ELEMENTOS QUE DEBERIAN CONSERVARSE
+================================================================================
+
+- La arquitectura de 3 capas (:root -> [data-theme] -> @theme inline): es el
+  patron idiomatico de Tailwind v4 y concentra el theming en un archivo.
+- Tokens semanticos con nombres de negocio (brand, dollar, danger, chart-*)
+  en lugar de valores crudos.
+- Separacion canvas/surface/surface-elevated + bordes y elevaciones por tema.
+- --chart-* consumidos directamente por recharts: el tema funciona en
+  graficas sin JS adicional.
+- Focus visible global (:focus-visible 2px con offset, globals.css:375-378)
+  y foco explicito en inputs (367-373).
+- Boton primario bg-amber-500 text-slate-950 con hover/active: 7.1:1 en claro
+  y 5.7:1 en oscuro; consistente y legible.
+- page-shell, min-w-0, overflow-x-auto en tablas y enfoque mobile-first con
+  sm/md/lg/xl.
+- Iconos vectoriales de una sola familia (lucide) y ausencia de hexadecimales
+  en archivos tsx.
+- Patrón de providers y Navbar condicional por ruta.
+
+================================================================================
+D. PROBLEMAS E INCONSISTENCIAS ENCONTRADOS
+================================================================================
+
+1. [CRITICO] text-white colapsa en modo oscuro. El CSS compilado genera
+   `.text-white{color:var(--bg-surface)}` (globals.css:125). En dark,
+   --bg-surface = #211936; .bg-slate-900 tambien resuelve a #211936
+   (parche 265-268). Resultado: contraste 1:1, texto invisible en cabeceras
+   de modales (NewEmployeeModal.tsx:73), titulos de login:188 y register:88,
+   y Navbar (Navbar.tsx:64,79). El selector de rescate 329-348 NO incluye
+   .text-white.
+
+2. [CRITICO] Contraste insuficiente en botones con text-white:
+   bg-emerald-600 sobre blanco = 3.3:1; en dark emerald-600 = 3.33:1 y
+   blue-600 = 2.35:1. Con text-xs no alcanzan 4.5:1 (WCAG AA).
+
+3. [IMPORTANTE] --text-muted (#817990) queda en 4.14:1 sobre blanco y
+   3.91:1 sobre canvas (globals.css:44); se usa mucho en text-slate-400
+   para metadatos.
+
+4. [IMPORTANTE] El parche 329-348 aplana la jerarquia: dentro de fondos
+   oscuros, text-slate-100/200/300/400... y text-amber-400 se vuelven todos
+   --color-brand-on-surface; se pierde el tono secundario y el acento violeta.
+
+5. [IMPORTANTE] Animaciones muertas: hay 36 usos de animate-in, fade-in,
+   zoom-in-95 y slide-in-from-top-3, pero el CSS compilado no contiene
+   ninguna de esas reglas (no hay plugin tailwindcss-animate). Tampoco hay
+   prefers-reduced-motion.
+
+6. [IMPORTANTE] Arranque del tema con flash: Navbar.tsx:15-24 inicializa
+   useState("light") y lee localStorage en un useEffect; no hay script inline
+   en layout.tsx, prefers-color-scheme ni suppressHydrationWarning.
+
+7. [IMPORTANTE] Config y artefactos muertos: tailwind.config.cjs define
+   action.yellow/dark y fontFamily.sans, pero Tailwind v4 no los consume
+   (0 coincidencias en el CSS compilado). public/test.css es un CSS
+   generado de 33 KB sin uso aparente.
+
+8. [IMPORTANTE] Backdrops dispares: bg-black/40 (NewEmployeeModal:71),
+   bg-black/60 (varios), bg-slate-950/70 (ChangePasswordModal:94),
+   bg-slate-900/60 (login:301), con backdrop-blur-xs/sm/md. No pasan por
+   --overlay-backdrop.
+
+9. [IMPORTANTE] Accesibilidad de modales: no hay role="dialog", aria-modal,
+   aria-labelledby, focus trap ni cierre con Escape; los botones X suelen
+   carecer de nombre accesible; los toasts no tienen aria-live; en modales,
+   labels y errores no estan asociados (aria-invalid/aria-describedby);
+   iconos decorativos sin aria-hidden. Solo 6 aria-label en todo src/components.
+
+10. [MEJORA] Alias engañosos: varios nombres distintos resuelven al mismo
+    valor (amber/blue/purple/indigo/cyan -> brand; 6 nombres de sombra -> 4
+    elevaciones; slate-500/600/700 -> text-secondary). Ademas purple-600
+    (#c4b5fd en dark) != blue-600 (#6d28d9) con intencion similar.
+
+11. [MEJORA] Targets y tipografia: muchos botones son py-2 text-xs (~32 px);
+    solo algunos usan min-h-11 (44 px). Abundan text-[10px] y text-[11px].
+
+12. [MEJORA] Responsive: overflow-x-hidden en html, body y el wrapper del
+    layout enmascara desbordes; varias tablas ocultan columnas con
+    hidden lg:table-cell en movil en vez de scroll; los gutters no crecen
+    mas alla de 1.25 rem en pantallas grandes.
+
+13. Menor: register:261 usa un emoji (foco/bombilla) como icono estructural,
+    rompiendo la convencion de iconos vectoriales del resto.
+
+================================================================================
+E. MEJORAS RECOMENDADAS (CLASIFICADAS)
+================================================================================
+
+CRITICO
+  - Corregir el mapeo de --color-white/.text-white para modo oscuro (token
+    tipo --color-on-surface o incluir .text-white en el parche) y revisar
+    cabeceras de modales, Navbar, login/register y toasts.
+  - Sustituir text-white sobre emerald-600/blue-600 por tokens on-* dedicados
+    con >=4.5:1 en ambos temas.
+  - Dotar de semantica y gestion de foco a los modales (role="dialog",
+    aria-modal, aria-labelledby, foco inicial, Escape, retorno de foco).
+
+IMPORTANTE
+  - Elevar --text-muted hasta >=4.5:1 sobre surface y canvas en claro.
+  - Inicializar el tema antes del paint (script inline + prefers-color-scheme
+    + suppressHydrationWarning), manteniendo localStorage.
+  - Implementar las animaciones (plugin o CSS propio) o quitar las 36 clases
+    muertas; anadir prefers-reduced-motion.
+  - Unificar overlays bajo --overlay-backdrop y un solo blur.
+  - Resolver el config inerte: migrar Inter con next/font (o eliminar la
+    declaracion) y decidir si tailwind.config.cjs se elimina o se expresa
+    con @theme; retirar public/test.css.
+  - Asociar labels/errores en modales, aria-hidden en iconos decorativos y
+    aria-live en toasts.
+  - Aumentar el area tactil de acciones criticas y revisar textos de 10-11 px.
+
+MEJORA
+  - Documentar la convencion amber = brand, emerald = dollar y reducir alias
+    que colisionan; homogeneizar purple-600/blue-600.
+  - Eliminar overflow-x-hidden global en favor de contenedores con scroll
+    controlado.
+  - Ampliar gutters responsive en page-shell y limitar el ancho de texto
+    largo.
+  - Definir tokens de movimiento/radio si el sistema va a crecer.
+  - Anadir una comprobacion de contraste por tema en CI (hoy no hay evidencia
+    de una).
+
+================================================================================
+F. DIFERENCIAS FRENTE A UI UX PRO MAX
+================================================================================
+
+Las recomendaciones citadas provienen de busquedas reales sobre la skill local:
+  --design-system "payroll saas fintech dashboard"
+  dominios: color, typography, ux
+
+Tema: direccion visual
+  UI UX Pro Max: para "payroll saas fintech dashboard" devolvio Enterprise
+    Gateway + estilo Dark Mode (OLED), "light not recommended", navy/grey
+    con acento verde #22C55E.
+  Repo: sistema dual tema con default claro, violeta #6d28d9 + amber y
+    superficie marfil #faf8f5.
+  Evaluacion: divergencia fuerte e intencional; es una herramienta interna de
+    nomina con marca propia. No reemplazar.
+
+Tema: paleta
+  UI UX Pro Max: el mismo dataset ofrece una paleta Fintech "Gold trust +
+    purple tech" (#F59E0B + #8B5CF6 sobre #0F172A).
+  Repo: amber + violeta sobre superficie oscura en navbar y botones.
+  Evaluacion: convergencia cercana, con los roles invertidos (repo: violeta
+    primario, amber CTA).
+
+Tema: tipografia
+  UI UX Pro Max: "Dashboard Data" con Fira Code + Fira Sans; alternativa
+    Plus Jakarta Sans.
+  Repo: Inter declarada pero no cargada + font-mono del SO.
+  Evaluacion: converge en usar mono para datos; diverge en la fuente y en no
+    cargarla (queda fallback del sistema).
+
+Tema: CTA / landing
+  UI UX Pro Max: Enterprise Gateway sugiere "Contact Sales + Login" y rutas
+    por rol.
+  Repo: landing con "Crear cuenta + Iniciar sesion" y aprobacion gerencial.
+  Evaluacion: divergencia justificada por el modelo self-serve interno.
+
+Tema: iconos
+  UI UX Pro Max: vectoriales, una sola familia, aria-hidden en decorativos,
+    sin emoji, tamanos como tokens.
+  Repo: lucide consistente, sin tokens de tamano, sin aria-hidden, un emoji
+    en register.
+  Evaluacion: parcialmente alineado.
+
+Tema: accesibilidad
+  UI UX Pro Max: 4.5:1 texto, foco >=2 px con 3:1, estados declarados
+    (aria-live), reduced-motion, labels/errores claros.
+  Repo: foco 2 px si; contraste fallido en varios pares no; sin aria-live ni
+    reduced-motion no.
+  Evaluacion: es el gap principal (ver secciones D y E).
+
+Tema: espaciado y layout
+  UI UX Pro Max: ritmo 4/8 dp, gutters adaptativos por breakpoint, medida de
+    lectura, targets >=44 pt.
+  Repo: mobile-first con sm/md/lg/xl, min-h-11 en algunos puntos; gutters
+    fijos y overflow-x-hidden global.
+  Evaluacion: parcialmente alineado.
+
+Tema: themificacion
+  UI UX Pro Max: tokens semanticos por tema, sin hexadecimales por pantalla.
+  Repo: cumple; globals.css centraliza todo y no hay hex en tsx.
+  Evaluacion: alineado; el problema esta en el alias text-white, no en la
+    arquitectura.
+
+CONCLUSION
+  La arquitectura de tokens del repo es solida y no debe sustituirse por la de
+  la skill. Los hallazgos accionables se concentran en contraste en modo
+  oscuro, semantica de modales, tema persistente y clases de animacion
+  inactivas.

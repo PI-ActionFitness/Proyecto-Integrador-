@@ -20,7 +20,7 @@ import {
 } from "@/lib/fortnight-status";
 import { calculateShiftWithTimes } from "@/lib/calculations";
 import { isNextDayHolidayOrSunday, ShiftTypeValue } from "@/lib/constants";
-import EditWorkLogModal from "@/components/EditWorkLogModal";
+import { EditWorkLogModal } from "@/components/EditWorkLogModal";
 import { useToast } from "@/components/ToastProvider";
 
 const SHORT_MONTHS = [

@@ -4,10 +4,7 @@ import React, { useState, useEffect } from "react";
 import {
   X,
   User,
-  CreditCard,
-  Mail,
   Briefcase,
-  MapPin,
   DollarSign,
   Clock,
   Sparkles,
@@ -16,13 +13,14 @@ import {
   Trash2,
   AlertCircle,
   Loader2,
-  CheckCircle2,
   ShieldCheck,
-  RefreshCw,
-  Power,
   Lock,
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
+import { useModalA11y } from "@/hooks/useModalA11y";
+import { errorMessageOf, toUserErrorMessage } from "@/lib/user-error-message";
+import type { EmployeeMetric, ProfileEmployee, ProfileWorkLog } from "@/types/admin";
+import type { EditableWorkLog } from "./EditWorkLogModal";
 
 interface LocationItem {
   id: string;
@@ -33,20 +31,19 @@ interface LocationItem {
 interface EmployeeProfile360ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  employee?: any | null;
+  employee?: EmployeeMetric["employee"] | null;
   employeeId?: string | null;
   locations: LocationItem[];
-  onEditEmployee: (emp: any) => void;
-  onEditWorkLog: (log: any, emp: any) => void;
+  onEditEmployee: (emp: EmployeeMetric["employee"]) => void;
+  onEditWorkLog: (log: EditableWorkLog, emp: EmployeeMetric["employee"]) => void;
   onDataChanged?: () => void;
 }
 
-export default function EmployeeProfile360Modal({
+export function EmployeeProfile360Modal({
   isOpen,
   onClose,
   employee,
   employeeId,
-  locations,
   onEditEmployee,
   onEditWorkLog,
   onDataChanged,
@@ -55,7 +52,7 @@ export default function EmployeeProfile360Modal({
   const targetId = employeeId || employee?.id;
 
   const [data, setData] = useState<{
-    employee: any;
+    employee: ProfileEmployee;
     metrics: {
       totalHoursWorked: number;
       totalOvertimeHours: number;
@@ -83,8 +80,8 @@ export default function EmployeeProfile360Modal({
         throw new Error(json.error || "Error al cargar el perfil del colaborador");
       }
       setData(json);
-    } catch (err: any) {
-      setError(err?.message || "Ocurrió un error al cargar la información");
+    } catch (err) {
+      setError(errorMessageOf(err) || "Ocurrió un error al cargar la información");
     } finally {
       setLoading(false);
     }
@@ -96,9 +93,11 @@ export default function EmployeeProfile360Modal({
     }
   }, [isOpen, targetId]);
 
+  const dialogA11y = useModalA11y(isOpen && Boolean(targetId), onClose);
+
   if (!isOpen || !targetId) return null;
 
-  const handleDeleteShift = async (shift: any) => {
+  const handleDeleteShift = async (shift: ProfileWorkLog) => {
     const dateFormatted = new Date(shift.date).toLocaleDateString("es-CO", {
       timeZone: "UTC",
       day: "2-digit",
@@ -126,10 +125,8 @@ export default function EmployeeProfile360Modal({
       if (onDataChanged) {
         onDataChanged();
       }
-    } catch (err: any) {
-      const msg = err?.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       toast.error(msg);
     } finally {
       setDeletingId(null);
@@ -143,17 +140,17 @@ export default function EmployeeProfile360Modal({
   const hourlyRate = emp?.baseSalary ? emp.baseSalary / 210 : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-5 animate-in fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-5xl max-h-[90vh] overflow-hidden flex flex-col border border-slate-200 animate-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-5">
+      <div {...dialogA11y.dialogProps} className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-5xl max-h-[90vh] overflow-hidden flex flex-col border border-slate-200">
         {/* Cabecera Corporativa 360 */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-amber-500 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-orange-600 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shrink-0">
               <User className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <h2 className="text-sm sm:text-base font-bold text-white tracking-wide truncate">
+                <h2 id={dialogA11y.titleId} className="text-sm sm:text-base font-bold text-white tracking-wide truncate">
                   Perfil 360°
                 </h2>
                 {emp?.role && (
@@ -197,12 +194,12 @@ export default function EmployeeProfile360Modal({
               </button>
             )}
 
-            <button
+            <button aria-label="Cerrar"
               type="button"
               onClick={onClose}
               className="text-slate-400 hover:text-white p-1.5 rounded-lg transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X aria-hidden="true" className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -346,7 +343,7 @@ export default function EmployeeProfile360Modal({
                 ) : (
                   <>
                   <div className="sm:hidden divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
-                    {workLogs.map((log: any) => {
+                    {workLogs.map((log) => {
                       const dateStr = new Date(log.date).toLocaleDateString("es-CO", {
                         timeZone: "UTC",
                         weekday: "short",
@@ -448,7 +445,7 @@ export default function EmployeeProfile360Modal({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 font-medium bg-white">
-                        {workLogs.map((log: any) => {
+                        {workLogs.map((log) => {
                           const dateObj = new Date(log.date);
                           const dateStr = dateObj.toLocaleDateString("es-CO", {
                             timeZone: "UTC",

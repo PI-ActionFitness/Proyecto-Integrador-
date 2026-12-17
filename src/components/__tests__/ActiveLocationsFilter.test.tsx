@@ -3,9 +3,9 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import WorkLogForm from "@/components/WorkLogForm";
-import NewEmployeeModal from "@/components/NewEmployeeModal";
-import EditEmployeeModal from "@/components/EditEmployeeModal";
+import { WorkLogForm } from "@/components/worklog";
+import { NewEmployeeModal } from "@/components/NewEmployeeModal";
+import { EditEmployeeModal } from "@/components/EditEmployeeModal";
 import EmployeeFortnightStatusPanel from "@/components/EmployeeFortnightStatusPanel";
 import { ToastProvider } from "@/components/ToastProvider";
 
