@@ -1,4 +1,4 @@
-> **Migración documental (2026-12-17):** contenido trasladado desde `nomiflex-docs /nomiflex-cerebro-docs/modelo-datos.md`. La fecha y referencia de verificación del documento original se conservan como contexto histórico; no considerar sus métricas ni su estado como revalidados contra el HEAD actual. Consultar [estado actual](../status/current-status.md) y reauditar antes de tomar decisiones de implementación.
+> **Migración y revalidación parcial (2026-12-17):** se contrastó la estructura descrita con `prisma/schema.prisma` en `frontend @ 7ee22d738c54`. El esquema actual no declara `Company`, `Organization` ni `Membership`; el tenant está fijado en código. No se verificó una base de datos desplegada ni el historial completo de migraciones. Consultar [estado actual](../status/current-status.md).
 
 # Modelo de datos actual — Nomiflex
 
