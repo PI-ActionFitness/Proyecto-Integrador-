@@ -59,6 +59,22 @@
   - Respeto a `prefers-reduced-motion`.
   - Radios un poco más contenidos.
 
+### Ajuste de márgenes y responsive (2026-12-17)
+
+- **`.page-shell`:** márgenes laterales escalonados: 1rem en móvil, 1.5rem desde 40rem, 2rem desde 64rem y 4rem desde 80rem. No hay ancho máximo centrado. La landing deja el `max-w-6xl` y usa el mismo contenedor.
+- **`PublicHeader`** (`src/components/shell/PublicHeader.tsx`): cabecera fija de las páginas públicas.
+  - Desde `md`, los enlaces van en línea.
+  - Por debajo, un menú hamburguesa con los enlaces e "Iniciar sesión" / "Crear cuenta"; se cierra con Escape y devuelve el foco al botón.
+- **Menú móvil de la app** (`AppShell`):
+  - Se desliza al abrirse. La visibilidad solo se anima al cerrar, para que el foco pueda entrar en cuanto se abre.
+  - Al abrir, el foco va a "Cerrar menú". Con Escape o con el fondo, vuelve a "Abrir menú".
+  - Bloquea el desplazamiento de fondo y se cierra solo si la ventana pasa a tamaño escritorio.
+  - La barra superior móvil incluye el botón de tema.
+- **`/dashboard`:** el formulario y la tabla se ponen lado a lado desde `xl`. Entre 1024 y 1280 px, con la barra lateral, quedaban apretados.
+- **Franjas de indicadores** (`/admin` y `/dashboard`): en móvil, etiqueta a la izquierda y cifra a la derecha, en menos alto.
+- **`WorkLogForm`:** se quitó la etiqueta "Centro de Costos Action Fitness", que repetía la opción del selector y tenía el nombre del gimnasio escrito a mano.
+- **Verificado en el navegador** a 390, 768, 1100 y 1440 px, sin desbordamiento horizontal en la landing.
+
 ## Trade-offs
 
 - **Neutralizar `.uppercase` y reasignar tamaños en CSS** mejora todos los componentes a la vez sin tocarlos, pero es un parche global. Al migrar cada componente a las utilidades semánticas (E4.1) se deben quitar esas clases del JSX, no depender del parche.
