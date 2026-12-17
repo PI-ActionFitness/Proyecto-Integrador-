@@ -34,8 +34,8 @@ La documentación canónica vive en `docs/`. Las fuentes heredadas permanecen te
 | `README.md` del cerebro heredado | Consolidar información útil en la portada canónica; evitar mantener dos índices maestros. |
 | `indice-estado.md` heredado | Reemplazado por este índice. |
 | `estado-actual.md` heredado y `frontend/docs/ESTADO-ACTUAL.md` | No copiar literalmente: contienen cortes y referencias locales/remotas que requieren reconciliación. El estado remoto verificado está en [current-status.md](./current-status.md). |
-| `Nomiflex_Sprint_Backlog_Sprint_.md` | Verificar tipo real de archivo antes de renombrar; la extensión puede ser incorrecta. |
-| `flujoBack.webp`, `flujoFront.webp`, `flujoSistema.webp`, `dashboard.png` | Trasladar a `docs/design/assets/` tras verificar integridad y referencias. |
+| `Nomiflex_Sprint_Backlog_Sprint_.md` | Copia preservada como [Nomiflex_Sprint_Backlog_Sprint_1.docx](../archive/historical/Nomiflex_Sprint_Backlog_Sprint_1.docx). La firma binaria `UEsDB` confirma contenedor ZIP/OOXML; el original se conserva sin cambios. |
+| `flujoBack.webp`, `flujoFront.webp`, `flujoSistema.webp`, `dashboard.png` | Copiados sin transformación a [design/assets/](../design/assets/); las fuentes originales permanecen intactas. |
 | `implementation_plan.md` y `auditoria-sistema-visual.txt` | Archivar como material histórico después de revisar referencias. |
 | Separación de reglas de negocio | Extraer de SRS a `docs/product/business-rules.md` solo después de identificar reglas y evitar duplicación. |
 
