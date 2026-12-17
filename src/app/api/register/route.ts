@@ -93,8 +93,8 @@ export async function POST(request: Request) {
 
     // Buscar sede por defecto para vincular al colaborador
     const defaultLocation =
-      (await prisma.location.findUnique({ where: { name: "CC Viva" } })) ||
-      (await prisma.location.findFirst());
+      (await prisma.location.findFirst({ where: { name: "CC Viva", isActive: true } })) ||
+      (await prisma.location.findFirst({ where: { isActive: true } }));
 
     // 6. Crear el Employee con el salario del rol y el User con status: PENDING
     const result = await prisma.$transaction(async (tx) => {

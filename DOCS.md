@@ -174,7 +174,25 @@ Todos los endpoints en `/src/app/api/**` deben responder bajo un contrato JSON u
 
 ---
 
-## 9. Guía de GitFlow
+## 9. Gestión de Sedes (`Location`) y Backlog
+
+### Historia de Usuario
+- **HU-16:** Como Administrador de Empresa, quiero crear, editar y desactivar mis sedes con su centro de costos para mantener actualizada la estructura operativa sin depender de un programador.
+
+### Endpoints Multi-Tenant (`/api/locations`)
+- **`GET /api/locations`:** Filtra estrictamente por `session.user.companyId` (`403` si falta `companyId`). Para `ADMIN` devuelve todas las sedes con conteo de empleados activos y turnos de la quincena actual (acepta `?activeOnly=true`); para `EMPLOYEE` devuelve únicamente las sedes activas.
+- **`POST /api/locations`:** Crea una sede (`name`, `costCenterCode`) validada con Zod y unicidad compuesta `@@unique([companyId, name])` y `@@unique([companyId, costCenterCode])` (`409` si hay duplicado). Solo `ADMIN`. Devuelve `201`.
+- **`PATCH /api/locations/[id]`:** Edita `name`, `costCenterCode` o `isActive`. Verifica pertenencia a `session.user.companyId` (`403` si es ajena). Solo `ADMIN`.
+- **`DELETE /api/locations/[id]`:** Bloquea con `409 Conflict` si tiene `Employee` o `WorkLog` asociados (sugiriendo desactivar); elimina solo si está vacía y no es la última sede activa. Solo `ADMIN`.
+
+### Reglas de Negocio
+1. **Protección de última sede activa:** Un `ADMIN` no puede desactivar ni eliminar la última sede activa de su empresa (`400 Bad Request`).
+2. **Desactivación segura (auditoría):** Al desactivar una sede (`isActive = false`), no se puede asignar a empleados nuevos (`NewEmployeeModal` / `EditEmployeeModal`) ni registrar turnos nuevos (`WorkLogForm` bloquea el registro si la sede asignada al colaborador está inactiva), pero el historial de turnos y filtros de consulta (`EmployeeFortnightStatusPanel`, marcada como `(inactiva)`) permanecen intactos.
+3. **Decisión MVP para `SUPER_ADMIN`:** Para mantener el aislamiento del MVP simple y sin mutaciones cruzadas accidentales, los endpoints de `/api/locations` y la vista `/admin/locations` bloquean el acceso a `SUPER_ADMIN` con `403 Forbidden`, reservando la gestión operativa de sucursales exclusivamente al `ADMIN` de cada empresa.
+
+---
+
+## 10. Guía de GitFlow
 
 El equipo trabaja bajo un flujo ordenado de ramas para proteger producción:
 

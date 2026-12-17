@@ -76,6 +76,7 @@ interface LocationOption {
   id: string;
   name: string;
   costCenterCode: string;
+  isActive?: boolean;
 }
 
 interface EmployeeFortnightStatusPanelProps {
@@ -270,7 +271,7 @@ export default function EmployeeFortnightStatusPanel({
             <option value="ALL">Todas las sedes</option>
             {locations.map((loc) => (
               <option key={loc.id} value={loc.id}>
-                {loc.name}
+                {loc.isActive === false ? `${loc.name} (inactiva)` : loc.name}
               </option>
             ))}
           </select>

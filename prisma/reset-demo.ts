@@ -67,11 +67,13 @@ async function resetDemoData() {
 
     for (const loc of officialLocations) {
       await prisma.location.upsert({
-        where: { name: loc.name },
+        where: { companyId_name: { companyId: "default", name: loc.name } },
         update: { costCenterCode: loc.costCenterCode },
         create: {
+          companyId: "default",
           name: loc.name,
           costCenterCode: loc.costCenterCode,
+          isActive: true,
         },
       });
     }

@@ -14,11 +14,13 @@ async function main() {
 
   for (const loc of locations) {
     const l = await prisma.location.upsert({
-      where: { name: loc.name },
+      where: { companyId_name: { companyId: "default", name: loc.name } },
       update: { costCenterCode: loc.costCenterCode },
       create: {
+        companyId: "default",
         name: loc.name,
         costCenterCode: loc.costCenterCode,
+        isActive: true,
       },
     });
     console.log(
@@ -27,7 +29,7 @@ async function main() {
   }
 
   const defaultLoc = await prisma.location.findUnique({
-    where: { name: "CC Viva" },
+    where: { companyId_name: { companyId: "default", name: "CC Viva" } },
   });
 
   // 2. Administrador General

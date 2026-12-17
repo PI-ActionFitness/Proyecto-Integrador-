@@ -33,3 +33,38 @@ export const WorkLogSchema = z.object({
 });
 
 export type WorkLogFormData = z.infer<typeof WorkLogSchema>;
+
+export const LocationCreateSchema = z.object({
+  name: z
+    .string({ message: "El nombre de la sede es obligatorio" })
+    .trim()
+    .min(2, "El nombre de la sede debe tener al menos 2 caracteres")
+    .max(80, "El nombre de la sede no puede superar 80 caracteres"),
+  costCenterCode: z
+    .string({ message: "El centro de costos es obligatorio" })
+    .trim()
+    .min(1, "El código de centro de costos es obligatorio")
+    .max(20, "El código de centro de costos no puede superar 20 caracteres")
+    .regex(/^[A-Za-z0-9_-]+$/, "El código solo puede contener letras, números, guiones o guion bajo"),
+});
+
+export type LocationCreateFormData = z.infer<typeof LocationCreateSchema>;
+
+export const LocationUpdateSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "El nombre de la sede debe tener al menos 2 caracteres")
+    .max(80, "El nombre de la sede no puede superar 80 caracteres")
+    .optional(),
+  costCenterCode: z
+    .string()
+    .trim()
+    .min(1, "El código de centro de costos es obligatorio")
+    .max(20, "El código de centro de costos no puede superar 20 caracteres")
+    .regex(/^[A-Za-z0-9_-]+$/, "El código solo puede contener letras, números, guiones o guion bajo")
+    .optional(),
+  isActive: z.boolean().optional(),
+});
+
+export type LocationUpdateFormData = z.infer<typeof LocationUpdateSchema>;

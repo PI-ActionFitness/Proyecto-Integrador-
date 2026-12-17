@@ -275,6 +275,15 @@ export default function AdminPage() {
             {/* Botones de Acción */}
             <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
               <Link
+                href="/admin/locations"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 rounded-xl text-xs font-bold border border-slate-300 shadow-xs transition-all cursor-pointer col-span-2 sm:col-span-1"
+                title="Administrar sedes y centros de costos de la empresa"
+              >
+                <MapPin className="w-4 h-4 text-amber-500" />
+                <span>Gestionar sedes</span>
+              </Link>
+
+              <Link
                 href="/dashboard"
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer col-span-2 sm:col-span-1"
                 title="Ir a la vista de estado de turnos por empleado"

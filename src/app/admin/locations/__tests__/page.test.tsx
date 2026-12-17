@@ -1,0 +1,166 @@
+// @vitest-environment jsdom
+import React from "react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import "@testing-library/jest-dom/vitest";
+import AdminLocationsPage from "../page";
+import { ToastProvider } from "@/components/ToastProvider";
+
+const { useSessionMock, useRouterMock } = vi.hoisted(() => ({
+  useSessionMock: vi.fn(),
+  useRouterMock: vi.fn(),
+}));
+
+vi.mock("next-auth/react", () => ({
+  useSession: useSessionMock,
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: useRouterMock,
+}));
+
+const sampleLocations = [
+  {
+    id: "loc-1",
+    companyId: "comp-1",
+    name: "CC Viva",
+    costCenterCode: "046",
+    isActive: true,
+    activeEmployeesCount: 4,
+    currentPeriodWorkLogsCount: 18,
+  },
+  {
+    id: "loc-2",
+    companyId: "comp-1",
+    name: "Sede Cerrada",
+    costCenterCode: "090",
+    isActive: false,
+    activeEmployeesCount: 0,
+    currentPeriodWorkLogsCount: 0,
+  },
+];
+
+describe("AdminLocationsPage (/admin/locations) — RTL", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useRouterMock.mockReturnValue({ push: vi.fn(), replace: vi.fn() });
+    useSessionMock.mockReturnValue({
+      status: "authenticated",
+      data: {
+        user: {
+          id: "u-admin",
+          name: "Gerente General",
+          role: "ADMIN",
+          companyId: "comp-1",
+        },
+      },
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("renderiza la tabla de sedes, abre modal Nueva Sede y confirma eliminación con manejo de 409", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = init?.method || "GET";
+
+      if (url.includes("/api/locations/loc-1") && method === "DELETE") {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: "No se puede eliminar una sede con empleados o turnos. Desactívala en su lugar.",
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      if (url.includes("/api/locations") && method === "POST") {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: { id: "loc-3", name: "Sede Norte", costCenterCode: "081", isActive: true },
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(JSON.stringify(sampleLocations), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+
+    render(
+      <ToastProvider>
+        <AdminLocationsPage />
+      </ToastProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("CC Viva")).toBeInTheDocument();
+      expect(screen.getByText("Sede Cerrada")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Activa")).toBeInTheDocument();
+    expect(screen.getByText("Inactiva")).toBeInTheDocument();
+
+    // 1. Abrir modal "Nueva Sede" y crear
+    fireEvent.click(screen.getByRole("button", { name: /Nueva Sede/i }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Nombre de la sede/i)).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Nombre de la sede/i), {
+      target: { value: "Sede Norte" },
+    });
+    fireEvent.change(screen.getByLabelText(/Centro de costos/i), {
+      target: { value: "081" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Crear Sede/i }));
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/api/locations",
+        expect.objectContaining({ method: "POST" })
+      );
+    });
+
+    // 2. Confirmación de eliminar sede con empleados (409) -> toast explicativo
+    fireEvent.click(screen.getByLabelText("Eliminar CC Viva"));
+    await waitFor(() => {
+      expect(screen.getByText("Confirmar eliminación de sede")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Sí, eliminar/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "No se puede eliminar una sede con empleados o turnos. Desactívala en su lugar."
+        )
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("muestra empty state cuando la empresa no tiene sedes", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    render(
+      <ToastProvider>
+        <AdminLocationsPage />
+      </ToastProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("No tienes sedes registradas todavía")).toBeInTheDocument();
+    });
+  });
+});

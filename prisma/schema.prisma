@@ -55,12 +55,18 @@ model User {
 
 model Location {
   id             String     @id @default(uuid())
-  name           String     @unique
+  companyId      String     @default("default")
+  name           String
   costCenterCode String     // ej. '075', '046', '062', '077'
+  isActive       Boolean    @default(true)
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
   employees      Employee[]
   workLogs       WorkLog[]
+
+  @@unique([companyId, costCenterCode])
+  @@unique([companyId, name])
+  @@index([companyId])
 }
 
 model Employee {

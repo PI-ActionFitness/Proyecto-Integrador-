@@ -47,7 +47,8 @@ export default function WorkLogForm({ employees, onLogCreated, prefill }: WorkLo
   const { data: session } = useSession();
   const isEmployee = session?.user?.role === "EMPLOYEE";
 
-  const [locations, setLocations] = useState<Array<{ id: string; name: string; costCenterCode: string }>>([]);
+  const [locations, setLocations] = useState<Array<{ id: string; name: string; costCenterCode: string; isActive?: boolean }>>([]);
+  const [locationsLoaded, setLocationsLoaded] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   const initialDate = useMemo(() => new Date().toISOString().split("T")[0], []);
@@ -87,19 +88,21 @@ export default function WorkLogForm({ employees, onLogCreated, prefill }: WorkLo
   const watchedAuthorizedBy = watch("authorizedBy");
   const watchedAuthorizedNovedad = watch("authorizedNovedad");
 
-  // Cargar Sedes disponibles
+  // Cargar solo Sedes activas disponibles de la empresa
   useEffect(() => {
-    fetch("/api/locations")
+    fetch("/api/locations?activeOnly=true")
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) {
-          setLocations(data);
-          if (data.length > 0 && !watchedLocationId) {
-            setValue("locationId", data[0].id);
+          const activeOnly = data.filter((loc: { isActive?: boolean }) => loc.isActive !== false);
+          setLocations(activeOnly);
+          if (activeOnly.length > 0 && !watchedLocationId) {
+            setValue("locationId", activeOnly[0].id);
           }
         }
       })
-      .catch((err) => console.error("Error al cargar sedes:", err));
+      .catch((err) => console.error("Error al cargar sedes:", err))
+      .finally(() => setLocationsLoaded(true));
   }, [setValue, watchedLocationId]);
 
   // Si es empleado, fijar obligatoriamente la autorización
@@ -166,6 +169,12 @@ export default function WorkLogForm({ employees, onLogCreated, prefill }: WorkLo
   const isDescanso = watchedShiftType === "DESCANSO";
   const isCoach = selectedEmployee?.role === "COACH" || selectedEmployee?.role === "COACH_PRO";
 
+  // Si la sede asignada al empleado está inactiva (no aparece entre las sedes activas), bloquear registro
+  const isAssignedLocationInactive = useMemo(() => {
+    if (!locationsLoaded || !selectedEmployee?.locationId) return false;
+    return !locations.some((loc) => loc.id === selectedEmployee.locationId);
+  }, [locationsLoaded, selectedEmployee, locations]);
+
   // Validación operativa de turno partido (solo lunes a viernes)
   const partidoValidation = useMemo(() => isPartidoAllowedOnDate(watchedDate || initialDate), [watchedDate, initialDate]);
 
@@ -222,6 +231,15 @@ export default function WorkLogForm({ employees, onLogCreated, prefill }: WorkLo
   const onSubmit = async (data: WorkLogFormData) => {
     if (!selectedEmployee) {
       setFeedback({ type: "error", message: "Selecciona un empleado primero." });
+      return;
+    }
+
+    if (isAssignedLocationInactive) {
+      setFeedback({
+        type: "error",
+        message:
+          "La sede asignada a este colaborador está inactiva. Un administrador debe reasignarlo a una sede activa antes de registrar turnos.",
+      });
       return;
     }
 
@@ -403,6 +421,14 @@ export default function WorkLogForm({ employees, onLogCreated, prefill }: WorkLo
             <span className="text-red-500 text-xs font-semibold mt-1 block">
               {errors.locationId.message}
             </span>
+          )}
+          {isAssignedLocationInactive && (
+            <div className="mt-2 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <span>
+                <strong>Sede inactiva:</strong> La sede asignada a este colaborador fue desactivada. Un administrador debe reasignarlo a una sede activa antes de registrar turnos.
+              </span>
+            </div>
           )}
         </div>
 
@@ -817,6 +843,7 @@ export default function WorkLogForm({ employees, onLogCreated, prefill }: WorkLo
           disabled={
             isSubmitting ||
             !selectedEmployee ||
+            isAssignedLocationInactive ||
             (isPartido && !partidoValidation.allowed) ||
             (isCoach && isWeekendOrHoliday && watchedShiftType === "PM" && !watchedAuthorizedNovedad) ||
             (preview ? preview.overtimeHours > PAYROLL_CONSTANTS.MAX_DAILY_OVERTIME_HOURS : false)
@@ -825,6 +852,8 @@ export default function WorkLogForm({ employees, onLogCreated, prefill }: WorkLo
         >
           {isSubmitting
             ? "Guardando..."
+            : isAssignedLocationInactive
+            ? "Sede inactiva — requiere reasignación"
             : isPartido && !partidoValidation.allowed
             ? "Turno no permitido en fin de semana"
             : isCoach && isWeekendOrHoliday && watchedShiftType === "PM" && !watchedAuthorizedNovedad
