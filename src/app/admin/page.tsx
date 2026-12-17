@@ -267,10 +267,10 @@ export default function AdminPage() {
 
         {/* Resumen del periodo en una sola franja */}
         <dl className="grid grid-cols-1 divide-y divide-line rounded-2xl border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <div className="p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
             <dt className="text-sm font-medium text-ink-2">Nómina estimada</dt>
-            <dd className="mt-1.5">
-              <span className="text-3xl font-extrabold tracking-tight text-ink tabular-nums">
+            <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
+              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink tabular-nums">
                 ${totalNominaEstimada.toLocaleString("es-CO")}
               </span>
               <span className="ml-1.5 text-sm font-medium text-ink-3">COP</span>
@@ -280,17 +280,17 @@ export default function AdminPage() {
               </span>
             </dd>
           </div>
-          <div className="p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
             <dt className="text-sm font-medium text-ink-2">Colaboradores activos</dt>
-            <dd className="mt-1.5">
-              <span className="text-3xl font-extrabold tracking-tight text-ink tabular-nums">{activeEmployeesCount}</span>
+            <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
+              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink tabular-nums">{activeEmployeesCount}</span>
               <span className="mt-1 block text-sm text-ink-2">{displayData.length} con turnos en este periodo</span>
             </dd>
           </div>
-          <div className="p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
             <dt className="text-sm font-medium text-ink-2">Solicitudes de acceso</dt>
-            <dd className="mt-1.5">
-              <span className="text-3xl font-extrabold tracking-tight text-ink tabular-nums">{pendingCount}</span>
+            <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
+              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink tabular-nums">{pendingCount}</span>
               {pendingCount > 0 ? (
                 <button
                   type="button"

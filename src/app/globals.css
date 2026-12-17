@@ -291,6 +291,7 @@
     -moz-osx-font-smoothing: grayscale;
     overflow-x: clip;
     max-width: 100vw;
+    scroll-behavior: smooth;
   }
 
   svg {
@@ -331,11 +332,30 @@ body {
     color 0.2s ease;
 }
 
+/* Márgenes laterales de página: 1rem en móvil hasta 4rem en escritorio, sin ancho máximo centrado. */
 .page-shell {
   width: 100%;
   max-width: none;
   margin-inline: auto;
-  padding-inline: clamp(0.5rem, 1.25vw, 1.25rem);
+  padding-inline: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .page-shell {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .page-shell {
+    padding-inline: 2rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  .page-shell {
+    padding-inline: 4rem;
+  }
 }
 
 /* Ajustes de utilidades: superficies, bordes, texto sobre fondos oscuros y foco. */
@@ -513,11 +533,11 @@ body {
 
 /* Fondo oscuro y color de texto en el mismo elemento (p. ej. <thead>). */
 :is(.bg-slate-700, .bg-slate-800, .bg-slate-900, .bg-slate-950):is(
-    .text-slate-100,
-    .text-slate-200,
-    .text-slate-300,
-    .text-slate-400
-  ) {
+  .text-slate-100,
+  .text-slate-200,
+  .text-slate-300,
+  .text-slate-400
+) {
   color: var(--color-brand-on-surface);
 }
 

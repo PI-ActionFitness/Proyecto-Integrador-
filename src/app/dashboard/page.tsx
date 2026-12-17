@@ -151,9 +151,9 @@ export default function Home() {
 
         {/* Resumen en una sola franja */}
         <dl className="grid grid-cols-1 divide-y divide-line rounded-2xl border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <div className="p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
             <dt className="text-sm font-medium text-ink-2">{isAdmin ? "Colaboradores activos" : "Mi cargo"}</dt>
-            <dd className="mt-1.5">
+            <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
               <span className="block truncate text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
                 {isAdmin ? employees.length : myEmployeeProfile?.role || "Colaborador"}
               </span>
@@ -162,9 +162,9 @@ export default function Home() {
               </span>
             </dd>
           </div>
-          <div className="p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
             <dt className="text-sm font-medium text-ink-2">{isAdmin ? "Horas registradas" : "Mis horas"}</dt>
-            <dd className="mt-1.5">
+            <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
               <span className="text-2xl font-extrabold tracking-tight text-ink tabular-nums sm:text-3xl">
                 {Math.round(totalHoras * 100) / 100}
               </span>
@@ -174,9 +174,9 @@ export default function Home() {
               </span>
             </dd>
           </div>
-          <div className="p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
             <dt className="text-sm font-medium text-ink-2">{isAdmin ? "Total suplementario" : "Devengado por turnos"}</dt>
-            <dd className="mt-1.5">
+            <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
               <span className="text-2xl font-extrabold tracking-tight text-money tabular-nums sm:text-3xl">
                 ${totalNomina.toLocaleString("es-CO")}
               </span>
@@ -186,15 +186,15 @@ export default function Home() {
         </dl>
 
         {/* Layout Principal de 2 Columnas */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <div className="min-w-0 xl:col-span-5">
             <WorkLogForm
               employees={employees}
               onLogCreated={fetchLogs}
             />
           </div>
 
-          <div className="lg:col-span-7">
+          <div className="min-w-0 xl:col-span-7">
             <WorkLogTable
               logs={logs}
               onLogDeleted={fetchLogs}

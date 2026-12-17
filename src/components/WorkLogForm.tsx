@@ -360,14 +360,9 @@ export default function WorkLogForm({ employees, onLogCreated }: WorkLogFormProp
 
         {/* Sede de Trabajo (Multi-sede Barranquilla) */}
         <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-amber-500" />
-              Sede donde se laboró el turno *
-            </span>
-            <span className="text-[10px] text-slate-400 font-mono">
-              Centro de Costos Action Fitness
-            </span>
+          <label className="text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-amber-500" />
+            Sede donde se laboró el turno *
           </label>
           <select
             {...register("locationId")}

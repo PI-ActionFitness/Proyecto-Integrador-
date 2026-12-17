@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { NomiflexMark, ThemeToggle } from "@/components/shell";
+import { PublicHeader } from "@/components/shell";
 import { ACTION_FITNESS_LOCATIONS } from "@/lib/constants";
 import { CURRENT_TENANT, PLATFORM_NAME } from "@/lib/tenant";
 
@@ -64,30 +64,16 @@ const FEATURES = [
 export default function LandingPage() {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-3">
-          <Link href="/" className="rounded-md text-ink">
-            <NomiflexMark />
-          </Link>
-          <nav aria-label="Secciones de la página" className="flex flex-1 flex-wrap gap-x-6 gap-y-1 text-sm font-medium">
-            <a href="#como" className="text-ink-2 hover:text-ink">Cómo funciona</a>
-            <a href="#sedes" className="text-ink-2 hover:text-ink">Varias sedes</a>
-            <a href="#gimnasios" className="text-ink-2 hover:text-ink">{CURRENT_TENANT.name}</a>
-          </nav>
-          <div className="flex items-center gap-2">
-            <ThemeToggle className="border border-line text-ink-2 hover:bg-surface-2" />
-            <Link href="/login" className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2">
-              Iniciar sesión
-            </Link>
-            <Link href="/register" className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover">
-              Crear cuenta
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader
+        links={[
+          { href: "#como", label: "Cómo funciona" },
+          { href: "#sedes", label: "Varias sedes" },
+          { href: "#gimnasios", label: CURRENT_TENANT.name },
+        ]}
+      />
 
       <main className="flex-1">
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:py-24">
+        <section className="page-shell grid items-center gap-10 py-12 sm:py-16 lg:gap-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:py-24">
           <div>
             <h1 className="max-w-[13ch] text-4xl font-extrabold leading-[1.06] tracking-tight sm:text-5xl">
               Turnos y nómina para gimnasios con varias sedes
@@ -97,10 +83,10 @@ export default function LandingPage() {
               dominicales y extras según la ley colombiana, y deja la quincena lista para pagar, sede por sede.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/register" className="inline-flex min-h-12 items-center rounded-lg bg-accent px-6 text-[15px] font-semibold text-white hover:bg-accent-hover">
+              <Link href="/register" className="inline-flex min-h-12 w-full items-center justify-center rounded-lg sm:w-auto bg-accent px-6 text-[15px] font-semibold text-white hover:bg-accent-hover">
                 Crear cuenta de colaborador
               </Link>
-              <Link href="/login" className="inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-6 text-[15px] font-semibold text-ink hover:bg-surface-2">
+              <Link href="/login" className="inline-flex min-h-12 w-full items-center justify-center rounded-lg sm:w-auto border border-line bg-surface px-6 text-[15px] font-semibold text-ink hover:bg-surface-2">
                 Entrar a {CURRENT_TENANT.name}
               </Link>
             </div>
@@ -151,7 +137,7 @@ export default function LandingPage() {
         </section>
 
         <section id="como" className="border-y border-line bg-surface">
-          <div className="mx-auto max-w-6xl px-5 py-16">
+          <div className="page-shell py-14 sm:py-16">
             <h2 className="text-3xl font-extrabold tracking-tight">De turno registrado a quincena pagada</h2>
             <ol className="mt-10 grid gap-8 md:grid-cols-3">
               {STEPS.map((step, index) => (
@@ -165,7 +151,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="sedes" className="mx-auto grid max-w-6xl gap-12 px-5 py-20 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <section id="sedes" className="page-shell grid gap-10 py-14 sm:py-20 lg:gap-16 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div>
             <h2 className="max-w-[16ch] text-3xl font-extrabold tracking-tight">Un espacio por gimnasio, todas sus sedes adentro</h2>
             <p className="mt-4 max-w-[42ch] leading-relaxed text-ink-2">
@@ -183,7 +169,7 @@ export default function LandingPage() {
         </section>
 
         <section id="gimnasios" className="bg-shell text-shell-ink">
-          <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-16 lg:grid-cols-2">
+          <div className="page-shell grid items-start gap-10 py-14 sm:py-16 lg:grid-cols-2">
             <div>
               <h2 className="text-3xl font-extrabold tracking-tight">
                 {CURRENT_TENANT.name} opera sus sedes de {CURRENT_TENANT.city} en {PLATFORM_NAME}
@@ -203,19 +189,19 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 py-20">
+        <section className="page-shell flex flex-wrap items-center justify-between gap-6 py-14 sm:py-20">
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight">¿Trabajas en {CURRENT_TENANT.name}?</h2>
             <p className="mt-2 text-ink-2">Crea tu cuenta; la gerencia de tu sede la aprueba antes del primer turno.</p>
           </div>
-          <Link href="/register" className="inline-flex min-h-12 items-center rounded-lg bg-accent px-6 text-[15px] font-semibold text-white hover:bg-accent-hover">
+          <Link href="/register" className="inline-flex min-h-12 w-full items-center justify-center rounded-lg sm:w-auto bg-accent px-6 text-[15px] font-semibold text-white hover:bg-accent-hover">
             Crear cuenta de colaborador
           </Link>
         </section>
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 py-6 text-sm text-ink-3">
+        <div className="page-shell flex flex-wrap justify-between gap-3 py-6 text-sm text-ink-3">
           <p>
             © {new Date().getFullYear()} {PLATFORM_NAME}. Turnos y nómina para gimnasios en Colombia.
           </p>

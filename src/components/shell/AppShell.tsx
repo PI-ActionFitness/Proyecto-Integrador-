@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
@@ -11,6 +11,7 @@ import { NomiflexMark } from "./NomiflexMark";
 import { ThemeToggle } from "./ThemeToggle";
 
 const PUBLIC_ROUTES = new Set(["/", "/login", "/register"]);
+const DESKTOP_QUERY = "(min-width: 64rem)";
 
 interface NavItem {
   href: string;
@@ -40,21 +41,46 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Con el menú móvil abierto: el foco entra al menú, el fondo no se desplaza y se cierra al pasar a escritorio.
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    closeButtonRef.current?.focus();
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    const desktop = window.matchMedia(DESKTOP_QUERY);
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setIsMenuOpen(false);
+    };
+    desktop.addEventListener("change", onChange);
+    return () => {
+      root.style.overflow = previousOverflow;
+      desktop.removeEventListener("change", onChange);
+    };
+  }, [isMenuOpen]);
 
   if (PUBLIC_ROUTES.has(pathname)) return <>{children}</>;
 
   const user = session?.user;
   const isAdmin = user?.role === "ADMIN";
   const displayName = user?.name || user?.email || "";
-  const closeMenu = () => setIsMenuOpen(false);
+  const openMenu = () => setIsMenuOpen(true);
+  const closeMenu = (restoreFocus = false) => {
+    setIsMenuOpen(false);
+    if (restoreFocus) menuButtonRef.current?.focus();
+  };
 
   return (
     <div className="min-h-screen bg-canvas lg:flex">
       {/* Barra superior solo en pantallas pequeñas */}
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-shell-line bg-shell px-3 text-shell-ink lg:hidden">
         <button
+          ref={menuButtonRef}
           type="button"
-          onClick={() => setIsMenuOpen(true)}
+          onClick={openMenu}
           aria-label="Abrir menú"
           aria-expanded={isMenuOpen}
           aria-controls="app-sidebar"
@@ -64,13 +90,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
         <NomiflexMark size={24} />
         <span className="ml-auto truncate text-sm font-semibold text-shell-ink-2">{CURRENT_TENANT.name}</span>
+        <ThemeToggle className="text-shell-ink-2 hover:bg-shell-hover hover:text-shell-ink" />
       </div>
 
       {isMenuOpen && (
         <button
           type="button"
           aria-label="Cerrar menú"
-          onClick={closeMenu}
+          tabIndex={-1}
+          onClick={() => closeMenu(true)}
           className="fixed inset-0 z-40 bg-[var(--overlay-backdrop)] lg:hidden"
         />
       )}
@@ -79,17 +107,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         id="app-sidebar"
         aria-label="Navegación principal"
         onKeyDown={(event) => {
-          if (event.key === "Escape") closeMenu();
+          if (event.key === "Escape" && isMenuOpen) closeMenu(true);
         }}
-        className={`${isMenuOpen ? "flex" : "hidden"} fixed inset-y-0 left-0 z-50 w-72 flex-col bg-shell text-shell-ink lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,85vw)] flex-col bg-shell text-shell-ink shadow-2xl duration-200 ease-out lg:visible lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:translate-x-0 lg:shadow-none lg:transition-none ${
+          isMenuOpen ? "visible translate-x-0 transition-transform" : "invisible -translate-x-full transition-[transform,visibility]"
+        }`}
       >
         <div className="flex h-16 items-center justify-between px-5">
-          <Link href="/dashboard" onClick={closeMenu} className="rounded-md text-shell-ink">
+          <Link href="/dashboard" onClick={() => closeMenu()} className="rounded-md text-shell-ink">
             <NomiflexMark />
           </Link>
           <button
+            ref={closeButtonRef}
             type="button"
-            onClick={closeMenu}
+            onClick={() => closeMenu(true)}
             aria-label="Cerrar menú"
             className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-shell-hover lg:hidden"
           >
@@ -117,7 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <li key={href}>
                   <Link
                     href={href}
-                    onClick={closeMenu}
+                    onClick={() => closeMenu()}
                     aria-current={isActive ? "page" : undefined}
                     className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
                       isActive
