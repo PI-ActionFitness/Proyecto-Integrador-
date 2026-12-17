@@ -52,3 +52,8 @@ Registro vivo de mejoras técnicas y limpieza detectadas en el código. Marcar c
 - [ ] **22 warnings de ESLint (2026-12-17):** principalmente `react-hooks/set-state-in-effect` y `react-hooks/exhaustive-deps` en hooks/componentes; sin errores.
 - [ ] **E0.1 Estrategia de ramas:** `develop` y `ai-integration-po` siguen divergentes de `frontend` (IA con `AiAuditCache`, `SUPER_ADMIN`, `companyId` que no existen en la auth de `frontend`). Decidir fusión controlada; `docs/archive/implementation_plan.md` puede eliminarse si ya no se necesita el histórico.
 - [ ] **Tests de snapshot:** `characterization.test.tsx` protege contra regresiones, pero cualquier cambio intencional de UI/cálculo obliga a revisar el diff y regenerar (`npx vitest run -u src/components/__tests__`); añadir pruebas de comportamiento donde aporten más que el HTML.
+
+
+## Hallazgos de seguridad revalidados
+
+La revisión estática de `frontend @ 7ee22d7` identificó deuda adicional SEC-01 a SEC-08. La evidencia y remediaciones están en [auditoría API y seguridad](../audits/backend/2026-12-17-api-security-review.md). No marcar como resuelto hasta implementar, probar y revisar los cambios.
