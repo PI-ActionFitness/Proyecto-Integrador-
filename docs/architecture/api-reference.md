@@ -2,7 +2,7 @@
 
 # Referencia de API — Nomiflex
 
-> Verificado al **2026-12-17** (`frontend` @ `53fb943`). **17 route handlers** bajo `src/app/api/**/route.ts`. Las respuestas usan JSON salvo las rutas que generan archivos.
+> **Revalidación estática:** `frontend @ 7ee22d738c54f893a917084c4e34b5bd20808ca1` (2026-12-17). Se inspeccionaron los 17 Route Handlers. No se ejecutaron pruebas HTTP ni se verificó el entorno desplegado. El detalle histórico heredado se conserva y los hallazgos actuales están en [auditoría API y seguridad](../audits/backend/2026-12-17-api-security-review.md).
 
 ## Convenciones
 
@@ -21,7 +21,7 @@
 | `/api/auth/[...nextauth]` | GET/POST | Público | NextAuth Credentials; sesión JWT (30 días). |
 | `/api/auth/change-password` | POST | Sesión | Cambia contraseña validando la actual (mín. 6 caracteres). |
 | `/api/register` | POST | Público (rate limit) | Registro público: crea `Employee` + `User` `EMPLOYEE`/`PENDING` en transacción; asigna salario por rol (`COACH`/`COACH_PRO`) y sede por defecto. |
-| `/api/locations` | GET | Sesión (vía proxy) | Lista sedes; ejecuta `ensureLocationsSeeded()` para sembrar las 4 oficiales. |
+| `/api/locations` | GET | Sesión (vía `src/proxy.ts`; el handler no revalida) | Lista sedes; ejecuta `ensureLocationsSeeded()` para sembrar las sedes oficiales. Defensa en profundidad pendiente. |
 | `/api/employees` | GET/POST | GET: sesión (empleado solo su perfil); POST: `ADMIN` | Lista/crea empleados; `POST` restringe roles en esta fase. |
 | `/api/work-logs` | GET/POST | Sesión | GET: `EMPLOYEE` forzado a su `employeeId`; ADMIN ve todo (sin paginar). POST: Zod `WorkLogSchema`, festivo en servidor, valida reglas/solapes/horas extra, calcula y persiste. |
 | `/api/work-logs/[id]` | PUT/DELETE | PUT: solo `ADMIN`; DELETE: `ADMIN` o dueño | Bloqueo `403` si la quincena está `CERRADA`/`PAGADA`; PUT recalcula (sin Zod ni todas las validaciones del POST: C4/E2.3); ambos auditan. |
@@ -112,6 +112,19 @@ Solo `ADMIN`. Variante adicional/duplicada de transición a `PAGADA` de una quin
 - `GET /api/admin/consolidated`: solo `ADMIN`. Filtros `year`, `month`, `period=ALL|Q1|Q2`, `locationId`, `role`; devuelve empleados, métricas agregadas y turnos; métricas recalculadas desde turnos.
 - `GET /api/export`: sesión; exporta planilla de turnos a Excel (`.xlsx`); `EMPLOYEE` solo lo propio.
 - `GET /api/admin/export-quincena-excel`: solo `ADMIN`; libro Excel quincenal multihoja (resumen y detalle).
+
+## Revalidación contra frontend @ 7ee22d7 (2026-12-17)
+
+- Se confirma que existen 17 Route Handlers y que las rutas administrativas inspeccionadas validan sesión y rol `ADMIN` dentro del handler.
+- `GET /api/locations` no consulta sesión dentro de su Route Handler, pero actualmente queda detrás del matcher general de `src/proxy.ts`, que exige token para rutas no públicas. No debe describirse como endpoint público; se recomienda añadir defensa en profundidad.
+- `src/lib/auth.ts` contiene seed automático con credenciales demo conocidas y fallback de PIN `2828`. Además, el seed del ADMIN no fija `status: ACTIVE`, mientras el esquema define `PENDING` por defecto y el login bloquea `PENDING`. Revisar SEC-01.
+- La importación masiva crea usuarios nuevos `ACTIVE` con contraseña igual a la cédula; el restablecimiento administrativo vuelve a usar la cédula. Revisar SEC-02.
+- El JWT copia rol/estado de sesión al iniciar, pero no revalida contra la base en cada petición; duración máxima 30 días. Revisar SEC-03.
+- El rate limit es un `Map` local por instancia. Revisar SEC-04.
+- El cierre/pago actualiza período y turnos en operaciones separadas y hay dos rutas de pago. Revisar SEC-05.
+- El PUT de turnos no replica todas las validaciones del POST y fuerza `isNextDayHoliday = false`. Revisar SEC-06.
+
+Consulta la [auditoría API y seguridad](../audits/backend/2026-12-17-api-security-review.md) para evidencia, impacto y acciones recomendadas.
 
 ## Notas de seguridad
 
