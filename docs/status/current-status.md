@@ -67,3 +67,20 @@ La rama documental debe integrarse primero mediante PR revisable. La estabilizac
 ### Límites de esta verificación
 
 No se leyeron todos los route handlers ni todos los archivos de pruebas. No se ejecutaron `npm test`, `npm run lint`, `npm run typecheck` ni `npm run build`. Las métricas heredadas de 113 tests y lint/typecheck deben tratarse como históricas hasta una nueva ejecución.
+
+
+## Revisión API y seguridad
+
+**Referencia inspeccionada:** `frontend @ 7ee22d738c54f893a917084c4e34b5bd20808ca1` (2026-12-17). Se inspeccionaron los 17 Route Handlers y archivos de autenticación/proxy. Es revisión estática; no se ejecutaron pruebas dinámicas.
+
+Hallazgos priorizados registrados en [auditoría API y seguridad](../audits/backend/2026-12-17-api-security-review.md):
+
+- 🔴 Seed automático con credenciales demo conocidas y fallback de PIN `2828`; el ADMIN sembrado no fija estado `ACTIVE` y el login bloquea `PENDING`.
+- 🔴 Importación masiva y reset administrativo usan la cédula como contraseña.
+- 🟠 JWT no revalida estado/rol durante la sesión de hasta 30 días.
+- 🟠 Rate limit en memoria no compartido entre instancias.
+- 🟠 Cierre/pago y bloqueo de turnos no están en una transacción común.
+- 🟠 PUT de turnos no replica todas las validaciones del POST.
+- 🟢 `GET /api/locations` depende del proxy para autenticación, sin comprobación dentro del handler.
+
+No se modificó código de aplicación ni se ejecutaron tests/lint/typecheck/build.
