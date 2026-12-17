@@ -7,7 +7,7 @@
 - **Reemplaza a:** `auditoria-sistema-visual.txt` (2026-12-15), que describe la marca como violeta y ya no corresponde al código.
 - **Restricción:** la paleta no se cambia (CLAUDE.md §6). Las propuestas de color de la sección 5 son ajustes de luminosidad derivados de colores que ya existen en la paleta, y requieren aprobación.
 
-- **Estado (2026-12-16, rediseño Nomiflex):** V1, V5, V6, V8 y V10 corregidos en `globals.css` y `layout.tsx`; V9 y V13 mitigados con reglas globales. Siguen abiertos V2, V3, V4, V7, V11 (parcial), V12, V14 y V15. Detalle en `docs/design/2026-12-16-rediseno-nomiflex.md`.
+- **Estado (2026-12-16, rediseño Nomiflex):** V1, V5, V6, V8 y V10 corregidos en `globals.css` y `layout.tsx`; V9 y V13 mitigados con reglas globales. Siguen abiertos V7, V11 (parcial), V12, V14 y V15. **2026-12-17:** V2 y V3 corregidos; V4 parcial (botones de cierre de modales con nombre). Detalle en `docs/design/2026-12-16-rediseno-nomiflex.md`.
 
 ---
 

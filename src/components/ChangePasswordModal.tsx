@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { KeyRound, Lock, Eye, EyeOff, CheckCircle2, AlertCircle, X, Loader2 } from "lucide-react";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -20,7 +21,6 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,9 +90,13 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
     onClose();
   };
 
+  const dialogA11y = useModalA11y(isOpen, handleClose);
+
+  if (!isOpen) return null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-sm duration-200">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col duration-200">
+      <div {...dialogA11y.dialogProps} className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col duration-200">
         {/* Header */}
         <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-4 sm:p-5 text-white flex items-center justify-between border-b border-orange-600/70 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -100,16 +104,16 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
               <KeyRound className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-black text-sm sm:text-base text-slate-100 truncate">Cambiar Contraseña</h3>
+              <h3 id={dialogA11y.titleId} className="font-black text-sm sm:text-base text-slate-100 truncate">Cambiar Contraseña</h3>
               <p className="text-[11px] sm:text-xs text-slate-400 truncate">Actualiza tu clave de acceso</p>
             </div>
           </div>
-          <button
+          <button aria-label="Cerrar"
             onClick={handleClose}
             disabled={loading}
             className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
 

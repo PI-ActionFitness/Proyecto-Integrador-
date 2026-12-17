@@ -16,6 +16,7 @@ import {
   Mail,
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 interface LocationItem {
   id: string;
@@ -65,6 +66,8 @@ export default function EditEmployeeModal({
   const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const dialogA11y = useModalA11y(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -175,7 +178,7 @@ export default function EditEmployeeModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col border border-slate-200">
+      <div {...dialogA11y.dialogProps} className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col border border-slate-200">
         {/* Cabecera */}
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-orange-600 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -183,7 +186,7 @@ export default function EditEmployeeModal({
               <Pencil className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-white tracking-wide truncate">
+              <h3 id={dialogA11y.titleId} className="text-sm font-bold text-white tracking-wide truncate">
                 Editar Colaborador
               </h3>
               <p className="text-[10px] text-slate-400 truncate">
@@ -192,12 +195,12 @@ export default function EditEmployeeModal({
             </div>
           </div>
 
-          <button
+          <button aria-label="Cerrar"
             type="button"
             onClick={onClose}
             className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
 

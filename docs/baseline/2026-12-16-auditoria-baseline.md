@@ -216,6 +216,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-17 | V2: los 9 modales con semántica de diálogo, Escape, foco atrapado y devuelto (`useModalA11y`); V4 parcial: botones de cierre con nombre |
 | 2026-12-17 | V3: toasts anunciados por lectores de pantalla (región `aria-live`) |
 | 2026-12-17 | E2.7: fechas de "hoy" en hora de Colombia |
 | 2026-12-17 | E2.0: parámetros legales 2027 por año y recargo dominical por fecha |

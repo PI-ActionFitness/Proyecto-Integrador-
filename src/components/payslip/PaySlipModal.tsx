@@ -1,6 +1,7 @@
 "use client";
 
 import { useToast } from "@/components/ToastProvider";
+import { useModalA11y } from "@/hooks/useModalA11y";
 import { generateActionFitnessPaySlipPDF } from "@/lib/payslip-pdf";
 import {
   getLegalParameters,
@@ -42,6 +43,8 @@ export function PaySlipModal({
 }: PaySlipModalProps) {
   const toast = useToast();
   const form = usePaySlipForm(employee, workLogs, selectedYear);
+
+  const dialogA11y = useModalA11y(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -105,9 +108,16 @@ export function PaySlipModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div
+        {...dialogA11y.dialogProps}
+        className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-4xl max-h-[90vh] overflow-hidden flex flex-col"
+      >
         {/* Cabecera del Modal Action Fitness */}
-        <PaySlipHeader employee={employee} onClose={onClose} />
+        <PaySlipHeader
+          employee={employee}
+          onClose={onClose}
+          titleId={dialogA11y.titleId}
+        />
 
         {/* Cuerpo del Modal */}
         <div className="p-3.5 sm:p-6 overflow-y-auto space-y-4 sm:space-y-6 flex-1 text-slate-700">

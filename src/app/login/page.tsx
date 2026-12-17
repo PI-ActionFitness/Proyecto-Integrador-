@@ -15,6 +15,7 @@ import {
   X,
   Loader2,
 } from "lucide-react";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -82,6 +83,10 @@ function LoginForm() {
     setPinError(null);
     setIsVerifyingPin(false);
   };
+
+  const dialogA11y = useModalA11y(isPinModalOpen, () => {
+    if (!isVerifyingPin) handleClosePinModal();
+  });
 
   // Validación y Login del PIN en el Modal de Seguridad
   const handleVerifyPinAndLogin = async (e?: React.FormEvent) => {
@@ -298,7 +303,7 @@ function LoginForm() {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm duration-200"
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200 overflow-hidden duration-200">
+          <div {...dialogA11y.dialogProps} className="bg-white rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200 overflow-hidden duration-200">
             {/* Cabecera del Modal */}
             <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-amber-500">
               <div className="flex items-center gap-2.5">
@@ -306,7 +311,7 @@ function LoginForm() {
                   <Lock className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-white tracking-wide">
+                  <h3 id={dialogA11y.titleId} className="text-sm font-bold text-white tracking-wide">
                     Verificación de Seguridad
                   </h3>
                   <p className="text-[10px] text-slate-400">
@@ -315,14 +320,14 @@ function LoginForm() {
                 </div>
               </div>
 
-              <button
+              <button aria-label="Cerrar"
                 type="button"
                 onClick={handleClosePinModal}
                 disabled={isVerifyingPin}
                 className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
                 title="Cerrar"
               >
-                <X className="w-4 h-4" />
+                <X aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
 
