@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { WorkLog } from "@/types/payroll";
-import { formatMinutesToHours } from "@/lib/calculations";
 import { Trash2, Download, Table, Calendar, ShieldCheck, Lock, Pencil } from "lucide-react";
 import EditWorkLogModal from "./EditWorkLogModal";
 import { useToast } from "@/components/ToastProvider";
@@ -11,9 +10,20 @@ import { useToast } from "@/components/ToastProvider";
 interface WorkLogTableProps {
   logs: WorkLog[];
   onLogDeleted: () => void;
+  exportHref?: string;
+  title?: string;
+  subtitle?: string;
+  hideHeader?: boolean;
 }
 
-export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) {
+export default function WorkLogTable({
+  logs,
+  onLogDeleted,
+  exportHref = "/api/export",
+  title,
+  subtitle,
+  hideHeader = false,
+}: WorkLogTableProps) {
   const toast = useToast();
   const { data: session } = useSession();
   const isAdmin = session?.user?.role === "ADMIN";
@@ -88,30 +98,32 @@ export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) 
   return (
     <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
       {/* Cabecera de la Tabla */}
-      <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-            <Table className="w-4 h-4 text-blue-600" />
+      {!hideHeader && (
+        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <Table className="w-4 h-4 text-blue-600" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">
+                {title || `Turnos Guardados (${logs.length})`}
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                {subtitle || "Historial de turnos y liquidaciones registradas"}
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">
-              Turnos Guardados ({logs.length})
-            </h2>
-            <p className="text-[11px] text-slate-400">
-              Historial de turnos y liquidaciones registradas
-            </p>
-          </div>
-        </div>
 
-        <a
-          href="/api/export"
-          download
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition-all w-full sm:w-auto cursor-pointer"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Descargar Excel</span>
-        </a>
-      </div>
+          <a
+            href={exportHref}
+            download
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition-all w-full sm:w-auto cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Descargar Excel</span>
+          </a>
+        </div>
+      )}
 
       {logs.length === 0 ? (
         <div className="p-8 sm:p-12 text-center">
@@ -171,13 +183,17 @@ export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) 
                   </div>
                   <div>
                     <p className="text-[10px] font-semibold text-slate-500">Horas</p>
-                    <p className="font-bold text-slate-800">
-                      {log.hoursWorked} hrs <span className="font-normal text-slate-500">({formatMinutesToHours(Math.round(log.hoursWorked * 60))})</span>
-                    </p>
+                    <p className="font-bold text-slate-800">{log.hoursWorked} hrs</p>
                   </div>
                   <div>
                     <p className="text-[10px] font-semibold text-slate-500">Festivo</p>
-                    <p className="font-bold text-slate-800">{log.isHoliday ? "Sí" : "No"}</p>
+                    <p className="font-bold text-slate-800">
+                      {log.shiftType === "DESCANSO" || log.hoursWorked === 0
+                        ? "N/A"
+                        : log.isHoliday
+                          ? "Sí (1.90x)"
+                          : "No"}
+                    </p>
                   </div>
                   <div className="min-w-0">
                     <p className="text-[10px] font-semibold text-slate-500">Autorizado por</p>
@@ -226,8 +242,8 @@ export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) 
             </div>
           </div>
 
-          <div className="hidden sm:block overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600 whitespace-nowrap">
+          <div className="hidden sm:block overflow-x-auto w-full">
+          <table className="w-full min-w-[760px] text-left text-xs text-slate-600 whitespace-nowrap">
             {/* Encabezado en Gris Oscuro Profesional */}
             <thead className="bg-slate-800 text-slate-100 uppercase tracking-wider text-[11px] font-bold border-b border-slate-700">
               <tr>
@@ -313,13 +329,14 @@ export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) 
                     </div>
                   </td>
                   <td className="py-3 px-3 text-right whitespace-nowrap font-bold text-slate-800">
-                    <div>{log.hoursWorked} hrs</div>
-                    <div className="text-[10px] text-slate-400 font-normal">
-                      {formatMinutesToHours(Math.round(log.hoursWorked * 60))}
-                    </div>
+                    {log.hoursWorked} hrs
                   </td>
                   <td className="py-3 px-3 text-center whitespace-nowrap hidden sm:table-cell">
-                    {log.isHoliday ? (
+                    {log.shiftType === "DESCANSO" || log.hoursWorked === 0 ? (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                        N/A
+                      </span>
+                    ) : log.isHoliday ? (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
                         SÍ (1.90x)
                       </span>

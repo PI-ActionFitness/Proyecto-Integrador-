@@ -142,6 +142,12 @@ describe("EmployeeFortnightStatusPanel y EmployeeFortnightDetailModal (RTL)", ()
     expect(screen.getByText("Pendiente")).toBeInTheDocument();
     expect(screen.getByText("Al día")).toBeInTheDocument();
 
+    // Seleccionar explícitamente Q1 (01-15) para que el test sea determinista cualquier día del mes
+    fireEvent.click(screen.getByRole("button", { name: "Q1 (01-15)" }));
+    await waitFor(() => {
+      expect(screen.getByText("Milton Daniel Escamilla")).toBeInTheDocument();
+    });
+
     // Búsqueda por cédula
     const searchInput = screen.getByLabelText("Buscar por nombre o cédula");
     fireEvent.change(searchInput, { target: { value: "1127595941" } });
