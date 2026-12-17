@@ -1,4 +1,4 @@
-> **Migración documental (2026-12-17):** contenido trasladado desde `nomiflex-docs /nomiflex-cerebro-docs/stack-y-convenciones.md`. La fecha y referencia de verificación del documento original se conservan como contexto histórico; no considerar sus métricas ni su estado como revalidados contra el HEAD actual. Consultar [estado actual](../status/current-status.md) y reauditar antes de tomar decisiones de implementación.
+> **Migración y revalidación parcial (2026-12-17):** el contenido original se trasladó desde `nomiflex-docs /nomiflex-cerebro-docs/stack-y-convenciones.md`. Se contrastaron los rangos declarados de dependencias y scripts con `package.json` en `frontend @ 7ee22d738c54`. Las versiones exactas resueltas y las métricas de calidad no se revalidaron. Consultar [estado actual](../status/current-status.md).
 
 # Stack Tecnológico y Convenciones — Nomiflex
 
