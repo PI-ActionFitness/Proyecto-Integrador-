@@ -109,6 +109,7 @@ export interface PayrollRow {
 export function computePayrollRows(
   employees: QuincenaEmployee[],
   workLogs: QuincenaWorkLog[],
+  year?: number,
 ): PayrollRow[] {
   return employees.map((emp) => {
     const empLogs = workLogs.filter((l) => l.employeeId === emp.id);
@@ -128,6 +129,7 @@ export function computePayrollRows(
     const transportCalc = calculateTransportAllowance(
       emp.baseSalary,
       daysForTransport,
+      year,
     );
     const auxTransporte = transportCalc.proportionalAllowance;
 

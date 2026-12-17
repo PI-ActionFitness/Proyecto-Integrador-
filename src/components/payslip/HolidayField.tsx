@@ -1,14 +1,18 @@
 import { CalendarCheck } from "lucide-react";
-import type { PaySlipEmployee } from "./payslip-calculations";
+import { formatMultiplier } from "@/lib/legal-parameters";
+import type { PaySlipEmployee, PaySlipLegal } from "./payslip-calculations";
 import type { PaySlipForm } from "./usePaySlipForm";
 
 interface HolidayFieldProps {
   form: PaySlipForm;
   employee: PaySlipEmployee;
+  legal: PaySlipLegal;
 }
 
-// Dominicales y festivos (1.90x).
-export function HolidayField({ form, employee }: HolidayFieldProps) {
+// Dominicales y festivos con el recargo vigente en el periodo (1.90x o 2.00x).
+export function HolidayField({ form, employee, legal }: HolidayFieldProps) {
+  const multiplier = legal.holidayMultiplier;
+  const multiplierLabel = formatMultiplier(multiplier);
   const {
     holidayMetrics,
     holidayHoursInput,
@@ -22,7 +26,7 @@ export function HolidayField({ form, employee }: HolidayFieldProps) {
         <div>
           <label className="font-bold text-slate-800 flex items-center gap-1.5">
             <CalendarCheck className="w-3.5 h-3.5 text-amber-600" />
-            DOMINICAL / FESTI (1.90x)
+            {`DOMINICAL / FESTI (${multiplierLabel})`}
           </label>
           <p className="text-[10px] text-slate-500 font-medium">
             {holidayMetrics.holidayHours} hrs registradas en domingos o festivos
@@ -35,7 +39,7 @@ export function HolidayField({ form, employee }: HolidayFieldProps) {
       <div className="grid grid-cols-2 gap-2">
         <div>
           <span className="text-[10px] font-semibold text-slate-600 block mb-1">
-            Horas dominicales (1.90x):
+            {`Horas dominicales (${multiplierLabel}):`}
           </span>
           <input
             type="number"
@@ -48,8 +52,8 @@ export function HolidayField({ form, employee }: HolidayFieldProps) {
               const clean = val.replace(/,/g, ".");
               const hrs = parseFloat(clean);
               if (!isNaN(hrs) && hrs >= 0) {
-                // Cálculo estricto de punto flotante exacto: (horas * (baseSalary / 210) * 1.90)
-                const exact = hrs * (employee.baseSalary / 210) * 1.9;
+                // Cálculo exacto en punto flotante: horas * (baseSalary / 210) * multiplicador
+                const exact = hrs * (employee.baseSalary / 210) * multiplier;
                 setHolidayPayInput(String(Math.round(exact)));
               }
             }}
@@ -83,11 +87,11 @@ export function HolidayField({ form, employee }: HolidayFieldProps) {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
         })}
-        /h) x 1.90x = $
+        {`/h) x ${multiplierLabel} = $`}
         {Math.round(
           (parseFloat(holidayHoursInput) || 0) *
             (employee.baseSalary / 210) *
-            1.9,
+            multiplier,
         ).toLocaleString("es-CO")}{" "}
         COP
       </p>

@@ -6,7 +6,11 @@ import { HolidayField } from "./HolidayField";
 import { MobilityField } from "./MobilityField";
 import { MontaField } from "./MontaField";
 import { NightSurchargeField } from "./NightSurchargeField";
-import type { PaySlipEmployee, Settlement } from "./payslip-calculations";
+import type {
+  PaySlipEmployee,
+  PaySlipLegal,
+  Settlement,
+} from "./payslip-calculations";
 import { TransportField } from "./TransportField";
 import type { PaySlipForm } from "./usePaySlipForm";
 
@@ -14,12 +18,14 @@ interface EarningsColumnProps {
   form: PaySlipForm;
   employee: PaySlipEmployee;
   settlement: Settlement;
+  legal: PaySlipLegal;
 }
 
 export function EarningsColumn({
   form,
   employee,
   settlement,
+  legal,
 }: EarningsColumnProps) {
   const { totalEarnings } = settlement;
   return (
@@ -45,11 +51,11 @@ export function EarningsColumn({
           settlement={settlement}
         />
 
-        {/* DOMINICAL / FESTI (1.90x) */}
-        <HolidayField form={form} employee={employee} />
+        {/* DOMINICAL / FESTI */}
+        <HolidayField form={form} employee={employee} legal={legal} />
 
         {/* AUXILIO DE TRANSPORTE PRORRATEADO POR DÍAS (2026) */}
-        <TransportField form={form} employee={employee} />
+        <TransportField form={form} employee={employee} legal={legal} />
 
         {/* AUXILIO DE MOVILIDAD */}
         <MobilityField form={form} />

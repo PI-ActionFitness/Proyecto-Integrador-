@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx-js-style";
+import { formatMultiplier, getSundayHolidayMultiplier } from "./legal-parameters";
 import { Employee, WorkLog } from "@/types/payroll";
 import { calculateTransportAllowance, calculateDetailedShiftHours } from "./calculations";
 import { isNextDayHolidayOrSunday } from "./constants";
@@ -88,7 +89,8 @@ export function generateCompanyPayrollMultiSheetExcel(
     const daysForTransport = 15;
     const transportCalc = calculateTransportAllowance(
       emp.baseSalary,
-      daysForTransport
+      daysForTransport,
+      periodInfo.year
     );
     const auxTransporte = transportCalc.proportionalAllowance;
 
@@ -349,7 +351,7 @@ export function generateCompanyPayrollMultiSheetExcel(
           hed > 0 ? hed : "-",
           hen > 0 ? hen : "-",
           rn > 0 ? rn : "-",
-          log.isHoliday ? "SÍ (1.90x)" : "NO",
+          log.isHoliday ? `SÍ (${formatMultiplier(getSundayHolidayMultiplier(log.date))})` : "NO",
           log.isClosed ? "🔒 CERRADO" : "ABIERTO",
           log.authorizedBy,
           log.totalPayment,

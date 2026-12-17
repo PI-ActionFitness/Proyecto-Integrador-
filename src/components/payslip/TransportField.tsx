@@ -1,18 +1,19 @@
 import { AlertCircle, Bus } from "lucide-react";
-import { LIMITE_AUXILIO_TRANSPORTE } from "@/lib/constants";
-import {
-  VALOR_DIA_TRANSPORTE,
-  type PaySlipEmployee,
-} from "./payslip-calculations";
+import type { PaySlipEmployee, PaySlipLegal } from "./payslip-calculations";
 import type { PaySlipForm } from "./usePaySlipForm";
 
 interface TransportFieldProps {
   form: PaySlipForm;
   employee: PaySlipEmployee;
+  legal: PaySlipLegal;
 }
 
 // Auxilio de transporte prorrateado por días; no aplica por encima de 2 SMMLV.
-export function TransportField({ form, employee }: TransportFieldProps) {
+export function TransportField({ form, employee, legal }: TransportFieldProps) {
+  const dailyRateText = legal.dailyTransportAllowance.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
   const {
     isEntitledToTransport,
     transportDaysInput,
@@ -59,7 +60,7 @@ export function TransportField({ form, employee }: TransportFieldProps) {
             <div className="text-right bg-white p-2 border border-emerald-200 rounded-lg">
               <span className="text-[10px] text-slate-500 block">
                 $
-                {VALOR_DIA_TRANSPORTE.toLocaleString("es-CO", {
+                {legal.dailyTransportAllowance.toLocaleString("es-CO", {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}
@@ -71,8 +72,7 @@ export function TransportField({ form, employee }: TransportFieldProps) {
             </div>
           </div>
           <p className="text-[10px] text-slate-500 leading-tight">
-            Tarifa legal: $8,303.17/día ($249.095/30). En caso de faltas o
-            incapacidades, ajuste los días a liquidar.
+            {`Tarifa legal: $${dailyRateText}/día ($${legal.transportAllowance.toLocaleString("es-CO")}/30). En caso de faltas o incapacidades, ajuste los días a liquidar.`}
           </p>
         </div>
       ) : (
@@ -87,7 +87,7 @@ export function TransportField({ form, employee }: TransportFieldProps) {
               <p className="text-[10px] text-amber-700 mt-0.5">
                 Salario base (${employee.baseSalary.toLocaleString("es-CO")})
                 &gt; Tope de 2 SMMLV ($
-                {LIMITE_AUXILIO_TRANSPORTE.toLocaleString("es-CO")}).
+                {legal.transportThreshold.toLocaleString("es-CO")}).
               </p>
             </div>
           </div>

@@ -122,7 +122,9 @@ export default function EditWorkLogModal({
       endTime1,
       isPartido ? startTime2 : null,
       isPartido ? endTime2 : null,
-      isHoliday
+      isHoliday,
+      false,
+      workLog?.date
     );
   }, [workLog, isDescanso, isPartido, startTime1, endTime1, startTime2, endTime2, isHoliday]);
 

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import * as XLSX from "xlsx-js-style";
 import bcrypt from "bcryptjs";
 import type { Role } from "@/generated/prisma/client";
-import { SMMLV_2026 } from "@/lib/constants";
+import { getBaseSalaryByRole } from "@/lib/constants";
 
 export async function POST(request: Request) {
   try {
@@ -162,7 +162,7 @@ export async function POST(request: Request) {
       }
 
       // Normalización de Salario Base
-      let baseSalary = role === "COACH_PRO" ? 2_200_000 : SMMLV_2026;
+      let baseSalary = getBaseSalaryByRole(role);
       if (rawSalary !== undefined && rawSalary !== null) {
         const cleanSalaryStr = String(rawSalary).replace(/[^\d]/g, "");
         const parsedSalary = parseFloat(cleanSalaryStr);

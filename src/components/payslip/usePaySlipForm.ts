@@ -21,6 +21,7 @@ import {
 export function usePaySlipForm(
   employee: PaySlipEmployee,
   workLogs: PaySlipWorkLog[],
+  year?: number,
 ) {
   const [periodType, setPeriodType] = useState<PaySlipPeriod>("QUINCENA_1");
 
@@ -86,7 +87,7 @@ export function usePaySlipForm(
   }, [periodType]);
 
   const { isEntitledToTransport, transportDays, transportAllowance } =
-    computeTransport(employee.baseSalary, transportDaysInput);
+    computeTransport(employee.baseSalary, transportDaysInput, year);
 
   const [mobilityAllowanceInput, setMobilityAllowanceInput] = useState<string>(
     getDefaultMobility(periodType),

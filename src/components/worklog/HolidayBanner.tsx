@@ -6,7 +6,7 @@ interface HolidayBannerProps {
 }
 
 export function HolidayBanner({ wl }: HolidayBannerProps) {
-  const { isHoliday, holidayStatus } = wl;
+  const { isHoliday, holidayStatus, holidayMultiplierLabel } = wl;
   return (
     <div
       className={`p-4 rounded-xl border transition-all text-xs flex items-center justify-between ${
@@ -51,7 +51,7 @@ export function HolidayBanner({ wl }: HolidayBannerProps) {
               : "bg-slate-200 text-slate-700"
           }`}
         >
-          {isHoliday ? "1.90x Festivo" : "1.00x Ordinario"}
+          {isHoliday ? `${holidayMultiplierLabel} Festivo` : "1.00x Ordinario"}
         </span>
       </div>
     </div>

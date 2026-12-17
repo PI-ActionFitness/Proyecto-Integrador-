@@ -42,7 +42,10 @@ describe("computeTransport", () => {
 });
 
 describe("filterLogsByPeriod", () => {
-  const logs = [{ date: "2026-12-15T00:00:00.000Z" }, { date: "2026-12-16T00:00:00.000Z" }];
+  const logs = [
+    { date: "2026-12-15T00:00:00.000Z" },
+    { date: "2026-12-16T00:00:00.000Z" },
+  ];
   it("separa las quincenas por día UTC y el mes completo incluye todo", () => {
     expect(filterLogsByPeriod(logs, "QUINCENA_1")).toHaveLength(1);
     expect(filterLogsByPeriod(logs, "QUINCENA_2")).toHaveLength(1);
@@ -81,7 +84,11 @@ describe("computeSettlement", () => {
   });
 
   it("el ajuste manual del recargo entra al IBC", () => {
-    const result = computeSettlement({ ...base, isManualSurchargeOverride: true, supplementaryPayInput: "50.000" });
+    const result = computeSettlement({
+      ...base,
+      isManualSurchargeOverride: true,
+      supplementaryPayInput: "50.000",
+    });
     expect(result).toMatchObject({
       nightSurchargeNum: 50_000,
       totalEarnings: 1_169_279,
@@ -92,15 +99,25 @@ describe("computeSettlement", () => {
   });
 
   it("el IBC no baja del SMMLV proporcional", () => {
-    expect(computeSettlement({ ...base, basicSalaryInput: "100000" }).ibcBase).toBe(875_453);
+    expect(
+      computeSettlement({ ...base, basicSalaryInput: "100000" }).ibcBase,
+    ).toBe(875_453);
   });
 
   it("sin mínimo legal cuando el salario es inferior al SMMLV", () => {
-    expect(computeSettlement({ ...base, baseSalary: 1_000_000, basicSalaryInput: "500000" }).ibcBase).toBe(500_000);
+    expect(
+      computeSettlement({
+        ...base,
+        baseSalary: 1_000_000,
+        basicSalaryInput: "500000",
+      }).ibcBase,
+    ).toBe(500_000);
   });
 
   it("el neto nunca es negativo", () => {
-    expect(computeSettlement({ ...base, otherDeductions: "5000000" }).netPay).toBe(0);
+    expect(
+      computeSettlement({ ...base, otherDeductions: "5000000" }).netPay,
+    ).toBe(0);
   });
 });
 
@@ -115,6 +132,8 @@ describe("buildPeriodTexts", () => {
       settlementDateStr: "30/01/2027",
       periodLabel: "Quincena 2 (16 al 30 de Enero 2027)",
     });
-    expect(buildPeriodTexts("MES_COMPLETO", 13, 2027, today).periodLabel).toBe("Mes Completo (01 al 30 de Mes 2027)");
+    expect(buildPeriodTexts("MES_COMPLETO", 13, 2027, today).periodLabel).toBe(
+      "Mes Completo (01 al 30 de Mes 2027)",
+    );
   });
 });

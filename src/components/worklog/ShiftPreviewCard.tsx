@@ -6,6 +6,7 @@ interface ShiftPreviewCardProps {
   preview: ShiftPreview;
   isHoliday: boolean;
   activeSalary: number;
+  holidayMultiplierLabel: string;
 }
 
 // Cálculo en tiempo real del turno: horas diurnas, nocturnas, extras y total.
@@ -13,6 +14,7 @@ export function ShiftPreviewCard({
   preview,
   isHoliday,
   activeSalary,
+  holidayMultiplierLabel,
 }: ShiftPreviewCardProps) {
   return (
     <div className="mt-4 p-4 rounded-xl bg-slate-900 text-white space-y-3 shadow-md border-l-4 border-orange-600">
@@ -22,7 +24,7 @@ export function ShiftPreviewCard({
           Cálculo en Tiempo Real
         </span>
         <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-300 font-mono font-bold">
-          {isHoliday ? "1.90x Festivo" : "1.00x Ordinario"}
+          {isHoliday ? `${holidayMultiplierLabel} Festivo` : "1.00x Ordinario"}
         </span>
       </div>
 

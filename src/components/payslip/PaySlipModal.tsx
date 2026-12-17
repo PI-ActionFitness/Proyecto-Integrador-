@@ -2,6 +2,10 @@
 
 import { useToast } from "@/components/ToastProvider";
 import { generateActionFitnessPaySlipPDF } from "@/lib/payslip-pdf";
+import {
+  getLegalParameters,
+  getPeriodSundayHolidayMultiplier,
+} from "@/lib/legal-parameters";
 import { DeductionsColumn } from "./DeductionsColumn";
 import { EarningsColumn } from "./EarningsColumn";
 import { NetPayCard } from "./NetPayCard";
@@ -12,6 +16,7 @@ import {
   buildPeriodTexts,
   computeSettlement,
   type PaySlipEmployee,
+  type PaySlipLegal,
   type PaySlipWorkLog,
 } from "./payslip-calculations";
 import { PeriodSummary } from "./PeriodSummary";
@@ -36,12 +41,13 @@ export function PaySlipModal({
   selectedYear,
 }: PaySlipModalProps) {
   const toast = useToast();
-  const form = usePaySlipForm(employee, workLogs);
+  const form = usePaySlipForm(employee, workLogs, selectedYear);
 
   if (!isOpen) return null;
 
   const settlement = computeSettlement({
     baseSalary: employee.baseSalary,
+    year: selectedYear,
     periodType: form.periodType,
     basicSalaryInput: form.basicSalaryInput,
     nightHoursInput: form.nightHoursInput,
@@ -57,6 +63,18 @@ export function PaySlipModal({
     disabilityPay: form.disabilityPay,
     otherDeductions: form.otherDeductions,
   });
+
+  // Parámetros legales del periodo: recargo dominical y auxilio de transporte del año.
+  const legalYear = getLegalParameters(selectedYear);
+  const legal: PaySlipLegal = {
+    holidayMultiplier: getPeriodSundayHolidayMultiplier(
+      selectedYear,
+      selectedMonth,
+    ),
+    dailyTransportAllowance: legalYear.dailyTransportAllowance,
+    transportAllowance: legalYear.transportAllowance,
+    transportThreshold: legalYear.transportThreshold,
+  };
 
   // Fechas formales para el documento
   const texts = buildPeriodTexts(
@@ -78,6 +96,7 @@ export function PaySlipModal({
       shiftMetrics: form.shiftMetrics,
       transportDays: form.transportDays,
       completarTurnoHours: form.completarTurnoHours,
+      holidayMultiplier: legal.holidayMultiplier,
     });
 
     toast.success("Descargando desprendible...");
@@ -106,6 +125,7 @@ export function PaySlipModal({
               form={form}
               employee={employee}
               settlement={settlement}
+              legal={legal}
             />
 
             {/* COLUMNA DEDUCCIONES */}

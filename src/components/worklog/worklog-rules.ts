@@ -38,6 +38,7 @@ export interface ShiftPreviewInputs {
   endTime2: string | null | undefined;
   isHoliday: boolean;
   isNextDayHoliday: boolean;
+  shiftDate?: string;
 }
 
 // Cálculo en tiempo real con el salario real del empleado; DESCANSO vale cero.
@@ -72,6 +73,7 @@ export function computeShiftPreview(
     input.isPartido ? input.endTime2 : null,
     input.isHoliday,
     input.isNextDayHoliday,
+    input.shiftDate,
   );
 }
 

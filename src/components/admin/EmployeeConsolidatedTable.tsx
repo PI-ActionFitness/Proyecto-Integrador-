@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { formatMultiplier, getSundayHolidayMultiplier } from "@/lib/legal-parameters";
 import {
   Clock,
   ChevronDown,
@@ -276,7 +277,7 @@ export default function EmployeeConsolidatedTable({
                   <th className="py-3.5 px-3 text-center hidden sm:table-cell">Turnos</th>
                   <th className="py-3.5 px-3 text-right hidden md:table-cell">Total Horas</th>
                   <th className="py-3.5 px-3 text-right hidden lg:table-cell">HED (Extras)</th>
-                  <th className="py-3.5 px-3 text-right hidden xl:table-cell">Festivo (1.90x)</th>
+                  <th className="py-3.5 px-3 text-right hidden xl:table-cell">Festivo (recargo)</th>
                   <th className="py-3.5 px-4 text-right">Total Liquidado</th>
                   <th className="py-3.5 px-4 text-center">Gestión y Acciones</th>
                   <th className="py-3.5 px-3 text-center">Detalle</th>
@@ -482,7 +483,7 @@ export default function EmployeeConsolidatedTable({
                                             <td className="py-2 px-3 text-center hidden md:table-cell">
                                               {log.isHoliday ? (
                                                 <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                                                  SÍ (1.90x)
+                                                  {`SÍ (${formatMultiplier(getSundayHolidayMultiplier(log.date))})`}
                                                 </span>
                                               ) : (
                                                 <span className="text-slate-400">NO</span>

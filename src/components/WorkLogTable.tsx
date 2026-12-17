@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { formatMultiplier, getSundayHolidayMultiplier } from "@/lib/legal-parameters";
 import { useSession } from "next-auth/react";
 import { WorkLog } from "@/types/payroll";
 import { formatMinutesToHours } from "@/lib/calculations";
@@ -321,7 +322,7 @@ export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) 
                   <td className="py-3 px-3 text-center whitespace-nowrap hidden sm:table-cell">
                     {log.isHoliday ? (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                        SÍ (1.90x)
+                        {`SÍ (${formatMultiplier(getSundayHolidayMultiplier(log.date))})`}
                       </span>
                     ) : (
                       <span className="text-slate-400 text-[11px]">NO</span>

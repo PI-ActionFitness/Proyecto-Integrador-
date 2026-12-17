@@ -5,7 +5,7 @@ import {
   calculateShiftWithTimes,
   splitDayAndNightMinutes,
 } from "@/lib/calculations";
-import { LIMITE_AUXILIO_TRANSPORTE, SMMLV_2026 } from "@/lib/constants";
+import { getLegalParameters } from "@/lib/legal-parameters";
 
 // Liquidación del desprendible. Difiere de la tabla quincenal (C3): no unificar en un refactor.
 
@@ -54,8 +54,13 @@ export const MONTH_NAMES = [
   "Diciembre",
 ];
 
-// Tarifa diaria: $249.095 mensual / 30 días base CST.
-export const VALOR_DIA_TRANSPORTE = 8303.17;
+// Parámetros legales del periodo que muestra el desprendible.
+export interface PaySlipLegal {
+  holidayMultiplier: number;
+  dailyTransportAllowance: number;
+  transportAllowance: number;
+  transportThreshold: number;
+}
 
 export function parseMoneyInput(val: string | number): number {
   if (typeof val === "number") return isNaN(val) ? 0 : val;
@@ -135,7 +140,9 @@ export function computeHolidayMetrics(
         log.endTime1,
         log.startTime2,
         log.endTime2,
-        true, // Forzar recargo dominical/festivo 1.90x
+        true, // Forzar recargo dominical/festivo (1.90x o 2.00x según la fecha)
+        false,
+        log.date,
       );
       holidayMin += calc.totalMinutes;
       holidayPay += calc.totalPayment;
@@ -249,11 +256,13 @@ export interface TransportResult {
 export function computeTransport(
   baseSalary: number,
   transportDaysInput: string,
+  year?: number,
 ): TransportResult {
-  const isEntitledToTransport = baseSalary <= LIMITE_AUXILIO_TRANSPORTE;
+  const legal = getLegalParameters(year);
+  const isEntitledToTransport = baseSalary <= legal.transportThreshold;
   const transportDays = Math.max(0, parseInt(transportDaysInput, 10) || 0);
   const transportAllowance = isEntitledToTransport
-    ? Math.round(transportDays * VALOR_DIA_TRANSPORTE)
+    ? Math.round(transportDays * legal.dailyTransportAllowance)
     : 0;
   return { isEntitledToTransport, transportDays, transportAllowance };
 }
@@ -261,6 +270,8 @@ export function computeTransport(
 export interface SettlementInputs {
   baseSalary: number;
   periodType: PaySlipPeriod;
+  // Año del periodo: define el SMMLV del IBC mínimo (por defecto 2026).
+  year?: number;
   basicSalaryInput: string;
   nightHoursInput: string;
   supplementaryPayInput: string;
@@ -345,9 +356,10 @@ export function computeSettlement(input: SettlementInputs): Settlement {
     basicNum + nightSurchargeNum + holidayPayNum + disabilityNum;
   const periodDays = periodType === "MES_COMPLETO" ? 30 : 15;
   const effectiveDaysForIbc = Math.min(input.transportDays, periodDays);
+  const smmlv = getLegalParameters(input.year).smmlv;
   const minLegalIbc =
-    baseSalary >= SMMLV_2026 && effectiveDaysForIbc > 0
-      ? Math.round((SMMLV_2026 / 30) * effectiveDaysForIbc)
+    baseSalary >= smmlv && effectiveDaysForIbc > 0
+      ? Math.round((smmlv / 30) * effectiveDaysForIbc)
       : 0;
 
   const ibcBase = Math.max(calculatedIbc, minLegalIbc);
@@ -430,6 +442,7 @@ export interface PaySlipPayloadInputs {
   shiftMetrics: ShiftMetrics;
   transportDays: number;
   completarTurnoHours: string;
+  holidayMultiplier?: number;
 }
 
 export function buildPaySlipPayload({
@@ -442,6 +455,7 @@ export function buildPaySlipPayload({
   shiftMetrics,
   transportDays,
   completarTurnoHours,
+  holidayMultiplier,
 }: PaySlipPayloadInputs): PaySlipData {
   // Sede y Centro de Costos para el comprobante
   const shiftWithLoc = filteredLogs.find((l) => l.location);
@@ -485,6 +499,7 @@ export function buildPaySlipPayload({
       auxilioMonta: settlement.auxilioMontaNum,
       completarTurno: settlement.completarTurnoNum,
       completarTurnoHours: completarTurnoHours || "15.00",
+      holidayMultiplier,
       disabilityPay: settlement.disabilityNum,
       totalEarnings: settlement.totalEarnings,
     },

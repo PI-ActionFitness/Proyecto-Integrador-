@@ -141,7 +141,9 @@ export async function PUT(
       e1,
       s2,
       e2,
-      workLog.isHoliday
+      workLog.isHoliday,
+      false, // Sin cruce de festivo al día siguiente (comportamiento previo; ver C4/E2.3)
+      workLog.date
     );
 
     const updated = await prisma.workLog.update({

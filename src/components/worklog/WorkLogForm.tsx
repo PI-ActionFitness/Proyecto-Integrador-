@@ -86,6 +86,7 @@ export function WorkLogForm({ employees, onLogCreated }: WorkLogFormProps) {
             preview={preview}
             isHoliday={isHoliday}
             activeSalary={activeSalary}
+            holidayMultiplierLabel={wl.holidayMultiplierLabel}
           />
         )}
 

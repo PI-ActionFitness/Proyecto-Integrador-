@@ -216,8 +216,8 @@ export function useQuincenaPayroll(
   };
 
   const payrollRows = useMemo(
-    () => computePayrollRows(employees, workLogs),
-    [employees, workLogs],
+    () => computePayrollRows(employees, workLogs, selectedYear),
+    [employees, workLogs, selectedYear],
   );
   const totals = useMemo(
     () => computePayrollTotals(payrollRows),

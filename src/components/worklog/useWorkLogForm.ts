@@ -13,6 +13,7 @@ import {
   isPartidoAllowedOnDate,
   type ShiftTypeValue,
 } from "@/lib/constants";
+import { formatMultiplier, getSundayHolidayMultiplier } from "@/lib/legal-parameters";
 import { toUserErrorMessage } from "@/lib/user-error-message";
 import { WorkLogSchema, type WorkLogFormData } from "@/lib/validations";
 import type { Employee } from "@/types/payroll";
@@ -217,6 +218,7 @@ export function useWorkLogForm(
         endTime2: watchedEndTime2,
         isHoliday,
         isNextDayHoliday,
+        shiftDate: watchedDate || initialDate,
       }),
     [
       activeSalary,
@@ -229,6 +231,8 @@ export function useWorkLogForm(
       isDescanso,
       isHoliday,
       isNextDayHoliday,
+      watchedDate,
+      initialDate,
     ],
   );
 
@@ -319,6 +323,7 @@ export function useWorkLogForm(
     selectedEmployee,
     holidayStatus,
     isHoliday,
+    holidayMultiplierLabel: formatMultiplier(getSundayHolidayMultiplier(watchedDate || initialDate)),
     isWeekendOrHoliday,
     handleShiftChange,
     handleEmployeeChange,

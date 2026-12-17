@@ -172,7 +172,9 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 - [ ] E1.6 Quitar datos personales reales del seed (I9); revisar `.env` (I10)
 
 ### Etapa 2 — Integridad financiera
-- [ ] E2.0 **Parámetros legales 2027 cargados antes del 2027-01-01** (C5, urgente)
+- [x] E2.0 **Parámetros legales 2027 cargados antes del 2027-01-01** (C5). `src/lib/legal-parameters.ts`: SMMLV $1.927.746 y auxilio $294.254 (acuerdo tripartito del 15-12-2026), tope de auxilio 2 SMMLV ($3.855.492) y recargo dominical/festivo 2.00x desde el 01-07-2027 (Ley 2466, art. 14). Cada cálculo usa el año o la fecha de su periodo; los periodos de 2026 no cambian (snapshots idénticos)
+  - Pendiente fuera del código: subir en la base a $1.927.746 los salarios de quienes ganan el mínimo, desde el 01-01-2027
+  - Decisión conservada: entre el 01-07-2025 y el 30-06-2026 la ley fijaba 1.80x, pero se mantiene 1.90x para no alterar lo ya liquidado
 - [ ] E2.1 Tabla de parámetros legales con fecha de vigencia (C5)
 - [ ] E2.2 Módulo de dominio `payroll` en el servidor como única fuente de cálculo, con tests de desprendibles de referencia (C3). Confirmado al dividir: `computeSettlement` (desprendible) y `computePayrollRows` (tabla) dan netos distintos para el mismo empleado (IBC, transporte y mínimo legal calculados distinto); ambas ya están aisladas y con tests
 - [ ] E2.3 El PUT de turnos usa el mismo cálculo y validaciones que el POST (C4)
@@ -214,6 +216,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-17 | E2.0: parámetros legales 2027 por año y recargo dominical por fecha |
 | 2026-12-17 | Limpieza (`34d582a`) y división de los 3 componentes gigantes sin cambio de comportamiento (snapshots de caracterización idénticos). Nuevo hallazgo E2.7 (fecha en UTC); C3 confirmado con funciones aisladas |
 | 2026-12-16 | Rediseño Nomiflex (marca de plataforma + Action Fitness como gimnasio activo) en `docs/design/2026-12-16-rediseno-nomiflex.md`: E4.2 hecha, E4.0 y E4.1 en curso |
 | 2026-12-16 | E0.2 cerrada: `0_init` registrada en la base real con `migrate resolve`; README actualizado. **I3 resuelto** |

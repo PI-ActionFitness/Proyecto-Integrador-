@@ -254,6 +254,7 @@ export async function POST(request: Request) {
       e2,
       resolvedIsHoliday,
       isNextDayHoliday,
+      date,
     );
 
     // VALIDACIÓN LEGAL 1: El turno individual no puede exceder 2 horas extras
