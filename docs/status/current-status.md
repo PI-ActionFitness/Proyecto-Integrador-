@@ -49,3 +49,21 @@ Antes de consolidar especificaciones vigentes, revisar en el HEAD actual de `fro
 ## Política de integración
 
 La rama documental debe integrarse primero mediante PR revisable. La estabilización de `frontend` hacia `develop` es un flujo independiente y requiere su propia comparación, resolución de conflictos y validación.
+
+
+## Verificación de código realizada durante esta reorganización
+
+**Referencia inspeccionada:** `frontend @ 7ee22d738c54`. Se leyeron `package.json`, `prisma/schema.prisma`, `src/lib/tenant.ts`, `src/proxy.ts` y `src/app/globals.css` desde GitHub. Esto fue una inspección estática de esos archivos, no una ejecución local.
+
+### Hechos confirmados
+
+- El proyecto declara Next.js `^16.5.1`, React/React DOM `^19.3.1`, TypeScript `^6.0.2`, Prisma `^7.10.1`, NextAuth `^4.24.15`, Tailwind CSS `^4.3.5` y Zod `^4.6.7` en `package.json`. Son rangos declarados, no versiones exactas resueltas por lockfile.
+- Prisma usa PostgreSQL. El esquema contiene `User`, `Location`, `Employee`, `WorkLog`, `PayrollPeriod` y `AuditLog`; no contiene modelos `Company`, `Organization` ni `Membership`.
+- `src/lib/tenant.ts` define `CURRENT_TENANT` estáticamente como Action Fitness, Barranquilla.
+- `src/proxy.ts` usa NextAuth middleware, aplica rate limit en memoria a POST de registro/autenticación y protege rutas según sesión/rol. El rate limit en memoria debe evaluarse para despliegues con múltiples instancias.
+- `src/app/globals.css` contiene tokens CSS para tema claro/oscuro y un mapeo semántico Tailwind mediante `@theme inline`. La identidad declarada usa azul `#1263aa`, ámbar `#F59E0B`, marrón `#302b27` y verdes para valores monetarios.
+- La base de documentación antigua describía Nomiflex como SaaS multitenant objetivo, pero la implementación inspeccionada sigue siendo single-tenant.
+
+### Límites de esta verificación
+
+No se leyeron todos los route handlers ni todos los archivos de pruebas. No se ejecutaron `npm test`, `npm run lint`, `npm run typecheck` ni `npm run build`. Las métricas heredadas de 113 tests y lint/typecheck deben tratarse como históricas hasta una nueva ejecución.
