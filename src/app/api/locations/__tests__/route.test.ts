@@ -276,6 +276,57 @@ describe("API Gestión de Sedes (/api/locations y /api/locations/[id])", () => {
     expect(deleteMock).not.toHaveBeenCalled();
   });
 
+  it("POST /api/locations: acepta costCenterCode numérico y devuelve 409 descriptivo si existe inactiva", async () => {
+    // 1. costCenterCode enviado como número -> normalizado a string
+    getServerSessionMock.mockResolvedValueOnce({
+      user: { id: "u-admin", role: "ADMIN", companyId: "comp-1" },
+    });
+    findFirstMock.mockResolvedValueOnce(null);
+    createMock.mockResolvedValueOnce({
+      id: "loc-num",
+      companyId: "comp-1",
+      name: "Sede Numerica",
+      costCenterCode: "85",
+      isActive: true,
+    });
+
+    const numRes = await POST(
+      makeJsonReq("http://localhost:3000/api/locations", "POST", {
+        name: "Sede Numerica",
+        costCenterCode: 85,
+      })
+    );
+    expect(numRes.status).toBe(201);
+    expect(createMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ costCenterCode: "85" }),
+      })
+    );
+
+    // 2. Duplicado contra una sede inactiva -> 409 con mensaje real indicando (actualmente inactiva)
+    getServerSessionMock.mockResolvedValueOnce({
+      user: { id: "u-admin", role: "ADMIN", companyId: "comp-1" },
+    });
+    findFirstMock.mockResolvedValueOnce({
+      id: "loc-inactive-085",
+      companyId: "comp-1",
+      name: "Sede Antigua",
+      costCenterCode: "085",
+      isActive: false,
+    });
+
+    const dupRes = await POST(
+      makeJsonReq("http://localhost:3000/api/locations", "POST", {
+        name: "sede riwi",
+        costCenterCode: "085",
+      })
+    );
+    expect(dupRes.status).toBe(409);
+    const dupJson = await dupRes.json();
+    expect(dupJson.error).toContain("085");
+    expect(dupJson.error).toContain("actualmente inactiva");
+  });
+
   it("POST / PATCH / DELETE: bloquean a SUPER_ADMIN con 403", async () => {
     getServerSessionMock.mockResolvedValue({
       user: { id: "u-super", role: "SUPER_ADMIN", companyId: "comp-1" },

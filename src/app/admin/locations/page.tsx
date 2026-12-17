@@ -15,6 +15,8 @@ import {
   Building2,
   AlertTriangle,
   RotateCcw,
+  CheckCircle2,
+  X,
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import NewLocationModal from "@/components/NewLocationModal";
@@ -33,6 +35,7 @@ export default function AdminLocationsPage() {
   const [locations, setLocations] = useState<ManagedLocation[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [isNewModalOpen, setIsNewModalOpen] = useState<boolean>(false);
   const [editingLocation, setEditingLocation] = useState<ManagedLocation | null>(null);
   const [confirmDeleteLocation, setConfirmDeleteLocation] = useState<ManagedLocation | null>(null);
@@ -177,12 +180,33 @@ export default function AdminLocationsPage() {
           <button
             type="button"
             onClick={() => setIsNewModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-all cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Nueva Sede</span>
           </button>
         </div>
+
+        {/* Banner de éxito tras crear/editar sede */}
+        {successBanner && (
+          <div
+            role="status"
+            className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center justify-between gap-2 shadow-2xs"
+          >
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{successBanner}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSuccessBanner(null)}
+              className="p-1 rounded-lg text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+              aria-label="Cerrar mensaje de éxito"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Tabla de Sedes */}
         <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
@@ -230,7 +254,88 @@ export default function AdminLocationsPage() {
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              {/* Vista móvil optimizada (375px+) */}
+              <div className="sm:hidden divide-y divide-slate-100">
+                {locations.map((loc) => (
+                  <article key={loc.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <MapPin
+                            className={`w-4 h-4 shrink-0 ${
+                              loc.isActive ? "text-amber-500" : "text-slate-400"
+                            }`}
+                          />
+                          <p className="text-sm font-black text-slate-900 truncate">
+                            {loc.name}
+                          </p>
+                        </div>
+                        <p className="text-[11px] font-mono text-slate-500 mt-0.5">
+                          CC {loc.costCenterCode}
+                        </p>
+                      </div>
+                      {loc.isActive ? (
+                        <span className="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
+                          Activa
+                        </span>
+                      ) : (
+                        <span className="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-600 border border-slate-300 shrink-0">
+                          Inactiva
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                      <div>
+                        <span className="text-[10px] text-slate-500 block">Empleados activos</span>
+                        <strong className="font-mono text-slate-900">
+                          {loc.activeEmployeesCount ?? 0}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-500 block">Turnos período</span>
+                        <strong className="font-mono text-slate-900">
+                          {loc.currentPeriodWorkLogsCount ?? 0}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingLocation(loc)}
+                        disabled={busyId === loc.id}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 text-xs font-bold hover:bg-blue-50 cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Editar</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleActive(loc)}
+                        disabled={busyId === loc.id}
+                        className="px-3 py-1.5 rounded-lg border border-amber-200 text-amber-800 text-xs font-bold hover:bg-amber-50 cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <Power className="w-3.5 h-3.5" />
+                        <span>{loc.isActive ? "Desactivar" : "Activar"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteLocation(loc)}
+                        disabled={busyId === loc.id}
+                        className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
+                        aria-label={`Eliminar móvil ${loc.name}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              {/* Vista tabla desktop */}
+              <div className="hidden sm:block overflow-x-auto">
               <table className="w-full min-w-[700px] text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-900 text-slate-100 uppercase tracking-wider text-[11px] font-bold">
@@ -330,6 +435,7 @@ export default function AdminLocationsPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       </div>
@@ -338,7 +444,14 @@ export default function AdminLocationsPage() {
       <NewLocationModal
         isOpen={isNewModalOpen}
         onClose={() => setIsNewModalOpen(false)}
-        onCreated={() => void fetchLocations()}
+        onCreated={(createdName) => {
+          setSuccessBanner(
+            createdName
+              ? `¡Sede "${createdName}" creada exitosamente!`
+              : "¡Sede creada exitosamente!"
+          );
+          void fetchLocations();
+        }}
       />
 
       {/* Modal Editar Sede */}
@@ -346,7 +459,14 @@ export default function AdminLocationsPage() {
         isOpen={Boolean(editingLocation)}
         location={editingLocation}
         onClose={() => setEditingLocation(null)}
-        onUpdated={() => void fetchLocations()}
+        onUpdated={(updatedName) => {
+          setSuccessBanner(
+            updatedName
+              ? `¡Sede "${updatedName}" actualizada correctamente!`
+              : "¡Sede actualizada correctamente!"
+          );
+          void fetchLocations();
+        }}
       />
 
       {/* Modal Confirmación de Eliminación */}

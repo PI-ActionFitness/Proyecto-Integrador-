@@ -67,7 +67,22 @@ export async function PATCH(
       );
     }
 
-    const parsed = LocationUpdateSchema.safeParse(body);
+    const normalizedBody =
+      body && typeof body === "object"
+        ? {
+            ...(body as Record<string, unknown>),
+            ...("costCenterCode" in (body as Record<string, unknown>) &&
+            typeof (body as Record<string, unknown>).costCenterCode === "number"
+              ? {
+                  costCenterCode: String(
+                    (body as Record<string, unknown>).costCenterCode
+                  ),
+                }
+              : {}),
+          }
+        : body;
+
+    const parsed = LocationUpdateSchema.safeParse(normalizedBody);
     if (!parsed.success) {
       const firstIssue = parsed.error.issues[0]?.message || "Datos inválidos para actualizar la sede.";
       return NextResponse.json(

@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { X, Pencil, Hash, Save } from "lucide-react";
+import { X, Pencil, Hash, Save, AlertCircle } from "lucide-react";
 import { LocationUpdateSchema, LocationUpdateFormData } from "@/lib/validations";
 import { useToast } from "@/components/ToastProvider";
 
@@ -21,7 +21,7 @@ interface EditLocationModalProps {
   isOpen: boolean;
   location: ManagedLocation | null;
   onClose: () => void;
-  onUpdated: () => void;
+  onUpdated: (updatedName?: string) => void;
 }
 
 export default function EditLocationModal({
@@ -31,6 +31,7 @@ export default function EditLocationModal({
   onUpdated,
 }: EditLocationModalProps) {
   const toast = useToast();
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const {
     register,
@@ -48,6 +49,7 @@ export default function EditLocationModal({
 
   useEffect(() => {
     if (location) {
+      setServerError(null);
       reset({
         name: location.name,
         costCenterCode: location.costCenterCode,
@@ -59,6 +61,7 @@ export default function EditLocationModal({
   if (!isOpen || !location) return null;
 
   const onSubmit = async (data: LocationUpdateFormData) => {
+    setServerError(null);
     try {
       const res = await fetch(`/api/locations/${location.id}`, {
         method: "PATCH",
@@ -71,11 +74,13 @@ export default function EditLocationModal({
         throw new Error(json.error || "No se pudo actualizar la sede.");
       }
 
-      toast.success("¡Sede actualizada correctamente!");
-      onUpdated();
+      const updatedName = json.data?.name || data.name || location.name;
+      toast.success(`¡Sede "${updatedName}" actualizada correctamente!`);
+      onUpdated(updatedName);
       onClose();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Error al actualizar la sede.";
+      setServerError(msg);
       toast.error(msg);
     }
   };
@@ -87,7 +92,7 @@ export default function EditLocationModal({
       aria-modal="true"
       aria-labelledby="edit-location-modal-title"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto">
         <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Pencil className="w-4 h-4 text-amber-400" />
@@ -105,7 +110,16 @@ export default function EditLocationModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="p-4 sm:p-5 space-y-4">
+          {serverError && (
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <span>{serverError}</span>
+            </div>
+          )}
           <div>
             <label
               htmlFor="edit-location-name"

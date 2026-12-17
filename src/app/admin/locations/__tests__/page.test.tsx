@@ -100,14 +100,14 @@ describe("AdminLocationsPage (/admin/locations) — RTL", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("CC Viva")).toBeInTheDocument();
-      expect(screen.getByText("Sede Cerrada")).toBeInTheDocument();
+      expect(screen.getAllByText("CC Viva").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText("Sede Cerrada").length).toBeGreaterThanOrEqual(1);
     });
 
-    expect(screen.getByText("Activa")).toBeInTheDocument();
-    expect(screen.getByText("Inactiva")).toBeInTheDocument();
+    expect(screen.getAllByText("Activa").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Inactiva").length).toBeGreaterThanOrEqual(1);
 
-    // 1. Abrir modal "Nueva Sede" y crear
+    // 1. Abrir modal "Nueva Sede" y crear -> verificar mensaje de éxito
     fireEvent.click(screen.getByRole("button", { name: /Nueva Sede/i }));
     await waitFor(() => {
       expect(screen.getByLabelText(/Nombre de la sede/i)).toBeInTheDocument();
@@ -126,6 +126,9 @@ describe("AdminLocationsPage (/admin/locations) — RTL", () => {
         "/api/locations",
         expect.objectContaining({ method: "POST" })
       );
+      expect(
+        screen.getAllByText('¡Sede "Sede Norte" creada exitosamente!').length
+      ).toBeGreaterThanOrEqual(1);
     });
 
     // 2. Confirmación de eliminar sede con empleados (409) -> toast explicativo
@@ -185,6 +188,70 @@ describe("AdminLocationsPage (/admin/locations) — RTL", () => {
     expect(screen.getByRole("button", { name: /Reintentar/i })).toBeInTheDocument();
     expect(screen.queryByText("No tienes sedes registradas todavía")).not.toBeInTheDocument();
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("flujo de edición exitosa desde EditLocationModal muestra toast/banner de éxito y soporta vista móvil 375px", async () => {
+    Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: 375 });
+    window.dispatchEvent(new Event("resize"));
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = init?.method || "GET";
+
+      if (url.includes("/api/locations/loc-1") && method === "PATCH") {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              id: "loc-1",
+              name: "CC Viva Renovada",
+              costCenterCode: "048",
+              isActive: true,
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(JSON.stringify(sampleLocations), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+
+    render(
+      <ToastProvider>
+        <AdminLocationsPage />
+      </ToastProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText("CC Viva").length).toBeGreaterThanOrEqual(1);
+    });
+
+    // Abrir modal de edición
+    fireEvent.click(screen.getByLabelText("Editar CC Viva"));
+    await waitFor(() => {
+      expect(screen.getByText("Editar Sede")).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Nombre de la sede/i), {
+      target: { value: "CC Viva Renovada" },
+    });
+    fireEvent.change(screen.getByLabelText(/Centro de costos/i), {
+      target: { value: "048" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Guardar Cambios/i }));
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/api/locations/loc-1",
+        expect.objectContaining({ method: "PATCH" })
+      );
+      expect(
+        screen.getAllByText('¡Sede "CC Viva Renovada" actualizada correctamente!').length
+      ).toBeGreaterThanOrEqual(1);
+    });
   });
 
   it("SUPER_ADMIN en /admin/locations es redirigido con AccessDenied", async () => {

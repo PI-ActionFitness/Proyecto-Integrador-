@@ -1,16 +1,16 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { X, MapPin, PlusCircle, Hash } from "lucide-react";
+import { X, MapPin, PlusCircle, Hash, AlertCircle } from "lucide-react";
 import { LocationCreateSchema, LocationCreateFormData } from "@/lib/validations";
 import { useToast } from "@/components/ToastProvider";
 
 interface NewLocationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (createdName?: string) => void;
 }
 
 export default function NewLocationModal({
@@ -19,6 +19,7 @@ export default function NewLocationModal({
   onCreated,
 }: NewLocationModalProps) {
   const toast = useToast();
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const {
     register,
@@ -36,6 +37,7 @@ export default function NewLocationModal({
   if (!isOpen) return null;
 
   const onSubmit = async (data: LocationCreateFormData) => {
+    setServerError(null);
     try {
       const res = await fetch("/api/locations", {
         method: "POST",
@@ -48,12 +50,14 @@ export default function NewLocationModal({
         throw new Error(json.error || "No se pudo crear la sede.");
       }
 
-      toast.success("¡Sede creada exitosamente!");
+      const createdName = json.data?.name || data.name;
+      toast.success(`¡Sede "${createdName}" creada exitosamente!`);
       reset();
-      onCreated();
+      onCreated(createdName);
       onClose();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Error al crear la sede.";
+      setServerError(msg);
       toast.error(msg);
     }
   };
@@ -65,7 +69,7 @@ export default function NewLocationModal({
       aria-modal="true"
       aria-labelledby="new-location-modal-title"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto">
         <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-amber-400" />
@@ -83,7 +87,16 @@ export default function NewLocationModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="p-4 sm:p-5 space-y-4">
+          {serverError && (
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <span>{serverError}</span>
+            </div>
+          )}
           <div>
             <label
               htmlFor="new-location-name"

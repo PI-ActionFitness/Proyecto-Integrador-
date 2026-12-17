@@ -136,7 +136,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const parsed = LocationCreateSchema.safeParse(body);
+    const normalizedBody =
+      body && typeof body === "object"
+        ? {
+            ...(body as Record<string, unknown>),
+            ...("costCenterCode" in (body as Record<string, unknown>) &&
+            typeof (body as Record<string, unknown>).costCenterCode === "number"
+              ? {
+                  costCenterCode: String(
+                    (body as Record<string, unknown>).costCenterCode
+                  ),
+                }
+              : {}),
+          }
+        : body;
+
+    const parsed = LocationCreateSchema.safeParse(normalizedBody);
     if (!parsed.success) {
       const firstIssue = parsed.error.issues[0]?.message || "Datos de sede inválidos.";
       return NextResponse.json(
@@ -147,7 +162,7 @@ export async function POST(request: Request) {
 
     const { name, costCenterCode } = parsed.data;
 
-    // Verificar unicidad por companyId (nombre o código de centro de costos)
+    // Verificar unicidad por companyId (nombre o código de centro de costos, activas o inactivas)
     const duplicate = await prisma.location.findFirst({
       where: {
         companyId,
@@ -159,10 +174,17 @@ export async function POST(request: Request) {
     });
 
     if (duplicate) {
+      const isSameCode =
+        duplicate.costCenterCode.toLowerCase() === costCenterCode.toLowerCase();
+      const statusHint = duplicate.isActive ? "" : " (actualmente inactiva)";
+      const message = isSameCode
+        ? `Ya existe una sede con el centro de costos "${duplicate.costCenterCode}" (${duplicate.name}${statusHint}) en tu empresa.`
+        : `Ya existe una sede con el nombre "${duplicate.name}" (CC ${duplicate.costCenterCode}${statusHint}) en tu empresa.`;
+
       return NextResponse.json(
         {
           success: false,
-          error: "Ya existe una sede con ese nombre o código de centro de costos en tu empresa.",
+          error: message,
         },
         { status: 409 }
       );
