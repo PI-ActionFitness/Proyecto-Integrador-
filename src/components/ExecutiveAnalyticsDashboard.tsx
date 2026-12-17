@@ -76,7 +76,7 @@ interface ExecutiveDashboardProps {
   showOnlyCharts?: boolean;
 }
 
-export default function ExecutiveAnalyticsDashboard({
+export function ExecutiveAnalyticsDashboard({
   data,
   locations,
   monthLabel,

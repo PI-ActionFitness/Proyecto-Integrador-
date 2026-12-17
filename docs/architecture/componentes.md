@@ -11,7 +11,7 @@ src/components/
  ├── payroll/    # Liquidación quincenal de la empresa (QuincenalPayrollView)
  ├── worklog/    # Registro de turnos (WorkLogForm)
  ├── admin/      # Piezas del panel de gerente (tabla consolidada, barra de cierre)
- └── *.tsx       # Modales y vistas aún sin carpeta propia (exportación por defecto)
+ └── *.tsx       # Modales y vistas aún sin carpeta propia (exportación con nombre)
 ```
 
 Cada carpeta de funcionalidad sigue el mismo patrón:

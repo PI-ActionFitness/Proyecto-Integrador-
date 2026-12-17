@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import { WorkLog } from "@/types/payroll";
 import { formatMinutesToHours } from "@/lib/calculations";
 import { Trash2, Download, Table, Calendar, ShieldCheck, Lock, Pencil } from "lucide-react";
-import EditWorkLogModal from "./EditWorkLogModal";
+import { EditWorkLogModal } from "./EditWorkLogModal";
 import { useToast } from "@/components/ToastProvider";
 
 interface WorkLogTableProps {
@@ -14,7 +14,7 @@ interface WorkLogTableProps {
   onLogDeleted: () => void;
 }
 
-export default function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) {
+export function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) {
   const toast = useToast();
   const { data: session } = useSession();
   const isAdmin = session?.user?.role === "ADMIN";

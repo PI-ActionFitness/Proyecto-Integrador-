@@ -51,7 +51,7 @@ interface EditWorkLogModalProps {
   locations: LocationItem[];
 }
 
-export default function EditWorkLogModal({
+export function EditWorkLogModal({
   isOpen,
   onClose,
   onSuccess,

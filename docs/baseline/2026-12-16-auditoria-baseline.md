@@ -17,7 +17,7 @@
 | Lint total | 15 errores, todos en `.opencode/` (tooling, no app) — **E0: 0 errores** (`.opencode/` excluido) | `npm run lint` |
 | `any` en `src/` (sin generated) | 76 | `grep -rn ": any\|as any" src --include=*.ts* \| grep -v generated \| wc -l` |
 | Client components | 22 de 24 `.tsx` | `grep -rl '"use client"' src \| wc -l` |
-| Componentes con default export | 14 | — |
+| Componentes con default export | 14 — **2026-12-17: 0** (solo archivos de convención de Next) | — |
 | Componentes > 800 líneas | 3 (PaySlipModal 1077, QuincenalPayrollView 878, WorkLogForm 821) — **2026-12-17: 0** (orquestadores de 131, 104 y 102 líneas) | `wc -l` |
 | Migraciones versionadas | 0 (se usa `prisma db push`) — **E0: 1 (`0_init`), registrada en la base real** | `ls prisma/migrations` |
 | CI | No existe — **E0: `.github/workflows/ci.yml`** (typecheck, lint, test, migraciones vs schema) | `ls .github` |
@@ -194,7 +194,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 - [~] E4.1 Utilidades semánticas en `@theme` (creadas y usadas en el marco nuevo; falta migrar los componentes existentes) (`bg-surface`, `text-brand`, `text-money`…), migración gradual
 - [x] E4.2 Inter con `next/font`; tema aplicado antes del primer render
 - [ ] E4.3 Componentes base: Button, Card, DataTable, Modal, Badge
-- [~] E4.4 Dividir componentes de más de 800 líneas; eliminar código muerto. Hecho: limpieza (`34d582a`) y división en `components/payslip`, `components/payroll` y `components/worklog`, con snapshots de caracterización. Falta: pasar a exportación con nombre los 12 componentes restantes
+- [x] E4.4 Dividir componentes de más de 800 líneas; eliminar código muerto. Hecho: limpieza (`34d582a`) y división en `components/payslip`, `components/payroll` y `components/worklog`, con snapshots de caracterización. Exportación con nombre en todos los componentes (2026-12-17)
 
 ### Etapa 5 — Base multitenant
 - [ ] E5.1 ADR de multitenancy
@@ -216,6 +216,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-17 | E4.4 cerrada: exportación con nombre en los 12 componentes restantes |
 | 2026-12-17 | V2: los 9 modales con semántica de diálogo, Escape, foco atrapado y devuelto (`useModalA11y`); V4 parcial: botones de cierre con nombre |
 | 2026-12-17 | V3: toasts anunciados por lectores de pantalla (región `aria-live`) |
 | 2026-12-17 | E2.7: fechas de "hoy" en hora de Colombia |

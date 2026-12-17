@@ -36,7 +36,7 @@ interface EmployeeProfile360ModalProps {
   onDataChanged?: () => void;
 }
 
-export default function EmployeeProfile360Modal({
+export function EmployeeProfile360Modal({
   isOpen,
   onClose,
   employee,

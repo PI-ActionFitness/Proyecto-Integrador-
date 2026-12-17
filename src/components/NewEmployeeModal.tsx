@@ -14,7 +14,7 @@ interface NewEmployeeModalProps {
   onEmployeeCreated: () => void;
 }
 
-export default function NewEmployeeModal({
+export function NewEmployeeModal({
   isOpen,
   onClose,
   onEmployeeCreated,

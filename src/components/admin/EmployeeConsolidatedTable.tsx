@@ -34,7 +34,7 @@ interface EmployeeConsolidatedTableProps {
   onDeleteWorkLog: (logId: string) => void;
 }
 
-export default function EmployeeConsolidatedTable({
+export function EmployeeConsolidatedTable({
   displayData,
   totalEmployeesCount,
   loading,

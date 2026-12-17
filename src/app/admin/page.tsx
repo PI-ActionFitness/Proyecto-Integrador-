@@ -21,18 +21,18 @@ import {
 import { generatePayrollPDF } from "@/lib/pdf";
 import { PaySlipModal } from "@/components/payslip";
 import { QuincenalPayrollView } from "@/components/payroll";
-import PendingRequestsView from "@/components/PendingRequestsView";
-import BulkEmployeeUploadModal from "@/components/BulkEmployeeUploadModal";
-import EditEmployeeModal from "@/components/EditEmployeeModal";
-import EditWorkLogModal from "@/components/EditWorkLogModal";
-import EmployeeProfile360Modal from "@/components/EmployeeProfile360Modal";
-import ExecutiveAnalyticsDashboard from "@/components/ExecutiveAnalyticsDashboard";
+import { PendingRequestsView } from "@/components/PendingRequestsView";
+import { BulkEmployeeUploadModal } from "@/components/BulkEmployeeUploadModal";
+import { EditEmployeeModal } from "@/components/EditEmployeeModal";
+import { EditWorkLogModal } from "@/components/EditWorkLogModal";
+import { EmployeeProfile360Modal } from "@/components/EmployeeProfile360Modal";
+import { ExecutiveAnalyticsDashboard } from "@/components/ExecutiveAnalyticsDashboard";
 import { useToast } from "@/components/ToastProvider";
 import { CURRENT_TENANT } from "@/lib/tenant";
 import { EmployeeMetric } from "@/types/admin";
 import { useAdminConsolidated } from "@/hooks/useAdminConsolidated";
-import PayrollPeriodControlBar from "@/components/admin/PayrollPeriodControlBar";
-import EmployeeConsolidatedTable from "@/components/admin/EmployeeConsolidatedTable";
+import { PayrollPeriodControlBar } from "@/components/admin/PayrollPeriodControlBar";
+import { EmployeeConsolidatedTable } from "@/components/admin/EmployeeConsolidatedTable";
 
 type AdminView = "CONSOLIDADO_MENSUAL" | "NOMINA_QUINCENAL" | "SOLICITUDES_PENDIENTES";
 

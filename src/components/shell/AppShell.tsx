@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { Briefcase, CalendarClock, KeyRound, LogOut, Menu, X } from "lucide-react";
-import ChangePasswordModal from "@/components/ChangePasswordModal";
+import { ChangePasswordModal } from "@/components/ChangePasswordModal";
 import { CURRENT_TENANT } from "@/lib/tenant";
 import { NomiflexMark } from "./NomiflexMark";
 import { ThemeToggle } from "./ThemeToggle";

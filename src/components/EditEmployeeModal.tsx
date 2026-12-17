@@ -43,7 +43,7 @@ interface EditEmployeeModalProps {
   locations: LocationItem[];
 }
 
-export default function EditEmployeeModal({
+export function EditEmployeeModal({
   isOpen,
   onClose,
   onSuccess,

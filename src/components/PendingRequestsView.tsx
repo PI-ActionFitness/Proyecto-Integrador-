@@ -32,7 +32,7 @@ interface PendingRequestsViewProps {
   onApprovalSuccess?: () => void;
 }
 
-export default function PendingRequestsView({
+export function PendingRequestsView({
   onApprovalSuccess,
 }: PendingRequestsViewProps) {
   const toast = useToast();

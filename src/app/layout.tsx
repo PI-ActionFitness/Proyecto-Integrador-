@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import SessionProviderWrapper from "@/components/SessionProviderWrapper";
+import { SessionProviderWrapper } from "@/components/SessionProviderWrapper";
 import { ToastProvider } from "@/components/ToastProvider";
 import { AppShell } from "@/components/shell";
 import "./globals.css";

@@ -19,7 +19,7 @@ interface BulkEmployeeUploadModalProps {
   onSuccess: () => void;
 }
 
-export default function BulkEmployeeUploadModal({
+export function BulkEmployeeUploadModal({
   isOpen,
   onClose,
   onSuccess,
