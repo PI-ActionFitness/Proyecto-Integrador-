@@ -65,6 +65,14 @@ export default withAuth(
       }
     }
 
+    // Rutas públicas de API: no requieren sesión (el rate limit ya se aplicó arriba)
+    if (
+      pathname.startsWith("/api/register") ||
+      pathname.startsWith("/api/auth")
+    ) {
+      return NextResponse.next();
+    }
+
     if (pathname === "/login" || pathname === "/register") {
       if (hasError) {
         const response = NextResponse.next();
