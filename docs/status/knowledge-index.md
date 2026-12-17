@@ -1,33 +1,41 @@
-# Índice de conocimiento y plan de migración
+# Índice de conocimiento y migración documental
 
-Este índice evita perder documentos durante la reorganización. Las rutas de origen se mantienen intactas hasta completar la migración y revisar enlaces entrantes.
+La documentación canónica vive en `docs/`. Las fuentes heredadas permanecen temporalmente en su ubicación original para evitar pérdidas durante la transición.
 
-| Fuente heredada | Destino canónico | Acción |
+## Documentación ya trasladada
+
+| Tema | Destino canónico | Fuente |
 |---|---|---|
-| `nomiflex-docs /nomiflex-cerebro-docs/README.md` | `docs/README.md` | Sustituido por el índice canónico; conservar origen hasta validar referencias. |
-| `Reglas-de-negocio-Nomiflex.md` | `docs/product/requirements.md` y `business-rules.md` | Separar requisitos del producto y reglas de negocio sin duplicar. |
-| `PRODUCT_BACKLOG.md` | `docs/product/PRODUCT_BACKLOG.md` | Migrar como backlog del producto; revisar estados y referencias. |
-| `arquitectura.md` | `docs/architecture/system.md` | Actualizar contra el código actual. |
-| `modelo-datos.md` | `docs/architecture/data-model.md` | Revalidar contra Prisma schema y migraciones. |
-| `referencia-api.md` | `docs/architecture/api-reference.md` | Revalidar rutas, métodos, permisos y respuestas. |
-| `docs/architecture/componentes.md` | `docs/architecture/component-architecture.md` | Mantener como arquitectura de frontend. |
-| `stack-y-convenciones.md` | `docs/engineering/stack-and-conventions.md` | Revalidar versiones y scripts en manifiestos actuales. |
-| `decisiones.md` | `docs/engineering/decisions.md` | Distinguir decisiones aprobadas de hipótesis. |
-| `deudas-tecnicas.md` | `docs/engineering/technical-debt.md` | Consolidar con hallazgos de auditoría, conservando identificadores. |
-| `dudas-tecnicas.md` | `docs/status/open-questions.md` | Convertir en decisiones pendientes con responsable/impacto cuando se conozcan. |
-| `estado-actual.md` y `docs/ESTADO-ACTUAL.md` | `docs/status/current-status.md` | Consolidar sin mezclar cortes ni estado local/remoto. |
-| `indice-estado.md` | Este documento | Reemplazo del índice heredado. |
-| `instalacion-desarrollo.md` | `docs/operations/installation.md` | Revalidar comandos y variables. |
-| `operacion-despliegue.md` | `docs/operations/deployment.md` | Revalidar proveedor y proceso real. |
-| `permisos-seguridad.md` | `docs/operations/security.md` | Revalidar autorización en cada handler y middleware/proxy. |
-| `estrategia-pruebas.md` | `docs/quality/testing-strategy.md` | Revalidar scripts, CI y cobertura existente. |
-| `docs/baseline/2026-12-16-auditoria-baseline.md` | `docs/audits/baseline/2026-12-16-technical-baseline.md` | Preservar como evidencia histórica. |
-| `docs/audits/2026-12-16-auditoria-visual.md` | `docs/audits/frontend/2026-12-16-visual-audit.md` | Preservar fecha y alcance. |
-| `docs/audits/2026-12-17-trello-vs-codigo.md` | `docs/audits/frontend/2026-12-17-trello-vs-code.md` | Preservar fecha y ramas comparadas; reauditar si se usa como estado actual. |
-| `docs/design/2026-12-16-rediseno-nomiflex.md` | `docs/design/2026-12-16-nomiflex-redesign.md` | Mantener como decisión/propuesta de diseño fechada. |
-| `docs/dashboard.png` y diagramas WebP heredados | `docs/design/assets/` | Mover solo tras validar visualización y referencias. |
-| `implementation_plan.md` y auditoría visual TXT | `docs/archive/historical/` | Material histórico; no usar como guía vigente. |
-| `Nomiflex_Sprint_Backlog_Sprint_.md` | `docs/archive/historical/` | Verificar formato binario antes de renombrar; no asumir que es Markdown. |
+| Requisitos y SRS | [product/requirements.md](../product/requirements.md) | `nomiflex-docs /nomiflex-cerebro-docs/Reglas-de-negocio-Nomiflex.md` |
+| Backlog | [product/PRODUCT_BACKLOG.md](../product/PRODUCT_BACKLOG.md) | `PRODUCT_BACKLOG.md` heredado |
+| Arquitectura de sistema | [architecture/system.md](../architecture/system.md) | `arquitectura.md` heredado |
+| Modelo de datos | [architecture/data-model.md](../architecture/data-model.md) | `modelo-datos.md` heredado |
+| API | [architecture/api-reference.md](../architecture/api-reference.md) | `referencia-api.md` heredado |
+| Componentes frontend | [architecture/component-architecture.md](../architecture/component-architecture.md) | `frontend/docs/architecture/componentes.md` |
+| Stack y convenciones | [engineering/stack-and-conventions.md](../engineering/stack-and-conventions.md) | `stack-y-convenciones.md` heredado |
+| Decisiones | [engineering/decisions.md](../engineering/decisions.md) | `decisiones.md` heredado |
+| Deuda técnica | [engineering/technical-debt.md](../engineering/technical-debt.md) | `deudas-tecnicas.md` heredado |
+| Preguntas abiertas | [status/open-questions.md](./open-questions.md) | `dudas-tecnicas.md` heredado |
+| Instalación | [operations/installation.md](../operations/installation.md) | `instalacion-desarrollo.md` heredado |
+| Despliegue | [operations/deployment.md](../operations/deployment.md) | `operacion-despliegue.md` heredado |
+| Seguridad | [operations/security.md](../operations/security.md) | `permisos-seguridad.md` heredado |
+| Pruebas | [quality/testing-strategy.md](../quality/testing-strategy.md) | `estrategia-pruebas.md` heredado |
+| Baseline técnica | [audits/baseline/2026-12-16-technical-baseline.md](../audits/baseline/2026-12-16-technical-baseline.md) | `frontend/docs/baseline/` |
+| Auditoría visual | [audits/frontend/2026-12-16-visual-audit.md](../audits/frontend/2026-12-16-visual-audit.md) | `frontend/docs/audits/` |
+| Trello vs código | [audits/frontend/2026-12-17-trello-vs-code.md](../audits/frontend/2026-12-17-trello-vs-code.md) | `frontend/docs/audits/` |
+| Rediseño visual | [design/2026-12-16-nomiflex-redesign.md](../design/2026-12-16-nomiflex-redesign.md) | `frontend/docs/design/` |
+
+## Pendiente de migración o consolidación
+
+| Fuente | Destino / tratamiento |
+|---|---|
+| `README.md` del cerebro heredado | Consolidar información útil en la portada canónica; evitar mantener dos índices maestros. |
+| `indice-estado.md` heredado | Reemplazado por este índice. |
+| `estado-actual.md` heredado y `frontend/docs/ESTADO-ACTUAL.md` | No copiar literalmente: contienen cortes y referencias locales/remotas que requieren reconciliación. El estado remoto verificado está en [current-status.md](./current-status.md). |
+| `Nomiflex_Sprint_Backlog_Sprint_.md` | Verificar tipo real de archivo antes de renombrar; la extensión puede ser incorrecta. |
+| `flujoBack.webp`, `flujoFront.webp`, `flujoSistema.webp`, `dashboard.png` | Trasladar a `docs/design/assets/` tras verificar integridad y referencias. |
+| `implementation_plan.md` y `auditoria-sistema-visual.txt` | Archivar como material histórico después de revisar referencias. |
+| Separación de reglas de negocio | Extraer de SRS a `docs/product/business-rules.md` solo después de identificar reglas y evitar duplicación. |
 
 ## Reglas de migración
 
@@ -37,3 +45,4 @@ Este índice evita perder documentos durante la reorganización. Las rutas de or
 4. Conservar fecha, rama y commit de cada auditoría.
 5. No convertir requisitos aspiracionales en funcionalidades implementadas.
 6. No inferir ni actualizar métricas sin ejecutar las comprobaciones correspondientes.
+7. Cada documento migrado lleva una nota de procedencia y advertencia de revalidación.
