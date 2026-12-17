@@ -2,7 +2,7 @@
 
 # Permisos y Seguridad — Nomiflex
 
-> Verificado al **2026-12-17** (`frontend` @ `53fb943`). Implementación: `src/proxy.ts`, `src/lib/auth.ts` y verificación de rol en cada route handler.
+> **Fuente heredada:** revisión en `frontend @ 53fb943` (histórica). **Revalidación estática:** `frontend @ 7ee22d738c54f893a917084c4e34b5bd20808ca1` (2026-12-17). Consultar la [auditoría API y seguridad](../audits/backend/2026-12-17-api-security-review.md) para hallazgos actualizados.
 
 ## Roles
 
@@ -69,7 +69,17 @@ El proxy es una defensa de navegación; toda API sensible vuelve a validar sesi�
 
 No incluir contraseñas, PIN reales ni valores de conexión en documentación, issues o capturas.
 
-## Riesgos conocidos (ver `deudas-tecnicas.md`)
+## Riesgos confirmados en la revalidación actual
+
+- 🔴 **SEC-01:** seed automático con credenciales demo (`admin123`, `empleado123`, PIN `2828`) y fallback del PIN a `2828`; posible ADMIN sembrado como `PENDING` e incapaz de iniciar sesión.
+- 🔴 **SEC-02:** importación masiva crea usuarios `ACTIVE` con contraseña igual a la cédula; `resetPassword` también usa la cédula.
+- 🟠 **SEC-03:** JWT de 30 días sin revalidar estado/rol en la base de datos.
+- 🟠 **SEC-04:** rate limit en memoria no compartido entre instancias y confianza en `x-forwarded-for`.
+- 🟠 **SEC-05:** cierre/pago del período y bloqueo de turnos no están dentro de una misma transacción; hay lógica duplicada de pago.
+- 🟠 **SEC-06:** PUT de turnos no replica el esquema y validaciones del POST.
+- 🟢 **SEC-08:** `/api/locations` depende del proxy para autenticación; añadir defensa en profundidad dentro del handler.
+
+## Riesgos heredados (requieren revalidación)
 
 - **E1.1:** si `prisma.user.count() === 0`, `auth.ts` ejecuta `seedInitialUsers()` con credenciales demo (`admin123`/`empleado123`, PIN `2828`) y las cuentas nacen `PENDING`; si un `ADMIN` no tiene PIN se le asigna `"2828"`. Eliminar y exigir configuración segura.
 - **C2/E1.2:** JWT de 30 días sin revalidar estado/rol contra la base; un usuario desactivado/degradado conserva acceso hasta 30 días.
