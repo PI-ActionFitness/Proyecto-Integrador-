@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { colombiaYearMonth } from "@/lib/colombia-time";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -20,8 +21,9 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const year = parseInt(searchParams.get("year") || String(new Date().getFullYear()));
-    const month = parseInt(searchParams.get("month") || String(new Date().getMonth() + 1));
+    const now = colombiaYearMonth();
+    const year = parseInt(searchParams.get("year") || String(now.year));
+    const month = parseInt(searchParams.get("month") || String(now.month));
     const periodType = (searchParams.get("periodType") || "QUINCENA_1") as "QUINCENA_1" | "QUINCENA_2";
 
     const isQ1 = periodType === "QUINCENA_1";

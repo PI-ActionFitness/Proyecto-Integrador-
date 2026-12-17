@@ -178,7 +178,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 - [ ] E2.1 Tabla de parámetros legales con fecha de vigencia (C5)
 - [ ] E2.2 Módulo de dominio `payroll` en el servidor como única fuente de cálculo, con tests de desprendibles de referencia (C3). Confirmado al dividir: `computeSettlement` (desprendible) y `computePayrollRows` (tabla) dan netos distintos para el mismo empleado (IBC, transporte y mínimo legal calculados distinto); ambas ya están aisladas y con tests
 - [ ] E2.3 El PUT de turnos usa el mismo cálculo y validaciones que el POST (C4)
-- [ ] E2.7 La fecha por defecto del formulario de turnos se calcula en UTC: desde las 19:00 hora Colombia propone el día siguiente (`useWorkLogForm`)
+- [x] E2.7 La fecha por defecto del formulario de turnos se calculaba en UTC: desde las 19:00 hora Colombia proponía el día siguiente. `src/lib/colombia-time.ts` (UTC−5) para el formulario, el año legal en curso y los valores por defecto de la exportación quincenal
 - [ ] E2.4 Dinero como enteros en pesos o `Decimal`
 - [ ] E2.5 Foto de la liquidación al cerrar (`PayrollRun` / `PayrollLine`)
 - [ ] E2.6 Cierre transaccional y auditado; unificar los endpoints de pago (I1, I2)
@@ -216,6 +216,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-17 | E2.7: fechas de "hoy" en hora de Colombia |
 | 2026-12-17 | E2.0: parámetros legales 2027 por año y recargo dominical por fecha |
 | 2026-12-17 | Limpieza (`34d582a`) y división de los 3 componentes gigantes sin cambio de comportamiento (snapshots de caracterización idénticos). Nuevo hallazgo E2.7 (fecha en UTC); C3 confirmado con funciones aisladas |
 | 2026-12-16 | Rediseño Nomiflex (marca de plataforma + Action Fitness como gimnasio activo) en `docs/design/2026-12-16-rediseno-nomiflex.md`: E4.2 hecha, E4.0 y E4.1 en curso |

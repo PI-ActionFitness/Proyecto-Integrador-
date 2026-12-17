@@ -14,6 +14,7 @@ import {
   type ShiftTypeValue,
 } from "@/lib/constants";
 import { formatMultiplier, getSundayHolidayMultiplier } from "@/lib/legal-parameters";
+import { todayInColombia } from "@/lib/colombia-time";
 import { toUserErrorMessage } from "@/lib/user-error-message";
 import { WorkLogSchema, type WorkLogFormData } from "@/lib/validations";
 import type { Employee } from "@/types/payroll";
@@ -51,8 +52,8 @@ export function useWorkLogForm(
   const [locations, setLocations] = useState<WorkLogLocation[]>([]);
   const [feedback, setFeedback] = useState<WorkLogFeedback | null>(null);
 
-  // Fecha inicial en UTC (comportamiento original; puede adelantarse un día de noche en Colombia).
-  const initialDate = useMemo(() => new Date().toISOString().split("T")[0], []);
+  // Fecha inicial: el día en curso en Colombia (E2.7: antes se usaba UTC y de noche proponía mañana).
+  const initialDate = useMemo(() => todayInColombia(), []);
   const initialSchedule = useMemo(
     () => getShiftScheduleForDate("AM", initialDate),
     [initialDate],

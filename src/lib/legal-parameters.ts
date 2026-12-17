@@ -1,3 +1,5 @@
+import { colombiaYearMonth } from "./colombia-time";
+
 // Parámetros legales de nómina por año (Colombia). Única fuente de SMMLV, auxilio y recargo dominical.
 // Las liquidaciones usan los valores del año del periodo, así los periodos pasados no cambian.
 
@@ -100,5 +102,5 @@ export function formatMultiplier(multiplier: number): string {
 
 // Año en curso para valores por defecto (p. ej. salario de un colaborador nuevo).
 export function currentLegalYear(now: Date = new Date()): number {
-  return now.getUTCFullYear();
+  return colombiaYearMonth(now).year;
 }
