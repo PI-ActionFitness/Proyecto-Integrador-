@@ -177,6 +177,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
   - Decisión conservada: entre el 01-07-2025 y el 30-06-2026 la ley fijaba 1.80x, pero se mantiene 1.90x para no alterar lo ya liquidado
 - [ ] E2.1 Tabla de parámetros legales con fecha de vigencia (C5)
 - [ ] E2.2 Módulo de dominio `payroll` en el servidor como única fuente de cálculo, con tests de desprendibles de referencia (C3). Confirmado al dividir: `computeSettlement` (desprendible) y `computePayrollRows` (tabla) dan netos distintos para el mismo empleado (IBC, transporte y mínimo legal calculados distinto); ambas ya están aisladas y con tests
+  - Medido el 2026-12-17: la tabla cuenta dos veces las horas ordinarias de personal con salario fijo (+23 % en el caso de prueba) y el desprendible omite el pago de horas extra salvo ajuste manual. **Pendiente de decisión** de la gerencia o asesor laboral: fórmula correcta y tratamiento del dominical (1.90x completo o solo el recargo para salario fijo)
 - [ ] E2.3 El PUT de turnos usa el mismo cálculo y validaciones que el POST (C4)
 - [x] E2.7 La fecha por defecto del formulario de turnos se calculaba en UTC: desde las 19:00 hora Colombia proponía el día siguiente. `src/lib/colombia-time.ts` (UTC−5) para el formulario, el año legal en curso y los valores por defecto de la exportación quincenal
 - [ ] E2.4 Dinero como enteros en pesos o `Decimal`
@@ -216,6 +217,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-17 | E2.2 analizado: ambas liquidaciones tienen errores; queda pendiente la decisión de fórmula |
 | 2026-12-17 | Tipado: 0 `any`; validación de `role` y `shiftType` contra los enums (400 en vez de 500) |
 | 2026-12-17 | E4.4 cerrada: exportación con nombre en los 12 componentes restantes |
 | 2026-12-17 | V2: los 9 modales con semántica de diálogo, Escape, foco atrapado y devuelto (`useModalA11y`); V4 parcial: botones de cierre con nombre |
