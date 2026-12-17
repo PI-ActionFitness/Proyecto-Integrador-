@@ -11,14 +11,14 @@
 
 | Métrica | Valor baseline | Cómo medir |
 |---|---|---|
-| Tests | 36 pasan / 3 archivos (29 cálculos, 2 excel, 5 POST work-logs) — **E0: 43 / 4** (+7 guard de reset) | `npm test` |
+| Tests | 36 pasan / 3 archivos (29 cálculos, 2 excel, 5 POST work-logs) — **E0: 43 / 4** (+7 guard de reset) — **2026-12-17: 89 / 9** (caracterización + cálculos extraídos) | `npm test` |
 | Type-check | 0 errores | `npx tsc --noEmit` |
-| Lint `src/` | 0 errores, ~176 warnings | `npx eslint src` |
+| Lint `src/` | 0 errores, ~176 warnings — **2026-12-17: 0 errores, 100 warnings** | `npx eslint src` |
 | Lint total | 15 errores, todos en `.opencode/` (tooling, no app) — **E0: 0 errores** (`.opencode/` excluido) | `npm run lint` |
 | `any` en `src/` (sin generated) | 76 | `grep -rn ": any\|as any" src --include=*.ts* \| grep -v generated \| wc -l` |
 | Client components | 22 de 24 `.tsx` | `grep -rl '"use client"' src \| wc -l` |
 | Componentes con default export | 14 | — |
-| Componentes > 800 líneas | 3 (PaySlipModal 1077, QuincenalPayrollView 878, WorkLogForm 821) | `wc -l` |
+| Componentes > 800 líneas | 3 (PaySlipModal 1077, QuincenalPayrollView 878, WorkLogForm 821) — **2026-12-17: 0** (orquestadores de 131, 104 y 102 líneas) | `wc -l` |
 | Migraciones versionadas | 0 (se usa `prisma db push`) — **E0: 1 (`0_init`), registrada en la base real** | `ls prisma/migrations` |
 | CI | No existe — **E0: `.github/workflows/ci.yml`** (typecheck, lint, test, migraciones vs schema) | `ls .github` |
 | Divergencia `develop` vs `frontend` | develop +6 / −7 | `git rev-list --count` |
@@ -174,8 +174,9 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 ### Etapa 2 — Integridad financiera
 - [ ] E2.0 **Parámetros legales 2027 cargados antes del 2027-01-01** (C5, urgente)
 - [ ] E2.1 Tabla de parámetros legales con fecha de vigencia (C5)
-- [ ] E2.2 Módulo de dominio `payroll` en el servidor como única fuente de cálculo, con tests de desprendibles de referencia (C3)
+- [ ] E2.2 Módulo de dominio `payroll` en el servidor como única fuente de cálculo, con tests de desprendibles de referencia (C3). Confirmado al dividir: `computeSettlement` (desprendible) y `computePayrollRows` (tabla) dan netos distintos para el mismo empleado (IBC, transporte y mínimo legal calculados distinto); ambas ya están aisladas y con tests
 - [ ] E2.3 El PUT de turnos usa el mismo cálculo y validaciones que el POST (C4)
+- [ ] E2.7 La fecha por defecto del formulario de turnos se calcula en UTC: desde las 19:00 hora Colombia propone el día siguiente (`useWorkLogForm`)
 - [ ] E2.4 Dinero como enteros en pesos o `Decimal`
 - [ ] E2.5 Foto de la liquidación al cerrar (`PayrollRun` / `PayrollLine`)
 - [ ] E2.6 Cierre transaccional y auditado; unificar los endpoints de pago (I1, I2)
@@ -191,7 +192,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 - [~] E4.1 Utilidades semánticas en `@theme` (creadas y usadas en el marco nuevo; falta migrar los componentes existentes) (`bg-surface`, `text-brand`, `text-money`…), migración gradual
 - [x] E4.2 Inter con `next/font`; tema aplicado antes del primer render
 - [ ] E4.3 Componentes base: Button, Card, DataTable, Modal, Badge
-- [ ] E4.4 Dividir componentes de más de 800 líneas; eliminar código muerto
+- [~] E4.4 Dividir componentes de más de 800 líneas; eliminar código muerto. Hecho: limpieza (`34d582a`) y división en `components/payslip`, `components/payroll` y `components/worklog`, con snapshots de caracterización. Falta: pasar a exportación con nombre los 12 componentes restantes
 
 ### Etapa 5 — Base multitenant
 - [ ] E5.1 ADR de multitenancy
@@ -213,6 +214,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-17 | Limpieza (`34d582a`) y división de los 3 componentes gigantes sin cambio de comportamiento (snapshots de caracterización idénticos). Nuevo hallazgo E2.7 (fecha en UTC); C3 confirmado con funciones aisladas |
 | 2026-12-16 | Rediseño Nomiflex (marca de plataforma + Action Fitness como gimnasio activo) en `docs/design/2026-12-16-rediseno-nomiflex.md`: E4.2 hecha, E4.0 y E4.1 en curso |
 | 2026-12-16 | E0.2 cerrada: `0_init` registrada en la base real con `migrate resolve`; README actualizado. **I3 resuelto** |
 | 2026-12-16 | Auditoría visual y de accesibilidad en `docs/audits/2026-12-16-auditoria-visual.md` (5,0/10; reemplaza a `auditoria-sistema-visual.txt`); se añade E4.0 |
