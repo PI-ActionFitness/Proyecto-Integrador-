@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import { useModalA11y } from "@/hooks/useModalA11y";
+import { toUserErrorMessage } from "@/lib/user-error-message";
 
 interface BulkEmployeeUploadModalProps {
   isOpen: boolean;
@@ -87,10 +88,8 @@ export function BulkEmployeeUploadModal({
       });
 
       onSuccess();
-    } catch (err: any) {
-      const msg = err?.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error al procesar el archivo, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err, "Ocurrió un error al procesar el archivo, intenta de nuevo");
       setError(msg);
       toast.error(msg);
     } finally {

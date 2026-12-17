@@ -3,11 +3,12 @@
 import React, { useState, useEffect } from "react";
 import { formatMultiplier, getSundayHolidayMultiplier } from "@/lib/legal-parameters";
 import { useSession } from "next-auth/react";
-import { WorkLog } from "@/types/payroll";
+import type { LocationItem, WorkLog } from "@/types/payroll";
 import { formatMinutesToHours } from "@/lib/calculations";
 import { Trash2, Download, Table, Calendar, ShieldCheck, Lock, Pencil } from "lucide-react";
 import { EditWorkLogModal } from "./EditWorkLogModal";
 import { useToast } from "@/components/ToastProvider";
+import type { EditableWorkLog } from "./EditWorkLogModal";
 
 interface WorkLogTableProps {
   logs: WorkLog[];
@@ -20,8 +21,8 @@ export function WorkLogTable({ logs, onLogDeleted }: WorkLogTableProps) {
   const isAdmin = session?.user?.role === "ADMIN";
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [editingLog, setEditingLog] = useState<any | null>(null);
-  const [locations, setLocations] = useState<any[]>([]);
+  const [editingLog, setEditingLog] = useState<EditableWorkLog | null>(null);
+  const [locations, setLocations] = useState<LocationItem[]>([]);
 
   useEffect(() => {
     fetch("/api/locations")

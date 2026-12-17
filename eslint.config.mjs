@@ -8,7 +8,7 @@ export default defineConfig([
   {
     files: ["src/**/*.{ts,tsx}", "prisma/**/*.ts"],
     rules: {
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
       "prefer-const": "warn",
       "react-hooks/exhaustive-deps": "warn",
       "react-hooks/incompatible-library": "warn",

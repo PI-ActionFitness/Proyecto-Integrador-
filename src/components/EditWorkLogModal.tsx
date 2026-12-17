@@ -17,6 +17,7 @@ import {
 import { calculateShiftWithTimes } from "@/lib/calculations";
 import { useToast } from "@/components/ToastProvider";
 import { useModalA11y } from "@/hooks/useModalA11y";
+import { toUserErrorMessage } from "@/lib/user-error-message";
 
 interface LocationItem {
   id: string;
@@ -24,11 +25,7 @@ interface LocationItem {
   costCenterCode: string;
 }
 
-interface EditWorkLogModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
-  workLog: {
+export interface EditableWorkLog {
     id: string;
     employeeId: string;
     employee?: {
@@ -47,7 +44,13 @@ interface EditWorkLogModalProps {
     isHoliday?: boolean;
     hoursWorked?: number;
     totalPayment?: number;
-  } | null;
+}
+
+interface EditWorkLogModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+  workLog: EditableWorkLog | null;
   locations: LocationItem[];
 }
 
@@ -160,10 +163,8 @@ export function EditWorkLogModal({
       toast.success("¡Turno actualizado exitosamente!");
       onSuccess();
       onClose();
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       setError(msg);
       toast.error(msg);
     } finally {

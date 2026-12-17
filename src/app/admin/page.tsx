@@ -33,6 +33,7 @@ import { EmployeeMetric } from "@/types/admin";
 import { useAdminConsolidated } from "@/hooks/useAdminConsolidated";
 import { PayrollPeriodControlBar } from "@/components/admin/PayrollPeriodControlBar";
 import { EmployeeConsolidatedTable } from "@/components/admin/EmployeeConsolidatedTable";
+import type { EditableWorkLog } from "@/components/EditWorkLogModal";
 
 type AdminView = "CONSOLIDADO_MENSUAL" | "NOMINA_QUINCENAL" | "SOLICITUDES_PENDIENTES";
 
@@ -94,11 +95,14 @@ export default function AdminPage() {
   const [activeView, setActiveView] = useState<AdminView>("CONSOLIDADO_MENSUAL");
   const [showAnalytics, setShowAnalytics] = useState<boolean>(false);
 
-  const [selectedEmployee, setSelectedEmployee] = useState<any | null>(null);
+  const [selectedEmployee, setSelectedEmployee] = useState<EmployeeMetric["employee"] | null>(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState<boolean>(false);
   const [paySlipEmployee, setPaySlipEmployee] = useState<EmployeeMetric | null>(null);
   const [editingEmployee, setEditingEmployee] = useState<EmployeeMetric["employee"] | null>(null);
-  const [editingWorkLog, setEditingWorkLog] = useState<{ log: any; employee: any } | null>(null);
+  const [editingWorkLog, setEditingWorkLog] = useState<{
+    log: EditableWorkLog;
+    employee: EmployeeMetric["employee"];
+  } | null>(null);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState<boolean>(false);
 
   // Protección de Rol ADMIN: si es EMPLEADO, redirige al login con error
@@ -140,7 +144,7 @@ export default function AdminPage() {
       return;
     }
     toast.success("Descargando desprendible...");
-    generatePayrollPDF(flattenedWorkLogs as any, monthLabel, locationLabel);
+    generatePayrollPDF(flattenedWorkLogs, monthLabel, locationLabel);
   };
 
   return (

@@ -16,6 +16,7 @@ import {
   Loader2,
   ShieldAlert,
 } from "lucide-react";
+import { errorMessageOf } from "@/lib/user-error-message";
 
 export default function RegisterPage() {
   const [name, setName] = useState("");
@@ -47,7 +48,7 @@ export default function RegisterPage() {
         }),
       });
 
-      let data: any = {};
+      let data: { error?: string; message?: string } = {};
       const rawText = await res.text();
       try {
         data = JSON.parse(rawText);
@@ -60,9 +61,9 @@ export default function RegisterPage() {
       }
 
       setSuccess(data.message || "Registro completado con éxito");
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error al registrarse:", err);
-      setError(err?.message || "Ocurrió un error inesperado al registrarte");
+      setError(errorMessageOf(err) || "Ocurrió un error inesperado al registrarte");
     } finally {
       setLoading(false);
     }

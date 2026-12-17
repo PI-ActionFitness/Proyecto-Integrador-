@@ -1,3 +1,5 @@
+import type { ShiftTypeValue } from "@/lib/constants";
+
 export interface LocationOption {
   id: string;
   name: string;
@@ -57,3 +59,15 @@ export interface PeriodStatusItem {
   paidAt?: string | null;
   paidByEmail?: string | null;
 }
+
+export type EmployeeMetricWorkLog = EmployeeMetric["workLogs"][number];
+
+// Perfil 360 (GET /api/admin/employees/[id]): el colaborador con su historial completo de turnos.
+export type ProfileWorkLog = Omit<EmployeeMetricWorkLog, "shiftType"> & {
+  shiftType: ShiftTypeValue;
+  updatedBy?: string | null;
+};
+
+export type ProfileEmployee = EmployeeMetric["employee"] & {
+  workLogs?: ProfileWorkLog[];
+};

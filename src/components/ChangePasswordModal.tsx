@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { KeyRound, Lock, Eye, EyeOff, CheckCircle2, AlertCircle, X, Loader2 } from "lucide-react";
 import { useModalA11y } from "@/hooks/useModalA11y";
+import { toUserErrorMessage } from "@/lib/user-error-message";
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -70,10 +71,8 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
         setSuccess(null);
         onClose();
       }, 1800);
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       setError(msg);
     } finally {
       setLoading(false);

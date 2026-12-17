@@ -66,7 +66,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       message: "Contraseña actualizada exitosamente.",
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error al cambiar contraseña:", error);
     return NextResponse.json(
       { error: "Ocurrió un error al actualizar la contraseña." },

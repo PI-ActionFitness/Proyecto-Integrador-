@@ -16,6 +16,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useModalA11y } from "@/hooks/useModalA11y";
+import { errorMessageOf } from "@/lib/user-error-message";
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -178,8 +179,8 @@ function LoginForm() {
           : "/dashboard";
         window.location.href = dest;
       }
-    } catch (err: any) {
-      setError(err?.message || "Ocurrió un error al iniciar sesión");
+    } catch (err) {
+      setError(errorMessageOf(err) || "Ocurrió un error al iniciar sesión");
       setLoading(false);
     }
   };

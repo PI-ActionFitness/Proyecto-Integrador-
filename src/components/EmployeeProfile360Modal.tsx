@@ -18,6 +18,9 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import { useModalA11y } from "@/hooks/useModalA11y";
+import { errorMessageOf, toUserErrorMessage } from "@/lib/user-error-message";
+import type { EmployeeMetric, ProfileEmployee, ProfileWorkLog } from "@/types/admin";
+import type { EditableWorkLog } from "./EditWorkLogModal";
 
 interface LocationItem {
   id: string;
@@ -28,11 +31,11 @@ interface LocationItem {
 interface EmployeeProfile360ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  employee?: any | null;
+  employee?: EmployeeMetric["employee"] | null;
   employeeId?: string | null;
   locations: LocationItem[];
-  onEditEmployee: (emp: any) => void;
-  onEditWorkLog: (log: any, emp: any) => void;
+  onEditEmployee: (emp: EmployeeMetric["employee"]) => void;
+  onEditWorkLog: (log: EditableWorkLog, emp: EmployeeMetric["employee"]) => void;
   onDataChanged?: () => void;
 }
 
@@ -49,7 +52,7 @@ export function EmployeeProfile360Modal({
   const targetId = employeeId || employee?.id;
 
   const [data, setData] = useState<{
-    employee: any;
+    employee: ProfileEmployee;
     metrics: {
       totalHoursWorked: number;
       totalOvertimeHours: number;
@@ -77,8 +80,8 @@ export function EmployeeProfile360Modal({
         throw new Error(json.error || "Error al cargar el perfil del colaborador");
       }
       setData(json);
-    } catch (err: any) {
-      setError(err?.message || "Ocurrió un error al cargar la información");
+    } catch (err) {
+      setError(errorMessageOf(err) || "Ocurrió un error al cargar la información");
     } finally {
       setLoading(false);
     }
@@ -94,7 +97,7 @@ export function EmployeeProfile360Modal({
 
   if (!isOpen || !targetId) return null;
 
-  const handleDeleteShift = async (shift: any) => {
+  const handleDeleteShift = async (shift: ProfileWorkLog) => {
     const dateFormatted = new Date(shift.date).toLocaleDateString("es-CO", {
       timeZone: "UTC",
       day: "2-digit",
@@ -122,10 +125,8 @@ export function EmployeeProfile360Modal({
       if (onDataChanged) {
         onDataChanged();
       }
-    } catch (err: any) {
-      const msg = err?.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       toast.error(msg);
     } finally {
       setDeletingId(null);
@@ -342,7 +343,7 @@ export function EmployeeProfile360Modal({
                 ) : (
                   <>
                   <div className="sm:hidden divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
-                    {workLogs.map((log: any) => {
+                    {workLogs.map((log) => {
                       const dateStr = new Date(log.date).toLocaleDateString("es-CO", {
                         timeZone: "UTC",
                         weekday: "short",
@@ -444,7 +445,7 @@ export function EmployeeProfile360Modal({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 font-medium bg-white">
-                        {workLogs.map((log: any) => {
+                        {workLogs.map((log) => {
                           const dateObj = new Date(log.date);
                           const dateStr = dateObj.toLocaleDateString("es-CO", {
                             timeZone: "UTC",

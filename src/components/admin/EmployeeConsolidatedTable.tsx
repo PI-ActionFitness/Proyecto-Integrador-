@@ -15,6 +15,7 @@ import {
   Eye,
 } from "lucide-react";
 import { EmployeeMetric } from "@/types/admin";
+import type { EditableWorkLog } from "@/components/EditWorkLogModal";
 
 interface EmployeeConsolidatedTableProps {
   displayData: EmployeeMetric[];
@@ -30,7 +31,7 @@ interface EmployeeConsolidatedTableProps {
   onSelectEmployeeProfile: (employee: EmployeeMetric["employee"]) => void;
   onGeneratePaySlip: (item: EmployeeMetric) => void;
   onEditEmployee: (employee: EmployeeMetric["employee"]) => void;
-  onEditWorkLog: (log: any, employee: EmployeeMetric["employee"]) => void;
+  onEditWorkLog: (log: EditableWorkLog, employee: EmployeeMetric["employee"]) => void;
   onDeleteWorkLog: (logId: string) => void;
 }
 

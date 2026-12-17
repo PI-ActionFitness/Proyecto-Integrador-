@@ -141,7 +141,7 @@ export async function POST(request: Request) {
       },
       { status: 201 },
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error en registro de usuario:", error);
     return NextResponse.json(
       { error: "Ocurrió un error al procesar la solicitud" },

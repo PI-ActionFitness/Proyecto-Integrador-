@@ -308,7 +308,7 @@ export function generateActionFitnessPaySlipPDF(data: PaySlipData) {
   });
 
   // 4. CAJA DE TOTAL NETO A PAGAR
-  const finalY = (doc as any).lastAutoTable.finalY + 16;
+  const finalY = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 16;
 
   doc.setFillColor(15, 23, 42); // slate-900
   doc.roundedRect(40, finalY, pageWidth - 80, 48, 6, 6, "F");

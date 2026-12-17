@@ -57,7 +57,7 @@ export async function GET(request: Request) {
       ? `Quincena 1 (01 al 15 de ${monthName} ${year})`
       : `Quincena 2 (16 al ${endDay} de ${monthName} ${year})`;
 
-    const excelBuffer = generateCompanyPayrollMultiSheetExcel(employees as any, workLogs as any, {
+    const excelBuffer = generateCompanyPayrollMultiSheetExcel(employees, workLogs, {
       year,
       month,
       periodType,

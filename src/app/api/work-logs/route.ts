@@ -14,6 +14,7 @@ import {
   PAYROLL_CONSTANTS,
 } from "@/lib/constants";
 import { WorkLogSchema } from "@/lib/validations";
+import { errorCodeOf, errorMessageOf } from "@/lib/user-error-message";
 
 export async function GET(request: Request) {
   try {
@@ -117,9 +118,11 @@ export async function POST(request: Request) {
     // Se ejecuta al inicio de la petición antes de cualquier otra validación
     try {
       WorkLogSchema.parse(body);
-    } catch (err: any) {
+    } catch (err) {
       const errorMsg =
-        err?.errors?.[0]?.message || err?.message || "Datos de turno inválidos";
+        (err as { errors?: Array<{ message?: string }> } | null)?.errors?.[0]?.message ||
+        errorMessageOf(err) ||
+        "Datos de turno inválidos";
       return NextResponse.json({ error: errorMsg }, { status: 400 });
     }
 
@@ -404,8 +407,8 @@ export async function POST(request: Request) {
       },
       { status: 201 },
     );
-  } catch (error: any) {
-    if (error?.code === "P2002") {
+  } catch (error) {
+    if (errorCodeOf(error) === "P2002") {
       return NextResponse.json(
         {
           error:

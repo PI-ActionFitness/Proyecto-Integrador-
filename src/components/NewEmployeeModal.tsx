@@ -7,6 +7,7 @@ import { UserPlus, X, Users, CreditCard } from "lucide-react";
 import { EmployeeSchema, EmployeeFormData } from "@/lib/validations";
 import { useToast } from "@/components/ToastProvider";
 import { useModalA11y } from "@/hooks/useModalA11y";
+import { toUserErrorMessage } from "@/lib/user-error-message";
 
 interface NewEmployeeModalProps {
   isOpen: boolean;
@@ -62,10 +63,8 @@ export function NewEmployeeModal({
       reset();
       onEmployeeCreated();
       onClose();
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       toast.error(msg);
     }
   };

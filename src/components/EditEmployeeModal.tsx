@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import { useModalA11y } from "@/hooks/useModalA11y";
+import { toUserErrorMessage } from "@/lib/user-error-message";
 
 interface LocationItem {
   id: string;
@@ -27,7 +28,7 @@ interface LocationItem {
 interface EditEmployeeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (updatedEmp?: any) => void;
+  onSuccess: (updatedEmp?: unknown) => void;
   employee: {
     id: string;
     name: string;
@@ -95,10 +96,8 @@ export function EditEmployeeModal({
 
       toast.success("¡Contraseña restablecida exitosamente!");
       setSuccessMsg(json.message || "Contraseña restablecida a la cédula del colaborador");
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       setError(msg);
       toast.error(msg);
     } finally {
@@ -158,10 +157,8 @@ export function EditEmployeeModal({
       toast.success("¡Datos del colaborador actualizados!");
       onSuccess(json.employee);
       onClose();
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       setError(msg);
       toast.error(msg);
     } finally {

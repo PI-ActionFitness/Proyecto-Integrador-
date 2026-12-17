@@ -13,9 +13,9 @@
 |---|---|---|
 | Tests | 36 pasan / 3 archivos (29 cálculos, 2 excel, 5 POST work-logs) — **E0: 43 / 4** (+7 guard de reset) — **2026-12-17: 89 / 9** (caracterización + cálculos extraídos) | `npm test` |
 | Type-check | 0 errores | `npx tsc --noEmit` |
-| Lint `src/` | 0 errores, ~176 warnings — **2026-12-17: 0 errores, 100 warnings** | `npx eslint src` |
+| Lint `src/` | 0 errores, ~176 warnings — **2026-12-17: 0 errores, 22 warnings** (solo reglas de hooks) | `npx eslint src` |
 | Lint total | 15 errores, todos en `.opencode/` (tooling, no app) — **E0: 0 errores** (`.opencode/` excluido) | `npm run lint` |
-| `any` en `src/` (sin generated) | 76 | `grep -rn ": any\|as any" src --include=*.ts* \| grep -v generated \| wc -l` |
+| `any` en `src/` (sin generated) | 76 — **2026-12-17: 0** (`no-explicit-any` como error) | `grep -rn ": any\|as any" src --include=*.ts* \| grep -v generated \| wc -l` |
 | Client components | 22 de 24 `.tsx` | `grep -rl '"use client"' src \| wc -l` |
 | Componentes con default export | 14 — **2026-12-17: 0** (solo archivos de convención de Next) | — |
 | Componentes > 800 líneas | 3 (PaySlipModal 1077, QuincenalPayrollView 878, WorkLogForm 821) — **2026-12-17: 0** (orquestadores de 131, 104 y 102 líneas) | `wc -l` |
@@ -216,6 +216,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-17 | Tipado: 0 `any`; validación de `role` y `shiftType` contra los enums (400 en vez de 500) |
 | 2026-12-17 | E4.4 cerrada: exportación con nombre en los 12 componentes restantes |
 | 2026-12-17 | V2: los 9 modales con semántica de diálogo, Escape, foco atrapado y devuelto (`useModalA11y`); V4 parcial: botones de cierre con nombre |
 | 2026-12-17 | V3: toasts anunciados por lectores de pantalla (región `aria-live`) |

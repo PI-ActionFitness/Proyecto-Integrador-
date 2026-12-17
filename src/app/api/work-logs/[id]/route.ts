@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { calculateShiftWithTimes } from "@/lib/calculations";
 import { isPeriodClosedForDate } from "@/lib/payroll-period-utils";
 import { logAudit } from "@/lib/audit";
+import { isShiftType } from "@/lib/enum-guards";
 
 export async function DELETE(
   request: Request,
@@ -129,6 +130,10 @@ export async function PUT(
       return NextResponse.json({ error: "Empleado no encontrado" }, { status: 404 });
     }
 
+    if (!isShiftType(shiftType)) {
+      return NextResponse.json({ error: "Tipo de turno inválido" }, { status: 400 });
+    }
+
     const isDescanso = shiftType === "DESCANSO";
     const s1 = isDescanso ? "00:00" : (startTime1 || "00:00");
     const e1 = isDescanso ? "00:00" : (endTime1 || "00:00");
@@ -149,7 +154,7 @@ export async function PUT(
     const updated = await prisma.workLog.update({
       where: { id },
       data: {
-        shiftType: shiftType as any,
+        shiftType,
         startTime1: s1,
         endTime1: e1,
         startTime2: s2,

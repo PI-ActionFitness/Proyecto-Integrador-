@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { generatePayrollExcelBuffer } from "@/lib/excel";
+import type { Prisma } from "@/generated/prisma/client";
 
 const MONTH_NAMES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -46,7 +47,7 @@ export async function GET(request: Request) {
       });
     }
 
-    const where: any = {};
+    const where: Prisma.WorkLogWhereInput = {};
     if (targetEmployeeId) {
       where.employeeId = targetEmployeeId;
     }
@@ -104,9 +105,9 @@ export async function GET(request: Request) {
     }
 
     const elaboratedBy = session.user.name || "Angelica muñoz";
-    const buffer = generatePayrollExcelBuffer(workLogs as any, monthLabel, locationPrefix, elaboratedBy);
+    const buffer = generatePayrollExcelBuffer(workLogs, monthLabel, locationPrefix, elaboratedBy);
 
-    return new NextResponse(buffer as any, {
+    return new NextResponse(Buffer.from(buffer), {
       status: 200,
       headers: {
         "Content-Disposition": `attachment; filename="${safeFilename}"`,

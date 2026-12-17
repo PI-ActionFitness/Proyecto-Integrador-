@@ -13,6 +13,7 @@ import {
 import { getBaseSalaryByRole } from "@/lib/constants";
 import { useToast } from "@/components/ToastProvider";
 import { useModalA11y } from "@/hooks/useModalA11y";
+import { errorMessageOf, toUserErrorMessage } from "@/lib/user-error-message";
 
 interface PendingUser {
   id: string;
@@ -60,8 +61,8 @@ export function PendingRequestsView({
         throw new Error(json.error || "Error al consultar solicitudes");
       }
       setPendingUsers(json.users || []);
-    } catch (err: any) {
-      setError(err?.message || "Error al cargar solicitudes pendientes");
+    } catch (err) {
+      setError(errorMessageOf(err) || "Error al cargar solicitudes pendientes");
     } finally {
       setLoading(false);
     }
@@ -98,10 +99,8 @@ export function PendingRequestsView({
       if (onApprovalSuccess) {
         onApprovalSuccess();
       }
-    } catch (err: any) {
-      const msg = err.message && !err.message.includes("Prisma") && !err.message.includes("500")
-        ? err.message
-        : "Ocurrió un error, intenta de nuevo";
+    } catch (err) {
+      const msg = toUserErrorMessage(err);
       toast.error(msg);
     } finally {
       setApprovingUserId(null);

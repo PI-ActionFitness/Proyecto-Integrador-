@@ -121,7 +121,7 @@ export function generatePayrollExcelBuffer(
 
   const dataRows: (string | number)[][] = [];
 
-  sortedLogs.forEach((log: any) => {
+  sortedLogs.forEach((log) => {
     const isPartido = log.shiftType === "PARTIDO";
     const isDescanso = log.shiftType === "DESCANSO";
 
