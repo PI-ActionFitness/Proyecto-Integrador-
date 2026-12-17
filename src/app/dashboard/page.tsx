@@ -138,21 +138,6 @@ export default function Home() {
     }
   }, [status, session]);
 
-  // Si la sesión está cargando o no está autenticada, mostrar pantalla de carga limpia sin revelar datos
-  if (status === "loading" || status === "unauthenticated") {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4">
-        <div className="w-full max-w-md p-8 bg-white rounded-2xl shadow-2xl border border-slate-800 text-center space-y-3 animate-in fade-in">
-          <Loader2 className="w-8 h-8 text-amber-500 animate-spin mx-auto" />
-          <p className="text-xs font-bold text-slate-700">Verificando sesión activa...</p>
-        </div>
-      </div>
-    );
-  }
-
-  const totalNomina = logs.reduce((acc, log) => acc + log.totalPayment, 0);
-  const totalHoras = logs.reduce((acc, log) => acc + log.hoursWorked, 0);
-
   // Perfil del empleado actual de forma segura (sin fallbacks inseguros a otros empleados)
   const myEmployeeProfile = user?.employeeId
     ? employees.find((e) => e.id === user.employeeId) || null
@@ -210,6 +195,26 @@ export default function Home() {
     );
   }, [empPeriodLogs, empYear, empMonth, empPeriod, empTodayIso, empCreatedAtIso]);
 
+  const empYears = useMemo(
+    () => [bogotaNow.getFullYear() - 1, bogotaNow.getFullYear(), bogotaNow.getFullYear() + 1],
+    [bogotaNow]
+  );
+
+  // Si la sesión está cargando o no está autenticada, mostrar pantalla de carga limpia sin revelar datos
+  if (status === "loading" || status === "unauthenticated") {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4">
+        <div className="w-full max-w-md p-8 bg-white rounded-2xl shadow-2xl border border-slate-800 text-center space-y-3 animate-in fade-in">
+          <Loader2 className="w-8 h-8 text-amber-500 animate-spin mx-auto" />
+          <p className="text-xs font-bold text-slate-700">Verificando sesión activa...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const totalNomina = logs.reduce((acc, log) => acc + log.totalPayment, 0);
+  const totalHoras = logs.reduce((acc, log) => acc + log.hoursWorked, 0);
+
   const empMonthLabel =
     MONTHS.find((m) => m.value === empMonth)?.label || `Mes ${empMonth}`;
   const empPeriodLabel =
@@ -218,10 +223,6 @@ export default function Home() {
       : empPeriod === "Q2"
       ? `${empMonthLabel} ${empYear} · Q2`
       : `${empMonthLabel} ${empYear} · Mes completo`;
-  const empYears = useMemo(
-    () => [bogotaNow.getFullYear() - 1, bogotaNow.getFullYear(), bogotaNow.getFullYear() + 1],
-    [bogotaNow]
-  );
 
   return (
     <main className="bg-slate-50 min-h-screen py-3 sm:py-8">
