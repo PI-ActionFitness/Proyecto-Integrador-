@@ -11,7 +11,7 @@
 
 | Métrica | Valor baseline | Cómo medir |
 |---|---|---|
-| Tests | 36 pasan / 3 archivos (29 cálculos, 2 excel, 5 POST work-logs) — **E0: 43 / 4** (+7 guard de reset) — **2026-12-17: 89 / 9** (caracterización + cálculos extraídos) — **2026-12-18 (integración): 161 / 24** — **2026-12-18 (E2.3): 171 / 25** | `npm test` |
+| Tests | 36 pasan / 3 archivos (29 cálculos, 2 excel, 5 POST work-logs) — **E0: 43 / 4** (+7 guard de reset) — **2026-12-17: 89 / 9** (caracterización + cálculos extraídos) — **2026-12-18 (integración): 161 / 24** — **2026-12-18 (E2.3): 171 / 25** — **2026-12-18 (E1.1–E1.2): 180 / 26** | `npm test` |
 | Type-check | 0 errores | `npx tsc --noEmit` |
 | Lint `src/` | 0 errores, ~176 warnings — **2026-12-17: 0 errores, 22 warnings** (solo reglas de hooks) — **2026-12-18 (integración): 0 errores, 25 warnings** | `npx eslint src` |
 | Lint total | 15 errores, todos en `.opencode/` (tooling, no app) — **E0: 0 errores** (`.opencode/` excluido) | `npm run lint` |
@@ -167,8 +167,8 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 - [ ] E0.5 Decidir qué hacer con el cambio sin commit de `globals.css`
 
 ### Etapa 1 — Seguridad crítica
-- [ ] E1.1 Eliminar el autoseed y el PIN por defecto (C1). Además, las cuentas del autoseed nacen en `PENDING`: en una base vacía ni el administrador puede entrar
-- [ ] E1.2 Revalidar estado y rol en el callback `jwt` y reducir `maxAge` (C2)
+- [x] E1.1 Eliminar el autoseed y el PIN por defecto (C1). 2026-12-18: `authorize` ya no crea usuarios ni asigna PIN; un ADMIN sin PIN es rechazado. Verificado antes en la base real: 1 ADMIN, con PIN. El alta inicial queda en `prisma db seed` (con credenciales fijas: ver E1.6)
+- [x] E1.2 Revalidar estado y rol en el callback `jwt` y reducir `maxAge` (C2). 2026-12-18: `maxAge` 12 h; cada 5 min se relee rol y estado (`src/lib/auth-revalidation.ts`); cuenta inactiva, pendiente, borrada o con empleado inactivo → sesión revocada (NextAuth 4.24 borra la cookie si `jwt` lanza). El middleware (`proxy.ts`) solo decodifica el token: la página puede cargar, pero las API devuelven 401
 - [ ] E1.3 Restablecimiento con contraseña temporal y cambio obligatorio (C6)
 - [ ] E1.4 Mensajes de login genéricos; rate limit persistente o bloqueo por cuenta (I4, I5)
 - [ ] E1.5 `documentNumber` único (limpiar duplicados antes)
@@ -220,6 +220,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-18 | E1.1 y E1.2 cerradas (**C1 y C2 resueltos**): sin autoseed ni PIN por defecto; sesión de 12 h revalidada cada 5 min. Probado con `curl` contra Postgres en Docker |
 | 2026-12-18 | E2.3 cerrada (**C4 resuelto**). `useModalA11y` devuelve el foco a un respaldo si el disparador salió del DOM. Código integrado alineado con el sistema visual (tonos reasignados, sin emojis ni degradado en la IA, exportaciones con nombre) |
 | 2026-12-18 | E0.1 en curso: rama `integration/locations-to-frontend`. HU-3.1/HU-3.2 (sedes), HU-09/HU-11 (IA) y paneles de turnos integrados; migración `1_locations_and_ai_cache`. Hallazgo: la base real tenía esos cambios por `db push` sin migración |
 | 2026-12-17 | E2.2 analizado: ambas liquidaciones tienen errores; queda pendiente la decisión de fórmula |
