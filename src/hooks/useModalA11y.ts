@@ -39,6 +39,8 @@ export function useModalA11y<T extends HTMLElement = HTMLDivElement>(
     }
     return () => {
       if (previous?.isConnected) previous.focus();
+      // Se lee al cerrar a propósito: el destino debe ser el nodo vigente, no el de la apertura.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       else fallbackFocusRef?.current?.focus();
     };
   }, [isOpen, fallbackFocusRef]);
