@@ -32,7 +32,12 @@ Rama `frontend` (incluye `integration/locations-to-frontend`, que se conserva). 
   - `src/lib/dashboard/summary.ts` es la única fuente de tarjetas, serie por sede y serie diaria, sobre el motor de nómina. `/api/admin/consolidated` valida año, mes y periodo con Zod (400 si son inválidos) y calcula horas con `computePeriodSupplements`.
   - Errores de API o red se muestran con `role="alert"` y "Reintentar"; un periodo sin turnos muestra "No hay turnos en este periodo". Se quitaron "Plaza Campestre", "Sede Viva" y los días de ejemplo fijos.
   - Reglas en `docs/engineering/decisions.md` §18 (básico por sede de contrato, festivas sin extras, "Sin sede").
-  - Verificado: 237 tests (36 archivos), `tsc` sin errores, lint 0 errores (23 avisos), build correcto. Prueba de punta a punta contra Docker pendiente de registrar.
+  - Verificado: 237 tests (36 archivos), `tsc` sin errores, lint 0 errores (23 avisos), build correcto. Prueba de punta a punta (2026-12-18, Postgres local en Docker, datos de prueba):
+    - Q2 diciembre, todas las sedes: nómina estimada 1.762.164 = básico 1.675.453 (empleado inactivo excluido) + suplementario 86.711; coincide con el cálculo a mano (valor hora coach 8.337,64; 2 h extra diurna 20.844; 2 h nocturnas 5.836; 8 h dominicales al 90 % 60.031).
+    - Filtro Plaza Campestre: básico 0 (empleado visitante y empleado inactivo), suplementario 5.836.
+    - Turno sin sede agrupado como "Sin sede"; horas del Excel (2 extra, 8 festivas, 2 nocturnas) iguales a las del dashboard; básico y suplementario del coach en "Nómina quincenal" iguales a la tarjeta.
+    - Error de base de datos: aviso con "Reintentar"; al reintentar se recuperan los datos.
+  - Hallazgos abiertos: (a) con el error visible, las tarjetas recalculan datos del filtro anterior con el filtro nuevo; (b) "Nómina quincenal" sigue sumando el básico de empleados inactivos (2.550.906 vs. 1.675.453 de la tarjeta), comportamiento previo a HU-13; (c) el 400 de `year=abc` devuelve un mensaje en inglés.
 
 ## Pendiente (en orden)
 1. **1 de enero de 2027:** `npm run db:adjust-salaries -- --mode=annual --year=2027` (simular) y luego con `--apply`. Sube el mínimo a $1.927.746 y el COACH_PRO de $2.200.000 a $2.422.199. Está bloqueado antes de esa fecha y no se puede aplicar dos veces.
