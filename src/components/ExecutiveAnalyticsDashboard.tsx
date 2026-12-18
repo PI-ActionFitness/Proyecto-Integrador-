@@ -26,18 +26,45 @@ import {
 import type { DashboardSummary } from "@/lib/dashboard";
 
 interface ExecutiveDashboardProps {
-  summary: DashboardSummary;
+  summary: DashboardSummary | null;
+  error?: string | null;
+  onRetry?: () => void;
   monthLabel: string;
   showOnlyCharts?: boolean;
 }
 
-export function ExecutiveAnalyticsDashboard({ summary, monthLabel, showOnlyCharts = false }: ExecutiveDashboardProps) {
+export function ExecutiveAnalyticsDashboard({ summary, error = null, onRetry, monthLabel, showOnlyCharts = false }: ExecutiveDashboardProps) {
   // Evitar desajustes de hidratación en SSR de Next.js montando Recharts en cliente
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  if (error) {
+    return (
+      <div className="rounded-2xl border border-line bg-surface p-8 text-center space-y-3">
+        <p role="alert" className="text-sm font-semibold text-alert">
+          {error}
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="inline-flex items-center px-3 py-1.5 bg-surface-2 hover:bg-surface text-ink border border-line rounded-lg text-xs font-bold transition-colors cursor-pointer"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
+  if (!summary) {
+    return (
+      <div aria-busy="true" className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-ink-2">
+        Cargando gráficas...
+      </div>
+    );
+  }
 
   const chartDataByLocation = summary.byLocation;
   const chartDataDailyTrends = summary.byDay;

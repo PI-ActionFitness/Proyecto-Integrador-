@@ -27,7 +27,7 @@ interface EmployeeConsolidatedTableProps {
   searchQuery: string;
   onClearSearch: () => void;
   monthLabel: string;
-  summary: DashboardSummary;
+  summary: DashboardSummary | null;
   onSelectEmployeeProfile: (employee: EmployeeMetric["employee"]) => void;
   onGeneratePaySlip: (item: EmployeeMetric) => void;
   onEditEmployee: (employee: EmployeeMetric["employee"]) => void;
@@ -104,7 +104,7 @@ export function EmployeeConsolidatedTable({
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+            className="inline-flex items-center px-3 py-1.5 bg-surface-2 hover:bg-surface text-ink border border-line rounded-lg text-xs font-bold transition-colors cursor-pointer"
           >
             Reintentar
           </button>
@@ -119,7 +119,7 @@ export function EmployeeConsolidatedTable({
               <p className="text-slate-400">Verifica el nombre o número de cédula ingresado.</p>
               <button
                 onClick={onClearSearch}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-2 hover:bg-surface text-ink border border-line rounded-lg text-xs font-bold transition-colors cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
                 Limpiar búsqueda
@@ -136,8 +136,8 @@ export function EmployeeConsolidatedTable({
             {displayData.map((item) => {
               const isExpanded = expandedEmployeeId === item.employee.id;
               const itemLogs = item.workLogs || [];
-              const totalPaymentCalculated = Math.round(itemLogs.reduce((acc, log) => acc + (log.supplementaryPayment || 0), 0));
-              const totalHoursCalculated = Math.round(itemLogs.reduce((acc, log) => acc + (log.hoursWorked || 0), 0) * 100) / 100;
+              const totalPaymentCalculated = item.metrics.supplementary ?? 0;
+              const totalHoursCalculated = item.metrics.totalHoursWorked;
 
               return (
                 <div key={item.employee.id} className="p-3.5 space-y-3">
@@ -300,8 +300,8 @@ export function EmployeeConsolidatedTable({
                 {displayData.map((item) => {
                   const isExpanded = expandedEmployeeId === item.employee.id;
                   const itemLogs = item.workLogs || [];
-                  const totalPaymentCalculated = Math.round(itemLogs.reduce((acc, log) => acc + (log.supplementaryPayment || 0), 0));
-                  const totalHoursCalculated = Math.round(itemLogs.reduce((acc, log) => acc + (log.hoursWorked || 0), 0) * 100) / 100;
+                  const totalPaymentCalculated = item.metrics.supplementary ?? 0;
+                  const totalHoursCalculated = item.metrics.totalHoursWorked;
 
                   return (
                     <React.Fragment key={item.employee.id}>
@@ -579,16 +579,16 @@ export function EmployeeConsolidatedTable({
                     TOTAL CONSOLIDADO DEL MES:
                   </td>
                   <td className="py-3 px-3 text-right text-slate-900 font-black">
-                    {Math.round(summary.hoursWorked * 100) / 100} hrs
+                    {summary ? `${Math.round(summary.hoursWorked * 100) / 100} hrs` : "—"}
                   </td>
                   <td className="py-3 px-3 text-right text-amber-700 font-black">
-                    {Math.round(summary.overtimeHours * 100) / 100} hrs
+                    {summary ? `${Math.round(summary.overtimeHours * 100) / 100} hrs` : "—"}
                   </td>
                   <td className="py-3 px-3 text-right text-orange-700 font-black">
-                    {Math.round(summary.holidayHours * 100) / 100} hrs
+                    {summary ? `${Math.round(summary.holidayHours * 100) / 100} hrs` : "—"}
                   </td>
                   <td className="py-3 px-4 text-right text-emerald-700 text-sm font-black font-mono">
-                    ${summary.supplementary.toLocaleString("es-CO")} COP
+                    {summary ? `$${summary.supplementary.toLocaleString("es-CO")} COP` : "—"}
                   </td>
                   <td colSpan={2}></td>
                 </tr>
