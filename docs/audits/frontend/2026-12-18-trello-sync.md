@@ -3,7 +3,9 @@
 - **Tablero:** Nomiflex (https://trello.com/b/DklTOJIz/nomiflex)
 - **Código:** `frontend @ 11b1782` (local; push pendiente). Verificado con typecheck, lint, 214 tests, build y pruebas de punta a punta contra PostgreSQL en Docker.
 - **Base:** [auditoría Trello vs. código del 2026-12-17](../2026-12-17-trello-vs-codigo.md) (21 tarjetas en 4 listas; sin lista "Done").
-- **Limitación:** el conector de Trello no estaba autorizado en esta sesión. Los cambios del tablero **no se aplicaron**; esta es la lista exacta para aplicarlos a mano o con el conector cuando esté autorizado.
+- **Aplicado el 2026-12-18** con el conector de Trello, con un ajuste: el tablero ya tenía las listas "Review" y "Done", así que las tarjetas terminadas pasaron a **Review** (código integrado y probado, pendiente de revisión del equipo) y no a "Done". Tras la revisión se mueven a "Done".
+- En todas las tarjetas movidas se publicó un comentario con el detalle. Se crearon las 6 tarjetas nuevas; el ajuste salarial vence el 2027-01-01 a las 09:00 (hora de Bogotá), con aviso un día antes.
+- **Sin tocar:** HU-01 (Registro de empresa) figura en "Done", pero el código no tiene modelo de empresa. Lo dejé anotado en la tarjeta HU-00 para que el equipo revise su estado.
 
 ## Cambios por tarjeta
 
@@ -37,6 +39,3 @@
 | **HU-00 Modelo de empresa / ADR multitenancy** | Sprint Backlog | Ya propuesta el 2026-12-17; sigue siendo dependencia de HU-01, HU-2.2 y del aislamiento de sedes e IA. |
 | **E1.4–E1.6 seguridad restante** | Product Backlog | Mensajes de login genéricos y límite de intentos compartido; cédula única; seed sin datos reales. |
 
-## Acción previa en el tablero
-
-Crear la lista **"Done"** (sigue sin existir) antes de mover las tarjetas.
