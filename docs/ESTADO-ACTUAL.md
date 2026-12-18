@@ -41,13 +41,15 @@ Rama `frontend` (incluye `integration/locations-to-frontend`, que se conserva). 
 
 ## Pendiente (en orden)
 1. **1 de enero de 2027:** `npm run db:adjust-salaries -- --mode=annual --year=2027` (simular) y luego con `--apply`. Sube el mínimo a $1.927.746 y el COACH_PRO de $2.200.000 a $2.422.199. Está bloqueado antes de esa fecha y no se puede aplicar dos veces.
-2. Push de `frontend` (desde la terminal del usuario: `git push origin frontend:frontend`).
+2. Push desde la terminal del usuario: `git push origin frontend:frontend` (diseño y plan de HU-13) y `git push -u origin feature/hu13-dashboard` (implementación); luego fusionar la rama en `frontend` (merge local o Pull Request).
 3. Confirmar con el asesor laboral: auxilio de movilidad para todos ($119.278/quincena), recargos sumados en horas extra festivas, y si "completar turno" y "monta" son salariales.
 4. 🔴 `companyId = "default"`: ADR de multitenancy (E5.1) antes de HU-01/HU-2.2.
 5. E1.4 (mensajes de login genéricos, límite de intentos persistente), E1.5 (cédula única), E1.6 (seed sin datos reales).
 6. E2.5: guardar la liquidación al cerrar la quincena; los montos de turnos individuales que se muestran en otras vistas siguen siendo el valor bruto.
 7. Emojis previos en `PeriodStatusBanner`, `PayrollPeriodControlBar`, `BulkEmployeeUploadModal` y `register` (Etapa 4).
 8. HU-13.1 (filtros del dashboard en la URL), HU-13.2 (selector de periodo único con "Nómina quincenal") y quitar los indicadores decorativos de `ExecutiveAnalyticsDashboard` ("+3.4%", "100% Planta", "CST 2026", "Supervisado").
+9. 🔴 HU-13.3: "Nómina quincenal" suma el básico de empleados inactivos; definir la regla con el asesor laboral (proporcional a días activos o no liquidar).
+10. HU-13.4: Perfil 360 (`/api/admin/employees/[id]`) con el motor de nómina.
 
 Detalle: `docs/baseline/2026-12-16-auditoria-baseline.md` y `docs/architecture/componentes.md`.
-Trello: sincronizado el 2026-12-18 (`docs/audits/frontend/2026-12-18-trello-sync.md`).
+Trello: sincronizado el 2026-12-18 (`docs/audits/frontend/2026-12-18-trello-sync.md`; HU-13 en `docs/audits/frontend/2026-12-18-hu13-ejecucion-subagentes.md`).

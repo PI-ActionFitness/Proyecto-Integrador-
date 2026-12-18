@@ -13,3 +13,4 @@ No editar una auditoría antigua para hacerla coincidir con el estado actual. Cr
 ## Registro
 
 - 2026-12-18 — [Sincronización Trello ↔ código](./frontend/2026-12-18-trello-sync.md): estado por tarjeta tras E2.2, E2.3 y E1.1–E1.3.
+- 2026-12-18 — [HU-13: ejecución con subagentes, verificación y Trello](./frontend/2026-12-18-hu13-ejecucion-subagentes.md): costo y eficacia del método, prueba E2E y tarjetas nuevas.
