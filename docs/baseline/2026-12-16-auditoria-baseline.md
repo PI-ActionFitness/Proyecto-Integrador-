@@ -11,7 +11,7 @@
 
 | Métrica | Valor baseline | Cómo medir |
 |---|---|---|
-| Tests | 36 pasan / 3 archivos (29 cálculos, 2 excel, 5 POST work-logs) — **E0: 43 / 4** (+7 guard de reset) — **2026-12-17: 89 / 9** (caracterización + cálculos extraídos) — **2026-12-18 (integración): 161 / 24** | `npm test` |
+| Tests | 36 pasan / 3 archivos (29 cálculos, 2 excel, 5 POST work-logs) — **E0: 43 / 4** (+7 guard de reset) — **2026-12-17: 89 / 9** (caracterización + cálculos extraídos) — **2026-12-18 (integración): 161 / 24** — **2026-12-18 (E2.3): 171 / 25** | `npm test` |
 | Type-check | 0 errores | `npx tsc --noEmit` |
 | Lint `src/` | 0 errores, ~176 warnings — **2026-12-17: 0 errores, 22 warnings** (solo reglas de hooks) — **2026-12-18 (integración): 0 errores, 25 warnings** | `npx eslint src` |
 | Lint total | 15 errores, todos en `.opencode/` (tooling, no app) — **E0: 0 errores** (`.opencode/` excluido) | `npm run lint` |
@@ -155,7 +155,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 - [~] E0.1 Decidir la estrategia de ramas y fusionar `develop` en `frontend` de forma controlada (I11). Depende de E0.2: `AiAuditCache` debe entrar como migración `1_…` sobre `0_init`
   - [x] 2026-12-18: rama `integration/locations-to-frontend` (desde `frontend`) con `feature/locations-management`, que ya contenía `develop`, `ai-integration-po`, `admin-shift-status-view` y `employee-dashboard-ux`
   - [x] Migración `1_locations_and_ai_cache`: los cambios ya estaban en la base real por `db push`; se generó sobre Postgres en Docker y se marcó como aplicada en la base real con `migrate resolve`
-  - [ ] Revisión y fusión de la rama de integración en `frontend`; queda fuera `feature/login-super-admin-ui` (2 commits)
+  - [x] 2026-12-18: fusionada en `frontend` (fast-forward, sin borrar ramas); queda fuera `feature/login-super-admin-ui` (2 commits)
 - [x] E0.2 Línea base de migraciones (I3)
   - [x] `prisma/migrations/0_init` generada desde `schema.prisma` y `migration_lock.toml`; `.gitignore` ya no ignora `migration.sql`
   - [x] Verificado en un Postgres 17 desechable: `migrate deploy` aplica y `migrate diff` no detecta diferencias
@@ -181,7 +181,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 - [ ] E2.1 Tabla de parámetros legales con fecha de vigencia (C5)
 - [ ] E2.2 Módulo de dominio `payroll` en el servidor como única fuente de cálculo, con tests de desprendibles de referencia (C3). Confirmado al dividir: `computeSettlement` (desprendible) y `computePayrollRows` (tabla) dan netos distintos para el mismo empleado (IBC, transporte y mínimo legal calculados distinto); ambas ya están aisladas y con tests
   - Medido el 2026-12-17: la tabla cuenta dos veces las horas ordinarias de personal con salario fijo (+23 % en el caso de prueba) y el desprendible omite el pago de horas extra salvo ajuste manual. **Pendiente de decisión** de la gerencia o asesor laboral: fórmula correcta y tratamiento del dominical (1.90x completo o solo el recargo para salario fijo)
-- [ ] E2.3 El PUT de turnos usa el mismo cálculo y validaciones que el POST (C4)
+- [x] E2.3 El PUT de turnos usa el mismo cálculo y validaciones que el POST (C4). 2026-12-18: reglas y cálculo en `src/lib/worklog-rules.ts`, compartido por POST y PUT; el PUT excluye el propio turno de solapes y acumulado diario, recalcula festivo y recargo del día siguiente. 9 tests nuevos del PUT. Corregido además el mensaje de error de Zod 4 (antes devolvía el JSON del error)
 - [x] E2.7 La fecha por defecto del formulario de turnos se calculaba en UTC: desde las 19:00 hora Colombia proponía el día siguiente. `src/lib/colombia-time.ts` (UTC−5) para el formulario, el año legal en curso y los valores por defecto de la exportación quincenal
 - [ ] E2.4 Dinero como enteros en pesos o `Decimal`
 - [ ] E2.5 Foto de la liquidación al cerrar (`PayrollRun` / `PayrollLine`)
@@ -220,6 +220,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-18 | E2.3 cerrada (**C4 resuelto**). `useModalA11y` devuelve el foco a un respaldo si el disparador salió del DOM. Código integrado alineado con el sistema visual (tonos reasignados, sin emojis ni degradado en la IA, exportaciones con nombre) |
 | 2026-12-18 | E0.1 en curso: rama `integration/locations-to-frontend`. HU-3.1/HU-3.2 (sedes), HU-09/HU-11 (IA) y paneles de turnos integrados; migración `1_locations_and_ai_cache`. Hallazgo: la base real tenía esos cambios por `db push` sin migración |
 | 2026-12-17 | E2.2 analizado: ambas liquidaciones tienen errores; queda pendiente la decisión de fórmula |
 | 2026-12-17 | Tipado: 0 `any`; validación de `role` y `shiftType` contra los enums (400 en vez de 500) |
