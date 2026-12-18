@@ -68,7 +68,7 @@ interface EmployeeFortnightDetailModalProps {
   onDataChanged: () => void;
 }
 
-export default function EmployeeFortnightDetailModal({
+export function EmployeeFortnightDetailModal({
   isOpen,
   onClose,
   employee,

@@ -19,6 +19,8 @@ import {
   ChevronUp,
   BarChart3,
   Users,
+  Bot,
+  Loader2,
 } from "lucide-react";
 import { generatePayrollPDF } from "@/lib/pdf";
 import { PaySlipModal } from "@/components/payslip";
@@ -35,7 +37,7 @@ import { EmployeeMetric } from "@/types/admin";
 import { useAdminConsolidated } from "@/hooks/useAdminConsolidated";
 import { PayrollPeriodControlBar } from "@/components/admin/PayrollPeriodControlBar";
 import { EmployeeConsolidatedTable } from "@/components/admin/EmployeeConsolidatedTable";
-import PayrollAiAuditPanel from "@/components/admin/PayrollAiAuditPanel";
+import { PayrollAiAuditPanel } from "@/components/admin/PayrollAiAuditPanel";
 import type { EditableWorkLog } from "@/components/EditWorkLogModal";
 import type { AIResponseSource, PayrollAuditAlert } from "@/infrastructure/ai/types";
 
@@ -319,10 +321,15 @@ export default function AdminPage() {
                   type="button"
                   onClick={() => void handleRunAiAudit()}
                   disabled={isAuditingAI}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-xl text-xs font-black shadow-xs transition-all cursor-pointer disabled:opacity-60 col-span-2 sm:col-span-1"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 border border-line-strong bg-surface hover:bg-surface-2 text-ink rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-60 col-span-2 sm:col-span-1"
                   title="Auditar nómina del período con IA antes del cierre"
                 >
-                  <span>{isAuditingAI ? "⏳ Auditando..." : "🤖 Auditar Nómina con IA"}</span>
+                  {isAuditingAI ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-accent" aria-hidden="true" />
+                  ) : (
+                    <Bot className="w-4 h-4 text-accent" aria-hidden="true" />
+                  )}
+                  <span>{isAuditingAI ? "Auditando…" : "Auditar nómina con IA"}</span>
                 </button>
               )}
 

@@ -11,6 +11,7 @@ import {
   Clock,
   Users,
   Loader2,
+  Lock,
 } from "lucide-react";
 import {
   EmployeeFortnightStatusItem,
@@ -27,7 +28,7 @@ function normalizeSearchText(value: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 }
-import EmployeeFortnightDetailModal from "@/components/EmployeeFortnightDetailModal";
+import { EmployeeFortnightDetailModal } from "@/components/EmployeeFortnightDetailModal";
 
 const MONTHS = [
   { value: 1, label: "Enero" },
@@ -85,7 +86,7 @@ interface EmployeeFortnightStatusPanelProps {
   onDataChanged?: () => void;
 }
 
-export default function EmployeeFortnightStatusPanel({
+export function EmployeeFortnightStatusPanel({
   refreshTrigger = 0,
   onSelectMissingDay,
   onDataChanged,
@@ -381,7 +382,8 @@ export default function EmployeeFortnightStatusPanel({
                     <td className="py-3 px-3 text-center">
                       {statusData?.isPeriodClosed ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border bg-slate-100 text-slate-700 border-slate-300">
-                          🔒 Cerrada · {emp.missingCount} faltantes históricos
+                          <Lock className="w-3 h-3" aria-hidden="true" />
+                          Cerrada · {emp.missingCount} faltantes históricos
                         </span>
                       ) : (
                         <span

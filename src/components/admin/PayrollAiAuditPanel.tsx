@@ -63,7 +63,7 @@ const SEVERITY_STYLES: Record<
   },
 };
 
-export default function PayrollAiAuditPanel({
+export function PayrollAiAuditPanel({
   alerts,
   employeeNameMap,
   periodLabel,
@@ -80,10 +80,10 @@ export default function PayrollAiAuditPanel({
 
   return (
     <div className="bg-white border border-indigo-200 rounded-2xl shadow-sm overflow-hidden">
-      <div className="px-4 py-3 bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-900 text-white flex items-center justify-between gap-3">
+      <div className="px-4 py-3 bg-shell text-shell-ink flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center shrink-0">
-            <Bot className="w-4 h-4 text-indigo-300" />
+          <div className="w-8 h-8 rounded-lg bg-shell-hover border border-shell-line flex items-center justify-center shrink-0">
+            <Bot className="w-4 h-4 text-shell-ink" aria-hidden="true" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -91,13 +91,13 @@ export default function PayrollAiAuditPanel({
                 Auditoría Pre-Cierre con IA
               </h3>
               {source && !error && (
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white/15 text-indigo-100">
-                  {source === "cache" ? "⚡ Caché" : "🤖 IA"}
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-shell-hover text-shell-ink-2">
+                  {source === "cache" ? "Desde caché" : "Generado con IA"}
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-indigo-200">
-              Período analizado: <strong className="text-white">{periodLabel}</strong>
+            <p className="text-[11px] text-shell-ink-2">
+              Período analizado: <strong className="text-shell-ink">{periodLabel}</strong>
               {alerts ? ` • ${alerts.length} hallazgo(s)` : ""}
             </p>
           </div>

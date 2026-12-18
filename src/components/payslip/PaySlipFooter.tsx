@@ -29,17 +29,17 @@ export function PaySlipFooter({
             type="button"
             onClick={onExplainPayslip}
             disabled={isExplainingAI}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold rounded-xl text-xs shadow-md shadow-indigo-500/20 transition-all cursor-pointer text-center"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-line-strong bg-surface hover:bg-surface-2 disabled:opacity-60 text-ink font-bold rounded-xl text-xs transition-all cursor-pointer text-center"
           >
             {isExplainingAI ? (
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
             ) : (
-              <Brain className="w-4 h-4 shrink-0" />
+              <Brain className="w-4 h-4 shrink-0 text-accent" aria-hidden="true" />
             )}
             <span>
               {isExplainingAI
-                ? "Analizando..."
-                : "🧠 Explicar mi desprendible"}
+                ? "Analizando…"
+                : "Explicar mi desprendible"}
             </span>
           </button>
         )}

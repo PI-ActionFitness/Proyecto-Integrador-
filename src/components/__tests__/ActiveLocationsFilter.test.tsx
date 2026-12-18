@@ -6,7 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { WorkLogForm } from "@/components/worklog";
 import { NewEmployeeModal } from "@/components/NewEmployeeModal";
 import { EditEmployeeModal } from "@/components/EditEmployeeModal";
-import EmployeeFortnightStatusPanel from "@/components/EmployeeFortnightStatusPanel";
+import { EmployeeFortnightStatusPanel } from "@/components/EmployeeFortnightStatusPanel";
 import { ToastProvider } from "@/components/ToastProvider";
 
 const { useSessionMock } = vi.hoisted(() => ({

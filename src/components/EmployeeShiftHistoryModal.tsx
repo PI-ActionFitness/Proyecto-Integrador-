@@ -33,7 +33,7 @@ interface EmployeeShiftHistoryModalProps {
   onLogChanged: () => void;
 }
 
-export default function EmployeeShiftHistoryModal({
+export function EmployeeShiftHistoryModal({
   isOpen,
   onClose,
   logs,

@@ -51,7 +51,7 @@ interface EmployeeFortnightViewProps {
   onLogChanged: () => void;
 }
 
-export default function EmployeeFortnightView({
+export function EmployeeFortnightView({
   year,
   month,
   period,

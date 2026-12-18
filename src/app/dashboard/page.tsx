@@ -6,9 +6,10 @@ import { CURRENT_TENANT } from "@/lib/tenant";
 import { useSession } from "next-auth/react";
 import { Employee, WorkLog } from "@/types/payroll";
 import { WorkLogForm } from "@/components/worklog";
-import EmployeeFortnightStatusPanel from "@/components/EmployeeFortnightStatusPanel";
-import EmployeeFortnightView from "@/components/EmployeeFortnightView";
-import EmployeeShiftHistoryModal, {
+import { EmployeeFortnightStatusPanel } from "@/components/EmployeeFortnightStatusPanel";
+import { EmployeeFortnightView } from "@/components/EmployeeFortnightView";
+import {
+  EmployeeShiftHistoryModal,
   EmployeePeriodFilter,
 } from "@/components/EmployeeShiftHistoryModal";
 import { NewEmployeeModal } from "@/components/NewEmployeeModal";

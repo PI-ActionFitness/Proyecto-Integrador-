@@ -222,9 +222,17 @@
   --color-indigo-300: var(--color-brand-text);
   --color-indigo-600: var(--color-brand-text);
   --color-indigo-700: var(--color-brand-text);
+  --color-indigo-100: var(--color-brand-soft);
+  --color-indigo-200: var(--color-brand-soft);
+  --color-indigo-400: var(--color-brand-highlight);
+  --color-indigo-500: var(--color-brand);
+  --color-indigo-800: var(--color-brand-text);
+  --color-indigo-900: var(--color-brand-text);
+  --color-indigo-950: var(--color-brand-text);
 
   --color-purple-50: var(--color-brand-tint);
   --color-purple-100: var(--color-brand-soft);
+  --color-purple-200: var(--color-brand-soft);
   --color-purple-300: var(--color-brand-text);
   --color-purple-400: var(--color-brand-highlight);
   --color-purple-500: var(--color-brand);
@@ -238,6 +246,12 @@
   --color-teal-200: var(--color-brand-soft);
   --color-teal-700: var(--color-brand-text);
   --color-sky-50: var(--color-brand-tint);
+  --color-sky-100: var(--color-brand-soft);
+  --color-sky-500: var(--color-brand);
+  --color-sky-800: var(--color-brand-text);
+  --color-sky-950: var(--color-brand-text);
+  --color-teal-100: var(--color-brand-soft);
+  --color-teal-800: var(--color-brand-text);
   --color-teal-50: var(--color-brand-tint);
 
   --color-emerald-50: var(--color-dollar-tint);
@@ -268,6 +282,9 @@
   --color-orange-600: var(--color-warning);
   --color-orange-700: var(--color-warning-text);
   --color-orange-800: var(--color-warning-text);
+  --color-orange-50: var(--color-warning-tint);
+  --color-orange-300: var(--border-brand);
+  --color-orange-950: var(--color-warning-text);
 
   --shadow-xs: var(--elevation-xs);
   --shadow-sm: var(--elevation-xs);

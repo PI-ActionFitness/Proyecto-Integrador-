@@ -3,7 +3,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import EmployeeFortnightStatusPanel from "@/components/EmployeeFortnightStatusPanel";
+import { EmployeeFortnightStatusPanel } from "@/components/EmployeeFortnightStatusPanel";
 import { ToastProvider } from "@/components/ToastProvider";
 
 const mockLocations = [
@@ -194,7 +194,7 @@ describe("EmployeeFortnightStatusPanel y EmployeeFortnightDetailModal (RTL)", ()
     expect(screen.queryByText("Milton Daniel Escamilla")).not.toBeInTheDocument();
   });
 
-  it("quincena cerrada: muestra badge '🔒 Cerrada · N faltantes históricos', banner en modal y etiqueta de total bruto", async () => {
+  it("quincena cerrada: muestra badge 'Cerrada · N faltantes históricos' con icono de candado, banner en modal y etiqueta de total bruto", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/api/locations")) {
@@ -226,7 +226,7 @@ describe("EmployeeFortnightStatusPanel y EmployeeFortnightDetailModal (RTL)", ()
     );
 
     await waitFor(() => {
-      expect(screen.getByText("🔒 Cerrada · 1 faltantes históricos")).toBeInTheDocument();
+      expect(screen.getByText("Cerrada · 1 faltantes históricos")).toBeInTheDocument();
     });
 
     expect(screen.queryByText("Pendiente")).not.toBeInTheDocument();
