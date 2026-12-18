@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+// Longitud mínima de contraseña (cambio y reinicio).
+export const PASSWORD_MIN_LENGTH = 8;
+
 export const EmployeeSchema = z.object({
   name: z.string().min(2, "El nombre completo debe tener al menos 2 caracteres"),
   documentNumber: z

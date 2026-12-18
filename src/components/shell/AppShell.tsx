@@ -10,7 +10,8 @@ import { CURRENT_TENANT } from "@/lib/tenant";
 import { NomiflexMark } from "./NomiflexMark";
 import { ThemeToggle } from "./ThemeToggle";
 
-const PUBLIC_ROUTES = new Set(["/", "/login", "/register"]);
+// Rutas sin barra lateral; /cambiar-contrasena bloquea la navegación hasta cambiar la clave.
+const PUBLIC_ROUTES = new Set(["/", "/login", "/register", "/cambiar-contrasena"]);
 const DESKTOP_QUERY = "(min-width: 64rem)";
 
 interface NavItem {

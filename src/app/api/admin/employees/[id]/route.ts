@@ -133,20 +133,10 @@ export async function PATCH(
       );
     }
 
-    // ACCIÓN ESPECIAL: RESTABLECER CONTRASEÑA A LA CÉDULA DEL EMPLEADO
+    // REINICIO DE CONTRASEÑA: la cédula como temporal y cambio obligatorio al entrar (E1.3).
+    // Solo el usuario vinculado: nada de buscar por coincidencia de correo (C6).
     if (resetPassword) {
-      let userToReset = existingEmp.user;
-      if (!userToReset) {
-        userToReset = await prisma.user.findFirst({
-          where: {
-            OR: [
-              { employeeId: existingEmp.id },
-              { email: { contains: existingEmp.documentNumber } },
-            ],
-          },
-        });
-      }
-
+      const userToReset = existingEmp.user;
       if (!userToReset) {
         return NextResponse.json(
           { error: "No se encontró un usuario vinculado a este empleado para restablecer la contraseña" },
@@ -154,17 +144,23 @@ export async function PATCH(
         );
       }
 
-      const defaultPassword = existingEmp.documentNumber.trim();
-      const hashedPassword = await bcrypt.hash(defaultPassword, 10);
-
+      const hashedPassword = await bcrypt.hash(existingEmp.documentNumber.trim(), 10);
       await prisma.user.update({
         where: { id: userToReset.id },
-        data: { password: hashedPassword },
+        data: { password: hashedPassword, mustChangePassword: true },
+      });
+
+      await logAudit({
+        userId: session.user.email,
+        action: "RESET_PASSWORD",
+        resource: `User:${userToReset.id}`,
+        newValues: { employeeId: existingEmp.id, mustChangePassword: true },
+        ipAddress: request.headers.get("x-forwarded-for") || null,
       });
 
       return NextResponse.json({
         success: true,
-        message: "Contraseña restablecida a la cédula del empleado",
+        message: "Contraseña restablecida a la cédula. Deberá cambiarla al iniciar sesión.",
       });
     }
 

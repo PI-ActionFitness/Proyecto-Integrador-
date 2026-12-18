@@ -1,76 +1,53 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
+import { z } from "zod";
+import bcrypt from "bcryptjs";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import bcrypt from "bcryptjs";
+import { PASSWORD_MIN_LENGTH } from "@/lib/validations";
+
+const ChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Ingresa tu contraseña actual."),
+  newPassword: z
+    .string()
+    .min(PASSWORD_MIN_LENGTH, `La nueva contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`),
+});
 
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-
-    if (!session || !session.user || !session.user.id) {
-      return NextResponse.json(
-        { error: "No autorizado. Inicia sesión primero." },
-        { status: 401 }
-      );
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "No autorizado. Inicia sesión primero." }, { status: 401 });
     }
 
-    const { currentPassword, newPassword } = await req.json();
-
-    if (!currentPassword || !newPassword) {
-      return NextResponse.json(
-        { error: "Por favor ingresa la contraseña actual y la nueva contraseña." },
-        { status: 400 }
-      );
+    const parsed = ChangePasswordSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Datos inválidos." }, { status: 400 });
     }
+    const { currentPassword, newPassword } = parsed.data;
 
-    if (typeof newPassword !== "string" || newPassword.length < 6) {
-      return NextResponse.json(
-        { error: "La nueva contraseña debe tener al menos 6 caracteres." },
-        { status: 400 }
-      );
-    }
-
-    // Buscar al usuario en la base de datos
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-    });
-
+    const user = await prisma.user.findUnique({ where: { id: session.user.id } });
     if (!user) {
-      return NextResponse.json(
-        { error: "Usuario no encontrado." },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Usuario no encontrado." }, { status: 404 });
     }
 
-    // Verificar la contraseña actual
-    const isCurrentValid = await bcrypt.compare(currentPassword, user.password);
-    if (!isCurrentValid) {
-      return NextResponse.json(
-        { error: "La contraseña actual no es correcta." },
-        { status: 400 }
-      );
+    if (!(await bcrypt.compare(currentPassword, user.password))) {
+      return NextResponse.json({ error: "La contraseña actual no es correcta." }, { status: 400 });
     }
 
-    // Hashear la nueva contraseña
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    // La temporal (la cédula tras un reinicio) no puede seguir siendo la contraseña.
+    if (await bcrypt.compare(newPassword, user.password)) {
+      return NextResponse.json({ error: "La nueva contraseña debe ser distinta de la actual." }, { status: 400 });
+    }
 
-    // Actualizar la contraseña en la base de datos
     await prisma.user.update({
       where: { id: user.id },
-      data: {
-        password: hashedPassword,
-      },
+      data: { password: await bcrypt.hash(newPassword, 10), mustChangePassword: false },
     });
 
-    return NextResponse.json({
-      message: "Contraseña actualizada exitosamente.",
-    });
+    return NextResponse.json({ message: "Contraseña actualizada exitosamente." });
   } catch (error) {
     console.error("Error al cambiar contraseña:", error);
-    return NextResponse.json(
-      { error: "Ocurrió un error al actualizar la contraseña." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Ocurrió un error al actualizar la contraseña." }, { status: 500 });
   }
 }

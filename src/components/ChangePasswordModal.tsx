@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { PASSWORD_MIN_LENGTH } from "@/lib/validations";
 import { KeyRound, Lock, Eye, EyeOff, CheckCircle2, AlertCircle, X, Loader2 } from "lucide-react";
 import { useModalA11y } from "@/hooks/useModalA11y";
 import { toUserErrorMessage } from "@/lib/user-error-message";
@@ -33,8 +34,8 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
       return;
     }
 
-    if (newPassword.length < 6) {
-      setError("La nueva contraseña debe tener al menos 6 caracteres");
+    if (newPassword.length < PASSWORD_MIN_LENGTH) {
+      setError(`La nueva contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres`);
       return;
     }
 
@@ -172,9 +173,9 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
                 type={showNew ? "text" : "password"}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Mínimo 6 caracteres"
+                placeholder={`Mínimo ${PASSWORD_MIN_LENGTH} caracteres`}
                 required
-                minLength={6}
+                minLength={PASSWORD_MIN_LENGTH}
                 className="w-full pl-9 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all"
               />
               <button
@@ -202,7 +203,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repite la nueva contraseña"
                 required
-                minLength={6}
+                minLength={PASSWORD_MIN_LENGTH}
                 className="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all"
               />
             </div>

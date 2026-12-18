@@ -1,5 +1,6 @@
 import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
+import { CHANGE_PASSWORD_PATH, passwordGate } from "@/lib/password-gate";
 
 interface RateLimitRecord {
   count: number;
@@ -111,6 +112,18 @@ export default withAuth(
       const url = new URL("/login", req.url);
       if (pathname !== "/") url.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(url);
+    }
+
+    // Contraseña temporal (reinicio con la cédula): nada más hasta cambiarla (E1.3).
+    const gate = passwordGate(pathname, Boolean(token.mustChangePassword));
+    if (gate === "redirect") {
+      return NextResponse.redirect(new URL(CHANGE_PASSWORD_PATH, req.url));
+    }
+    if (gate === "forbid") {
+      return NextResponse.json(
+        { error: "Debes cambiar tu contraseña temporal antes de continuar." },
+        { status: 403 },
+      );
     }
 
     return NextResponse.next();

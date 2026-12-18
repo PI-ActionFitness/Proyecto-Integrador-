@@ -10,6 +10,7 @@ declare module "next-auth" {
       role: "ADMIN" | "EMPLOYEE" | "SUPER_ADMIN";
       employeeId?: string | null;
       companyId?: string | null;
+    mustChangePassword?: boolean;
     } & DefaultSession["user"];
   }
 
@@ -19,6 +20,7 @@ declare module "next-auth" {
     role: "ADMIN" | "EMPLOYEE" | "SUPER_ADMIN";
     employeeId?: string | null;
     companyId?: string | null;
+    mustChangePassword?: boolean;
   }
 }
 
@@ -28,6 +30,7 @@ declare module "next-auth/jwt" {
     role: "ADMIN" | "EMPLOYEE" | "SUPER_ADMIN";
     employeeId?: string | null;
     companyId?: string | null;
+    mustChangePassword?: boolean;
     // Última verificación del usuario en la base (ms); ver auth-revalidation.ts
     checkedAt?: number;
   }

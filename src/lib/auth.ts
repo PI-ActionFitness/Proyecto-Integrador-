@@ -100,28 +100,37 @@ export const authOptions: NextAuthOptions = {
           role: user.role as "ADMIN" | "EMPLOYEE",
           employeeId: user.employeeId,
           companyId: (user as { companyId?: string | null }).companyId ?? "default",
+          mustChangePassword: user.mustChangePassword,
         };
       },
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id;
         token.role = user.role;
         token.employeeId = user.employeeId;
         token.companyId = user.companyId ?? "default";
+        token.mustChangePassword = Boolean(user.mustChangePassword);
         token.checkedAt = Date.now();
         return token;
       }
 
       // Revalidación periódica (C2): un error aquí hace que NextAuth borre la cookie de sesión.
       const now = Date.now();
-      if (!needsRevalidation(token.checkedAt, now)) return token;
+      // update() del cliente (p. ej. tras cambiar la contraseña) fuerza la relectura.
+      if (trigger !== "update" && !needsRevalidation(token.checkedAt, now)) return token;
 
       const account = await prisma.user.findUnique({
         where: { id: token.id },
-        select: { role: true, status: true, employeeId: true, employee: { select: { isActive: true } } },
+        select: {
+          role: true,
+          status: true,
+          employeeId: true,
+          mustChangePassword: true,
+          employee: { select: { isActive: true } },
+        },
       });
       const check = checkAccount(account);
       if (!check.ok) {
@@ -129,6 +138,7 @@ export const authOptions: NextAuthOptions = {
       }
       token.role = check.role;
       token.employeeId = check.employeeId;
+      token.mustChangePassword = check.mustChangePassword;
       token.checkedAt = now;
       return token;
     },
@@ -138,6 +148,7 @@ export const authOptions: NextAuthOptions = {
         session.user.role = token.role as "ADMIN" | "EMPLOYEE";
         session.user.employeeId = token.employeeId as string | null;
         session.user.companyId = (token.companyId as string | null | undefined) ?? "default";
+        session.user.mustChangePassword = Boolean(token.mustChangePassword);
       }
       return session;
     },

@@ -46,6 +46,7 @@ model User {
   securityPin   String?         // PIN de seguridad para Admin (hasheado con bcrypt)
   role          UserRole        @default(EMPLOYEE)
   status        UserStatus      @default(PENDING)
+  mustChangePassword Boolean     @default(false) // Tras un reinicio con la cédula: cambio obligatorio al entrar
   employeeId    String?         @unique
   employee      Employee?       @relation(fields: [employeeId], references: [id], onDelete: SetNull)
   closedPeriods PayrollPeriod[] @relation("UserClosedPeriods")

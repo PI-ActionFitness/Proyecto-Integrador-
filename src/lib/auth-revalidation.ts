@@ -9,11 +9,12 @@ export interface AccountSnapshot {
   role: string;
   status: string;
   employeeId: string | null;
+  mustChangePassword?: boolean;
   employee: { isActive: boolean } | null;
 }
 
 export type AccountCheck =
-  | { ok: true; role: SessionRole; employeeId: string | null }
+  | { ok: true; role: SessionRole; employeeId: string | null; mustChangePassword: boolean }
   | { ok: false; reason: "NOT_FOUND" | "NOT_ACTIVE" | "EMPLOYEE_INACTIVE" | "UNKNOWN_ROLE" };
 
 export function needsRevalidation(checkedAt: number | undefined, now: number): boolean {
@@ -25,5 +26,10 @@ export function checkAccount(account: AccountSnapshot | null): AccountCheck {
   if (account.status !== "ACTIVE") return { ok: false, reason: "NOT_ACTIVE" };
   if (account.employee && !account.employee.isActive) return { ok: false, reason: "EMPLOYEE_INACTIVE" };
   if (account.role !== "ADMIN" && account.role !== "EMPLOYEE") return { ok: false, reason: "UNKNOWN_ROLE" };
-  return { ok: true, role: account.role, employeeId: account.employeeId };
+  return {
+    ok: true,
+    role: account.role,
+    employeeId: account.employeeId,
+    mustChangePassword: Boolean(account.mustChangePassword),
+  };
 }

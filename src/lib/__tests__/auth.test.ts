@@ -121,3 +121,49 @@ describe("E1.2 — la sesión se revalida contra la base", () => {
     expect(token.checkedAt).toBe(NOW);
   });
 });
+
+describe("E1.3 — cambio de contraseña obligatorio en la sesión", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+
+  it("authorize devuelve el flag del usuario", async () => {
+    asMock(prisma.user.findUnique).mockResolvedValue({
+      id: "u-2",
+      email: "coach@actionfitness.com",
+      password: await bcrypt.hash("1127595941", 4),
+      securityPin: null,
+      role: "EMPLOYEE",
+      status: "ACTIVE",
+      mustChangePassword: true,
+      employeeId: "e-1",
+      employee: { name: "Coach", isActive: true },
+    });
+    const user = (await authorize({ email: "coach@actionfitness.com", password: "1127595941" })) as {
+      mustChangePassword: boolean;
+    };
+    expect(user.mustChangePassword).toBe(true);
+  });
+
+  it("el token copia el flag al iniciar sesión", async () => {
+    const token = await jwtCallback({
+      token: {} as JWT,
+      user: { id: "u-2", role: "EMPLOYEE", employeeId: "e-1", mustChangePassword: true },
+    });
+    expect(token.mustChangePassword).toBe(true);
+  });
+
+  it("update() fuerza la relectura aunque la verificación sea reciente y limpia el flag", async () => {
+    asMock(prisma.user.findUnique).mockResolvedValue({
+      role: "EMPLOYEE", status: "ACTIVE", employeeId: "e-1", mustChangePassword: false, employee: { isActive: true },
+    });
+    const token = await (authOptions.callbacks!.jwt as unknown as (p: { token: JWT; trigger?: string }) => Promise<JWT>)({
+      token: staleToken({ checkedAt: NOW - 1000, mustChangePassword: true }),
+      trigger: "update",
+    });
+    expect(prisma.user.findUnique).toHaveBeenCalledTimes(1);
+    expect(token.mustChangePassword).toBe(false);
+  });
+});
