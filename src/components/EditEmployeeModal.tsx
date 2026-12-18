@@ -23,6 +23,7 @@ interface LocationItem {
   id: string;
   name: string;
   costCenterCode: string;
+  isActive?: boolean;
 }
 
 interface EditEmployeeModalProps {
@@ -59,8 +60,9 @@ export function EditEmployeeModal({
     employee.role === "COACH_PRO" ? "COACH_PRO" : "COACH"
   );
   const [baseSalary, setBaseSalary] = useState<string>(String(employee.baseSalary));
+  const activeLocations = locations.filter((loc) => loc.isActive !== false);
   const [locationId, setLocationId] = useState<string>(
-    employee.locationId || employee.location?.id || (locations[0]?.id ?? "")
+    employee.locationId || employee.location?.id || (activeLocations[0]?.id ?? "")
   );
   const [isActive, setIsActive] = useState<boolean>(employee.isActive ?? true);
   const [loading, setLoading] = useState(false);
@@ -315,7 +317,7 @@ export function EditEmployeeModal({
               required
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs cursor-pointer"
             >
-              {locations.map((loc) => (
+              {activeLocations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
                   {loc.name} — Centro de Costos: {loc.costCenterCode}
                 </option>

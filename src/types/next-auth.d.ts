@@ -7,23 +7,26 @@ declare module "next-auth" {
       id: string;
       email: string;
       name?: string | null;
-      role: "ADMIN" | "EMPLOYEE";
+      role: "ADMIN" | "EMPLOYEE" | "SUPER_ADMIN";
       employeeId?: string | null;
+      companyId?: string | null;
     } & DefaultSession["user"];
   }
 
   interface User extends DefaultUser {
     id: string;
     email: string;
-    role: "ADMIN" | "EMPLOYEE";
+    role: "ADMIN" | "EMPLOYEE" | "SUPER_ADMIN";
     employeeId?: string | null;
+    companyId?: string | null;
   }
 }
 
 declare module "next-auth/jwt" {
   interface JWT extends DefaultJWT {
     id: string;
-    role: "ADMIN" | "EMPLOYEE";
+    role: "ADMIN" | "EMPLOYEE" | "SUPER_ADMIN";
     employeeId?: string | null;
+    companyId?: string | null;
   }
 }

@@ -17,14 +17,21 @@ import { ShiftPreviewCard } from "./ShiftPreviewCard";
 import { useWorkLogForm } from "./useWorkLogForm";
 import { WorkLogFormHeader } from "./WorkLogFormHeader";
 
+export interface WorkLogPrefill {
+  employeeId: string;
+  date: string;
+  key: number;
+}
+
 interface WorkLogFormProps {
   employees: Employee[];
   onLogCreated: () => void;
+  prefill?: WorkLogPrefill | null;
 }
 
 // Registro de turnos con validación operativa y cálculo en tiempo real.
-export function WorkLogForm({ employees, onLogCreated }: WorkLogFormProps) {
-  const wl = useWorkLogForm(employees, onLogCreated);
+export function WorkLogForm({ employees, onLogCreated, prefill }: WorkLogFormProps) {
+  const wl = useWorkLogForm(employees, onLogCreated, prefill);
   const {
     feedback,
     isCoach,

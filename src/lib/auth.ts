@@ -105,6 +105,7 @@ export const authOptions: NextAuthOptions = {
           name: user.employee?.name || (user.role === "ADMIN" ? "Gerente General" : user.email),
           role: user.role as "ADMIN" | "EMPLOYEE",
           employeeId: user.employeeId,
+          companyId: (user as { companyId?: string | null }).companyId ?? "default",
         };
       },
     }),
@@ -115,6 +116,7 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.role = user.role;
         token.employeeId = user.employeeId;
+        token.companyId = user.companyId ?? "default";
       }
       return token;
     },
@@ -123,6 +125,7 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.id as string;
         session.user.role = token.role as "ADMIN" | "EMPLOYEE";
         session.user.employeeId = token.employeeId as string | null;
+        session.user.companyId = (token.companyId as string | null | undefined) ?? "default";
       }
       return session;
     },

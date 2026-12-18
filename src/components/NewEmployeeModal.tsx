@@ -1,13 +1,20 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { UserPlus, X, Users, CreditCard } from "lucide-react";
+import { UserPlus, X, Users, CreditCard, MapPin } from "lucide-react";
 import { EmployeeSchema, EmployeeFormData } from "@/lib/validations";
 import { useToast } from "@/components/ToastProvider";
 import { useModalA11y } from "@/hooks/useModalA11y";
 import { toUserErrorMessage } from "@/lib/user-error-message";
+
+interface ActiveLocation {
+  id: string;
+  name: string;
+  costCenterCode: string;
+  isActive?: boolean;
+}
 
 interface NewEmployeeModalProps {
   isOpen: boolean;
@@ -21,11 +28,13 @@ export function NewEmployeeModal({
   onEmployeeCreated,
 }: NewEmployeeModalProps) {
   const toast = useToast();
+  const [activeLocations, setActiveLocations] = useState<ActiveLocation[]>([]);
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<EmployeeFormData>({
     resolver: zodResolver(EmployeeSchema),
@@ -34,8 +43,25 @@ export function NewEmployeeModal({
       documentNumber: "",
       role: "COACH",
       baseSalary: 1750000,
+      locationId: "",
     },
   });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    fetch("/api/locations?activeOnly=true")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          const active = data.filter((l: ActiveLocation) => l.isActive !== false);
+          setActiveLocations(active);
+          if (active.length > 0) {
+            setValue("locationId", active[0].id);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [isOpen, setValue]);
 
   const dialogA11y = useModalA11y(isOpen, onClose);
 
@@ -51,6 +77,7 @@ export function NewEmployeeModal({
           documentNumber: data.documentNumber.trim() || "1000000000",
           role: data.role,
           baseSalary: data.baseSalary,
+          locationId: data.locationId || undefined,
         }),
       });
 
@@ -153,6 +180,28 @@ export function NewEmployeeModal({
             {errors.baseSalary && (
               <p className="text-red-500 text-[11px] mt-1 font-semibold">{errors.baseSalary.message}</p>
             )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-amber-500" />
+              Sede Principal (solo activas) *
+            </label>
+            <select
+              {...register("locationId")}
+              required
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium cursor-pointer"
+            >
+              {activeLocations.length === 0 ? (
+                <option value="">No hay sedes activas disponibles</option>
+              ) : (
+                activeLocations.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {loc.name} — CC {loc.costCenterCode}
+                  </option>
+                ))
+              )}
+            </select>
           </div>
 
           <div className="pt-2 flex justify-end gap-2">

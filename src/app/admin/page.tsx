@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
@@ -17,6 +18,7 @@ import {
   ChevronDown,
   ChevronUp,
   BarChart3,
+  Users,
 } from "lucide-react";
 import { generatePayrollPDF } from "@/lib/pdf";
 import { PaySlipModal } from "@/components/payslip";
@@ -33,7 +35,9 @@ import { EmployeeMetric } from "@/types/admin";
 import { useAdminConsolidated } from "@/hooks/useAdminConsolidated";
 import { PayrollPeriodControlBar } from "@/components/admin/PayrollPeriodControlBar";
 import { EmployeeConsolidatedTable } from "@/components/admin/EmployeeConsolidatedTable";
+import PayrollAiAuditPanel from "@/components/admin/PayrollAiAuditPanel";
 import type { EditableWorkLog } from "@/components/EditWorkLogModal";
+import type { AIResponseSource, PayrollAuditAlert } from "@/infrastructure/ai/types";
 
 type AdminView = "CONSOLIDADO_MENSUAL" | "NOMINA_QUINCENAL" | "SOLICITUDES_PENDIENTES";
 
@@ -104,6 +108,52 @@ export default function AdminPage() {
     employee: EmployeeMetric["employee"];
   } | null>(null);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState<boolean>(false);
+  const [aiAuditAlerts, setAiAuditAlerts] = useState<PayrollAuditAlert[] | null>(null);
+  const [aiAuditSource, setAiAuditSource] = useState<AIResponseSource | undefined>(undefined);
+  const [aiAuditError, setAiAuditError] = useState<string | null>(null);
+  const [isAuditingAI, setIsAuditingAI] = useState<boolean>(false);
+
+  const employeeNameMap = React.useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const row of data) {
+      map[row.employee.id] = row.employee.name;
+    }
+    return map;
+  }, [data]);
+
+  const handleRunAiAudit = async () => {
+    setIsAuditingAI(true);
+    setAiAuditError(null);
+    try {
+      const res = await fetch("/api/ai/audit-period", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          year: selectedYear,
+          month: selectedMonth,
+          period: selectedPeriod,
+        }),
+      });
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: PayrollAuditAlert[];
+        source?: AIResponseSource;
+        error?: string;
+      };
+      if (!res.ok || !json.success || !Array.isArray(json.data)) {
+        throw new Error(json.error || "La IA no respondió a tiempo. Intenta de nuevo.");
+      }
+      setAiAuditAlerts(json.data);
+      setAiAuditSource(json.source);
+      toast.success(`Auditoría completada: ${json.data.length} hallazgo(s) detectado(s).`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "La IA no respondió a tiempo. Intenta de nuevo.";
+      setAiAuditError(msg);
+      toast.error(msg);
+    } finally {
+      setIsAuditingAI(false);
+    }
+  };
 
   // Protección de Rol ADMIN: si es EMPLEADO, redirige al login con error
   useEffect(() => {
@@ -228,6 +278,24 @@ export default function AdminPage() {
 
             {/* Botones de Acción */}
             <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+              <Link
+                href="/admin/locations"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 rounded-xl text-xs font-bold border border-slate-300 shadow-xs transition-all cursor-pointer col-span-2 sm:col-span-1"
+                title="Administrar sedes y centros de costos de la empresa"
+              >
+                <MapPin className="w-4 h-4 text-amber-500" />
+                <span>Gestionar sedes</span>
+              </Link>
+
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer col-span-2 sm:col-span-1"
+                title="Ir a la vista de estado de turnos por empleado"
+              >
+                <Users className="w-4 h-4 text-amber-400" />
+                <span>Ver estado de turnos por empleado</span>
+              </Link>
+
               <a
                 href={`/api/export?month=${selectedMonth}&year=${selectedYear}&locationId=${selectedLocationId}&period=${selectedPeriod}`}
                 download
@@ -245,6 +313,18 @@ export default function AdminPage() {
                 <FileText className="w-4 h-4 text-slate-500" />
                 <span>PDF</span>
               </button>
+
+              {session?.user?.role === "ADMIN" && (
+                <button
+                  type="button"
+                  onClick={() => void handleRunAiAudit()}
+                  disabled={isAuditingAI}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-xl text-xs font-black shadow-xs transition-all cursor-pointer disabled:opacity-60 col-span-2 sm:col-span-1"
+                  title="Auditar nómina del período con IA antes del cierre"
+                >
+                  <span>{isAuditingAI ? "⏳ Auditando..." : "🤖 Auditar Nómina con IA"}</span>
+                </button>
+              )}
 
               <button
                 onClick={() => setIsBulkUploadOpen(true)}
@@ -268,6 +348,24 @@ export default function AdminPage() {
           onToggleClosePeriod={handleToggleClosePeriod}
           onMarkAsPaid={handleMarkAsPaidAdmin}
         />
+
+        {/* Panel de Alertas de Auditoría Pre-Cierre con IA (HU-09) */}
+        {(aiAuditAlerts || aiAuditError) && (
+          <PayrollAiAuditPanel
+            alerts={aiAuditAlerts}
+            employeeNameMap={employeeNameMap}
+            periodLabel={`${monthLabel} ${selectedYear} (${selectedPeriod === "ALL" ? "Mes Completo" : selectedPeriod})`}
+            source={aiAuditSource}
+            error={aiAuditError}
+            isRetrying={isAuditingAI}
+            onRetry={() => void handleRunAiAudit()}
+            onClose={() => {
+              setAiAuditAlerts(null);
+              setAiAuditError(null);
+              setAiAuditSource(undefined);
+            }}
+          />
+        )}
 
         {/* Resumen del periodo en una sola franja */}
         <dl className="grid grid-cols-1 divide-y divide-line rounded-2xl border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">

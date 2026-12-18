@@ -1,4 +1,4 @@
-import { MapPin } from "lucide-react";
+import { AlertTriangle, MapPin } from "lucide-react";
 import type { WorkLogFormState } from "./useWorkLogForm";
 
 interface LocationFieldProps {
@@ -6,7 +6,7 @@ interface LocationFieldProps {
 }
 
 export function LocationField({ wl }: LocationFieldProps) {
-  const { register, locations, errors } = wl;
+  const { register, locations, errors, isAssignedLocationInactive } = wl;
   return (
     <div>
       <label className="text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
@@ -31,6 +31,14 @@ export function LocationField({ wl }: LocationFieldProps) {
         <span className="text-red-500 text-xs font-semibold mt-1 block">
           {errors.locationId.message}
         </span>
+      )}
+      {isAssignedLocationInactive && (
+        <div className="mt-2 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <span>
+            <strong>Sede inactiva:</strong> La sede asignada a este colaborador fue desactivada. Un administrador debe reasignarlo a una sede activa antes de registrar turnos.
+          </span>
+        </div>
       )}
     </div>
   );

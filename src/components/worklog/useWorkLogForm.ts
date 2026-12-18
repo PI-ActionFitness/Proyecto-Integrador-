@@ -33,6 +33,13 @@ export interface WorkLogLocation {
   id: string;
   name: string;
   costCenterCode: string;
+  isActive?: boolean;
+}
+
+export interface WorkLogPrefillInput {
+  employeeId: string;
+  date: string;
+  key: number;
 }
 
 export interface WorkLogFeedback {
@@ -44,12 +51,14 @@ export interface WorkLogFeedback {
 export function useWorkLogForm(
   employees: Employee[],
   onLogCreated: () => void,
+  prefill?: WorkLogPrefillInput | null,
 ) {
   const toast = useToast();
   const { data: session } = useSession();
   const isEmployee = session?.user?.role === "EMPLOYEE";
 
   const [locations, setLocations] = useState<WorkLogLocation[]>([]);
+  const [locationsLoaded, setLocationsLoaded] = useState(false);
   const [feedback, setFeedback] = useState<WorkLogFeedback | null>(null);
 
   // Fecha inicial: el día en curso en Colombia (E2.7: antes se usaba UTC y de noche proponía mañana).
@@ -93,19 +102,23 @@ export function useWorkLogForm(
   watch("authorizedBy"); // Mantiene la suscripción original al campo (re-render al editarlo).
   const watchedAuthorizedNovedad = watch("authorizedNovedad");
 
-  // Cargar Sedes disponibles
+  // Cargar solo Sedes activas disponibles de la empresa
   useEffect(() => {
-    fetch("/api/locations")
+    fetch("/api/locations?activeOnly=true")
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) {
-          setLocations(data);
-          if (data.length > 0 && !watchedLocationId) {
-            setValue("locationId", data[0].id);
+          const activeOnly = data.filter(
+            (loc: WorkLogLocation) => loc.isActive !== false,
+          );
+          setLocations(activeOnly);
+          if (activeOnly.length > 0 && !watchedLocationId) {
+            setValue("locationId", activeOnly[0].id);
           }
         }
       })
-      .catch((err) => console.error("Error al cargar sedes:", err));
+      .catch((err) => console.error("Error al cargar sedes:", err))
+      .finally(() => setLocationsLoaded(true));
   }, [setValue, watchedLocationId]);
 
   // Si es empleado, fijar obligatoriamente la autorización
@@ -132,6 +145,17 @@ export function useWorkLogForm(
       }
     }
   }, [employees, watchedEmployeeId, setValue]);
+
+  // Precarga rápida desde día faltante (panel admin / vista empleado)
+  useEffect(() => {
+    if (!prefill) return;
+    setValue("employeeId", prefill.employeeId, { shouldValidate: true, shouldDirty: true });
+    setValue("date", prefill.date, { shouldValidate: true, shouldDirty: true });
+    const found = employees.find((e) => e.id === prefill.employeeId);
+    if (found?.locationId) {
+      setValue("locationId", found.locationId, { shouldValidate: true, shouldDirty: true });
+    }
+  }, [prefill, employees, setValue]);
 
   // Detección automática de Festivo o Domingo (y día siguiente para cruces de medianoche)
   const holidayStatus = useMemo(
@@ -176,6 +200,11 @@ export function useWorkLogForm(
   const isCoach =
     selectedEmployee?.role === "COACH" ||
     selectedEmployee?.role === "COACH_PRO";
+
+  const isAssignedLocationInactive = useMemo(() => {
+    if (!locationsLoaded || !selectedEmployee?.locationId) return false;
+    return !locations.some((loc) => loc.id === selectedEmployee.locationId);
+  }, [locationsLoaded, selectedEmployee, locations]);
 
   // Validación operativa de turno partido (solo lunes a viernes)
   const partidoValidation = useMemo(
@@ -242,6 +271,15 @@ export function useWorkLogForm(
       setFeedback({
         type: "error",
         message: "Selecciona un empleado primero.",
+      });
+      return;
+    }
+
+    if (isAssignedLocationInactive) {
+      setFeedback({
+        type: "error",
+        message:
+          "La sede asignada a este colaborador está inactiva. Un administrador debe reasignarlo a una sede activa antes de registrar turnos.",
       });
       return;
     }
@@ -331,11 +369,14 @@ export function useWorkLogForm(
     isPartido,
     isDescanso,
     isCoach,
+    isAssignedLocationInactive,
     partidoValidation,
     activeSalary,
     preview,
-    submitDisabled: isSubmitDisabled(submitState),
-    submitLabel: getSubmitLabel(submitState),
+    submitDisabled: isSubmitDisabled(submitState) || isAssignedLocationInactive,
+    submitLabel: isAssignedLocationInactive
+      ? "Sede inactiva — requiere reasignación"
+      : getSubmitLabel(submitState),
   };
 }
 
