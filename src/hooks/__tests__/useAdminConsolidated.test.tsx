@@ -76,3 +76,32 @@ describe("useAdminConsolidated error path", () => {
     expect(result.current.error).toBeNull();
   });
 });
+
+describe("useAdminConsolidated summary binding", () => {
+  it("is null after a filter change followed by an error", async () => {
+    consolidated = () => jsonRes({ consolidated: [row] });
+    const { result } = renderHook(() => useAdminConsolidated());
+    await waitFor(() => expect(result.current.summary).not.toBeNull());
+    consolidated = () => jsonRes({ error: "Falla" }, false, 500);
+    act(() => result.current.setSelectedLocationId("loc-x"));
+    await waitFor(() => expect(result.current.error).toBe("Falla"));
+    expect(result.current.summary).toBeNull();
+  });
+
+  it("is null while the new request is pending", async () => {
+    consolidated = () => jsonRes({ consolidated: [row] });
+    const { result } = renderHook(() => useAdminConsolidated());
+    await waitFor(() => expect(result.current.summary).not.toBeNull());
+    consolidated = () => new Promise(() => {});
+    act(() => result.current.setSelectedLocationId("loc-x"));
+    await waitFor(() => expect(result.current.loading).toBe(true));
+    expect(result.current.summary).toBeNull();
+  });
+
+  it("is null on a failed first load", async () => {
+    consolidated = () => jsonRes({ error: "Falla" }, false, 500);
+    const { result } = renderHook(() => useAdminConsolidated());
+    await waitFor(() => expect(result.current.error).toBe("Falla"));
+    expect(result.current.summary).toBeNull();
+  });
+});

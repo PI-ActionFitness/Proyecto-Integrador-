@@ -114,4 +114,13 @@ describe("summarizeDashboard", () => {
     expect(s.byLocation).toEqual([]);
     expect(s.byDay).toEqual([]);
   });
+
+  it("ignores shifts from other sites when a site filter is set", () => {
+    const visitor = log({ id: "v", locationId: B.id, location: B, startTime1: "06:00", endTime1: "16:00", date: "2026-12-05T00:00:00.000Z" });
+    const own = night;
+    const filtered = summarizeDashboard([row("a", [own, visitor])], { periodKind: "QUINCENA", locationId: A.id });
+    const expected = summarizeDashboard([row("a", [own])], { periodKind: "QUINCENA", locationId: A.id });
+    expect(filtered).toEqual(expected);
+    expect(filtered.byLocation.map((p) => p.locationId)).toEqual([A.id]);
+  });
 });

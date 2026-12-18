@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { summarizeDashboard } from "@/lib/dashboard";
+import { summarizeDashboard, type DashboardSummary } from "@/lib/dashboard";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/components/ToastProvider";
@@ -23,6 +23,13 @@ export const MONTHS = [
   { value: 12, label: "Diciembre" },
 ];
 
+interface LoadedConsolidated {
+  rows: EmployeeMetric[];
+  periodKind: "MES" | "QUINCENA";
+  locationId: string | null;
+  key: string;
+}
+
 export function useAdminConsolidated() {
   const router = useRouter();
   const toast = useToast();
@@ -36,7 +43,7 @@ export function useAdminConsolidated() {
   const [selectedRole, setSelectedRole] = useState<string>("ALL");
   const [selectedPeriod, setSelectedPeriod] = useState<"ALL" | "Q1" | "Q2">("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [data, setData] = useState<EmployeeMetric[]>([]);
+  const [loaded, setLoaded] = useState<LoadedConsolidated | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [pendingCount, setPendingCount] = useState<number>(0);
@@ -95,6 +102,8 @@ export function useAdminConsolidated() {
   }, [selectedYear, selectedMonth]);
 
   const activeRequestRef = useRef<number>(0);
+  const filtersKey = `${selectedYear}-${selectedMonth}-${selectedPeriod}-${selectedLocationId}-${selectedRole}`;
+  const data = useMemo(() => loaded?.rows ?? [], [loaded]);
 
   // Consultar consolidado con prevención de condiciones de carrera
   const fetchConsolidatedData = useCallback(async () => {
@@ -130,7 +139,12 @@ export function useAdminConsolidated() {
       }
 
       setError(null);
-      setData(json.consolidated);
+      setLoaded({
+        rows: json.consolidated,
+        periodKind: selectedPeriod === "ALL" ? "MES" : "QUINCENA",
+        locationId: selectedLocationId === "ALL" ? null : selectedLocationId,
+        key: filtersKey,
+      });
     } catch (err) {
       console.error("Error al cargar consolidado:", err);
       if (activeRequestRef.current === requestId) {
@@ -141,7 +155,7 @@ export function useAdminConsolidated() {
         setLoading(false);
       }
     }
-  }, [selectedYear, selectedMonth, selectedLocationId, selectedRole, selectedPeriod, router]);
+  }, [selectedYear, selectedMonth, selectedLocationId, selectedRole, selectedPeriod, filtersKey, router]);
 
   useEffect(() => {
     if (status === "authenticated" && session?.user?.role === "ADMIN") {
@@ -301,15 +315,11 @@ export function useAdminConsolidated() {
 
   const displayData = filteredData;
 
-  // Todos los KPIs salen del mismo resumen (motor de nómina).
-  const summary = useMemo(
-    () =>
-      summarizeDashboard(displayData, {
-        periodKind: selectedPeriod === "ALL" ? "MES" : "QUINCENA",
-        locationId: selectedLocationId === "ALL" ? null : selectedLocationId,
-      }),
-    [displayData, selectedPeriod, selectedLocationId]
-  );
+  // KPIs con los filtros que produjeron los datos; null si hay error o los datos son de otros filtros.
+  const summary = useMemo<DashboardSummary | null>(() => {
+    if (!loaded || error || loaded.key !== filtersKey) return null;
+    return summarizeDashboard(displayData, { periodKind: loaded.periodKind, locationId: loaded.locationId });
+  }, [loaded, error, filtersKey, displayData]);
 
   const retry = () => void fetchConsolidatedData();
 

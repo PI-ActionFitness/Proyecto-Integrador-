@@ -371,25 +371,29 @@ export default function AdminPage() {
         )}
 
         {/* Resumen del periodo en una sola franja */}
-        <dl className="grid grid-cols-1 divide-y divide-line rounded-2xl border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <dl aria-busy={loading} className="grid grid-cols-1 divide-y divide-line rounded-2xl border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
             <dt className="text-sm font-medium text-ink-2">Nómina estimada</dt>
             <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
               <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink tabular-nums">
-                ${summary.estimatedPayroll.toLocaleString("es-CO")}
+                {summary ? `$${summary.estimatedPayroll.toLocaleString("es-CO")}` : "—"}
               </span>
               <span className="ml-1.5 text-sm font-medium text-ink-3">COP</span>
-              <span className="mt-1 block text-sm text-ink-2 tabular-nums">
-                Básico ${summary.basic.toLocaleString("es-CO")}, suplementario{" "}
-                <span className="font-semibold text-money">${summary.supplementary.toLocaleString("es-CO")}</span>
-              </span>
+              {summary && (
+                <span className="mt-1 block text-sm text-ink-2 tabular-nums">
+                  Básico ${summary.basic.toLocaleString("es-CO")}, suplementario{" "}
+                  <span className="font-semibold text-money">${summary.supplementary.toLocaleString("es-CO")}</span>
+                </span>
+              )}
             </dd>
           </div>
           <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
             <dt className="text-sm font-medium text-ink-2">Colaboradores activos</dt>
             <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
-              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink tabular-nums">{summary.activeEmployees}</span>
-              <span className="mt-1 block text-sm text-ink-2">{`${summary.employeesWithShifts} con turnos en este periodo`}</span>
+              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink tabular-nums">{summary ? summary.activeEmployees : "—"}</span>
+              {summary && (
+                <span className="mt-1 block text-sm text-ink-2">{`${summary.employeesWithShifts} con turnos en este periodo`}</span>
+              )}
             </dd>
           </div>
           <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
@@ -472,6 +476,8 @@ export default function AdminPage() {
               <div className="duration-300">
                 <ExecutiveAnalyticsDashboard
                   summary={summary}
+                  error={error}
+                  onRetry={retry}
                   monthLabel={monthLabel}
                   showOnlyCharts={true}
                 />

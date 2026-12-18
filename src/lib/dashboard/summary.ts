@@ -62,7 +62,12 @@ export function summarizeDashboard(rows: EmployeeMetric[], filters: DashboardFil
       activeEmployees += 1;
     }
 
-    const worked = workLogs.filter((l) => l.shiftType !== ("DESCANSO" as string));
+    // Solo cuentan turnos de la sede filtrada, aunque la API devuelva otros.
+    const worked = workLogs.filter(
+      (l) =>
+        l.shiftType !== ("DESCANSO" as string) &&
+        (filters.locationId === null || (l.locationId ?? l.location?.id ?? null) === filters.locationId)
+    );
     if (worked.length === 0) continue;
     employeesWithShifts += 1;
     supplementary += computePeriodSupplements(employee.baseSalary, worked).supplementary;
