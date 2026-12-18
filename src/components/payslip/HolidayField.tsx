@@ -1,5 +1,5 @@
 import { CalendarCheck } from "lucide-react";
-import { formatMultiplier } from "@/lib/legal-parameters";
+import { calculateHourlyRate } from "@/lib/calculations";
 import type { PaySlipEmployee, PaySlipLegal } from "./payslip-calculations";
 import type { PaySlipForm } from "./usePaySlipForm";
 
@@ -9,38 +9,33 @@ interface HolidayFieldProps {
   legal: PaySlipLegal;
 }
 
-// Dominicales y festivos con el recargo vigente en el periodo (1.90x o 2.00x).
+// Recargo dominical/festivo: solo el recargo sobre las horas ordinarias que ya paga el salario.
 export function HolidayField({ form, employee, legal }: HolidayFieldProps) {
-  const multiplier = legal.holidayMultiplier;
-  const multiplierLabel = formatMultiplier(multiplier);
-  const {
-    holidayMetrics,
-    holidayHoursInput,
-    setHolidayHoursInput,
-    setHolidayPayInput,
-    holidayPayInput,
-  } = form;
+  const surchargeRate = legal.holidayMultiplier - 1;
+  const surchargePct = Math.round(surchargeRate * 100);
+  const rate = calculateHourlyRate(employee.baseSalary);
+  const { supplements, holidayHoursInput, setHolidayHoursInput, setHolidayPayInput, holidayPayInput } = form;
+  const hours = parseFloat(String(holidayHoursInput).replace(/,/g, ".")) || 0;
+
   return (
     <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
       <div className="flex items-center justify-between">
         <div>
           <label className="font-bold text-slate-800 flex items-center gap-1.5">
-            <CalendarCheck className="w-3.5 h-3.5 text-amber-600" />
-            {`DOMINICAL / FESTI (${multiplierLabel})`}
+            <CalendarCheck className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
+            {`Recargo dominical/festivo (+${surchargePct} %)`}
           </label>
-          <p className="text-[10px] text-slate-500 font-medium">
-            {holidayMetrics.holidayHours} hrs registradas en domingos o festivos
+          <p className="text-[11px] text-slate-500 font-medium">
+            {supplements.holidayHours} h ordinarias en domingos o festivos
           </p>
         </div>
-        <span className="text-[10px] text-emerald-700 font-mono font-bold bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
-          Base de Salud y Pensión
+        <span className="text-[11px] text-emerald-700 font-bold bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
+          Base de salud y pensión
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <div>
-          <span className="text-[10px] font-semibold text-slate-600 block mb-1">
-            {`Horas dominicales (${multiplierLabel}):`}
-          </span>
+        <label className="block">
+          <span className="text-[11px] font-semibold text-slate-600 block mb-1">Horas dominicales:</span>
           <input
             type="number"
             min="0"
@@ -49,26 +44,19 @@ export function HolidayField({ form, employee, legal }: HolidayFieldProps) {
             onChange={(e) => {
               const val = e.target.value;
               setHolidayHoursInput(val);
-              const clean = val.replace(/,/g, ".");
-              const hrs = parseFloat(clean);
+              const hrs = parseFloat(val.replace(/,/g, "."));
               if (!isNaN(hrs) && hrs >= 0) {
-                // Cálculo exacto en punto flotante: horas * (baseSalary / 210) * multiplicador
-                const exact = hrs * (employee.baseSalary / 210) * multiplier;
-                setHolidayPayInput(String(Math.round(exact)));
+                setHolidayPayInput(String(Math.round(hrs * rate * surchargeRate)));
               }
             }}
             className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
             placeholder="0"
           />
-        </div>
-        <div>
-          <span className="text-[10px] font-semibold text-slate-600 block mb-1">
-            Valor liquidado:
-          </span>
-          <div className="relative">
-            <span className="absolute left-2.5 top-1.5 text-slate-400 font-bold">
-              $
-            </span>
+        </label>
+        <label className="block">
+          <span className="text-[11px] font-semibold text-slate-600 block mb-1">Valor liquidado:</span>
+          <span className="relative block">
+            <span className="absolute left-2.5 top-1.5 text-slate-400 font-bold" aria-hidden="true">$</span>
             <input
               type="number"
               min="0"
@@ -78,22 +66,11 @@ export function HolidayField({ form, employee, legal }: HolidayFieldProps) {
               className="w-full pl-6 pr-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-amber-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
               placeholder="0"
             />
-          </div>
-        </div>
+          </span>
+        </label>
       </div>
-      <p className="text-[10px] text-slate-400">
-        Fórmula exacta: {holidayHoursInput || 0}h x ($
-        {(employee.baseSalary / 210).toLocaleString("es-CO", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}
-        {`/h) x ${multiplierLabel} = $`}
-        {Math.round(
-          (parseFloat(holidayHoursInput) || 0) *
-            (employee.baseSalary / 210) *
-            multiplier,
-        ).toLocaleString("es-CO")}{" "}
-        COP
+      <p className="text-[11px] text-slate-500">
+        {`Fórmula: ${hours} h × $${rate.toLocaleString("es-CO", { maximumFractionDigits: 2 })}/h × ${surchargePct} % = $${Math.round(hours * rate * surchargeRate).toLocaleString("es-CO")}`}
       </p>
     </div>
   );

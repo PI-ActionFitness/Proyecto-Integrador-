@@ -1,4 +1,4 @@
-import { calculateTransportAllowance } from "@/lib/calculations";
+import { settlePeriod, type SettlementResult } from "@/lib/payroll";
 
 export type QuincenaPeriod = "QUINCENA_1" | "QUINCENA_2";
 export type PeriodStatus = "EN_CURSO" | "CERRADA" | "PAGADA";
@@ -23,6 +23,7 @@ export interface QuincenaWorkLog {
   authorizedBy: string;
   hoursWorked: number;
   isHoliday: boolean;
+  isExtraDay?: boolean;
   isClosed?: boolean;
   totalPayment: number;
 }
@@ -91,13 +92,15 @@ export function filterLogsByQuincena<T extends { date: string }>(
 export interface PayrollRow {
   emp: QuincenaEmployee;
   empLogs: QuincenaWorkLog[];
+  settlement: SettlementResult;
   basicQuincenal: number;
   turnosCount: number;
   horasTurnos: number;
-  pagoTurnos: number;
+  // Recargos, horas extra y días extra: lo que se paga encima del salario fijo.
+  suplementario: number;
   daysForTransport: number;
-  transportCalc: ReturnType<typeof calculateTransportAllowance>;
   auxTransporte: number;
+  movilidad: number;
   totalDevengado: number;
   deduccionSalud: number;
   deduccionPension: number;
@@ -105,58 +108,37 @@ export interface PayrollRow {
   netoPagar: number;
 }
 
-// Liquidación quincenal de la tabla. Difiere de la del desprendible (C3): no unificar aquí.
+// Liquidación quincenal con valores por defecto: la misma que el desprendible sin ajustes (E2.2).
 export function computePayrollRows(
   employees: QuincenaEmployee[],
   workLogs: QuincenaWorkLog[],
-  year?: number,
+  year: number,
 ): PayrollRow[] {
   return employees.map((emp) => {
     const empLogs = workLogs.filter((l) => l.employeeId === emp.id);
-
-    const basicQuincenal = Math.round(emp.baseSalary / 2);
-    const turnosCount = empLogs.length;
-    const horasTurnos =
-      Math.round(empLogs.reduce((acc, l) => acc + l.hoursWorked, 0) * 100) /
-      100;
-    const pagoTurnos = Math.round(
-      empLogs.reduce((acc, l) => acc + l.totalPayment, 0),
-    );
-
-    // Regla contable de nómina: Auxilio de transporte completo por período de 15 días
-    // (independientemente de descansos de ley) salvo faltas injustificadas
-    const daysForTransport = 15;
-    const transportCalc = calculateTransportAllowance(
-      emp.baseSalary,
-      daysForTransport,
+    const settlement = settlePeriod({
+      baseSalary: emp.baseSalary,
       year,
-    );
-    const auxTransporte = transportCalc.proportionalAllowance;
-
-    const totalDevengado = basicQuincenal + pagoTurnos + auxTransporte;
-
-    // Base IBC sin auxilio de transporte
-    const ibcBase = Math.max(0, totalDevengado - auxTransporte);
-    const deduccionSalud = Math.round(ibcBase * 0.04);
-    const deduccionPension = Math.round(ibcBase * 0.04);
-    const totalDeducciones = deduccionSalud + deduccionPension;
-    const netoPagar = totalDevengado - totalDeducciones;
-
+      periodKind: "QUINCENA",
+      shifts: empLogs,
+    });
+    const sup = settlement.supplements;
     return {
       emp,
       empLogs,
-      basicQuincenal,
-      turnosCount,
-      horasTurnos,
-      pagoTurnos,
-      daysForTransport,
-      transportCalc,
-      auxTransporte,
-      totalDevengado,
-      deduccionSalud,
-      deduccionPension,
-      totalDeducciones,
-      netoPagar,
+      settlement,
+      basicQuincenal: settlement.basic,
+      turnosCount: sup.shiftsCount,
+      horasTurnos: sup.hoursWorked,
+      suplementario: sup.supplementary,
+      daysForTransport: settlement.transportDays,
+      auxTransporte: settlement.transport,
+      movilidad: settlement.mobility,
+      totalDevengado: settlement.totalEarnings,
+      deduccionSalud: settlement.health,
+      deduccionPension: settlement.pension,
+      totalDeducciones: settlement.totalDeductions,
+      netoPagar: settlement.netPay,
     };
   });
 }
@@ -165,34 +147,37 @@ export interface PayrollTotals {
   totalNeto: number;
   totalDevengado: number;
   totalDeducciones: number;
-  totalTurnosPago: number;
+  totalSuplementario: number;
   totalHoras: number;
   totalSalud: number;
   totalPension: number;
   totalTransporte: number;
+  totalMovilidad: number;
 }
 
 export function computePayrollTotals(payrollRows: PayrollRow[]): PayrollTotals {
-  return payrollRows.reduce(
+  return payrollRows.reduce<PayrollTotals>(
     (acc, r) => ({
       totalNeto: acc.totalNeto + r.netoPagar,
       totalDevengado: acc.totalDevengado + r.totalDevengado,
       totalDeducciones: acc.totalDeducciones + r.totalDeducciones,
-      totalTurnosPago: acc.totalTurnosPago + r.pagoTurnos,
-      totalHoras: acc.totalHoras + r.horasTurnos,
+      totalSuplementario: acc.totalSuplementario + r.suplementario,
+      totalHoras: Math.round((acc.totalHoras + r.horasTurnos) * 100) / 100,
       totalSalud: acc.totalSalud + r.deduccionSalud,
       totalPension: acc.totalPension + r.deduccionPension,
       totalTransporte: acc.totalTransporte + r.auxTransporte,
+      totalMovilidad: acc.totalMovilidad + r.movilidad,
     }),
     {
       totalNeto: 0,
       totalDevengado: 0,
       totalDeducciones: 0,
-      totalTurnosPago: 0,
+      totalSuplementario: 0,
       totalHoras: 0,
       totalSalud: 0,
       totalPension: 0,
       totalTransporte: 0,
+      totalMovilidad: 0,
     },
   );
 }

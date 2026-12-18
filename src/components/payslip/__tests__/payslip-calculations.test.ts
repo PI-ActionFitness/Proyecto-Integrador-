@@ -59,10 +59,10 @@ const base: SettlementInputs = {
   basicSalaryInput: "875453",
   nightHoursInput: "0",
   supplementaryPayInput: "0",
-  isManualSurchargeOverride: false,
   holidayPayInput: "0",
   holidayHoursInput: "0",
-  transportAllowance: 124_548,
+  overtimePayInput: "0",
+  extraDayPayInput: "0",
   transportDays: 15,
   mobilityAllowanceInput: "119278",
   auxilioMonta: "0",
@@ -86,7 +86,6 @@ describe("computeSettlement", () => {
   it("el ajuste manual del recargo entra al IBC", () => {
     const result = computeSettlement({
       ...base,
-      isManualSurchargeOverride: true,
       supplementaryPayInput: "50.000",
     });
     expect(result).toMatchObject({

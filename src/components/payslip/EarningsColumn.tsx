@@ -1,4 +1,4 @@
-import { DollarSign } from "lucide-react";
+import { CalendarPlus, DollarSign, TimerReset } from "lucide-react";
 import { BasicSalaryField } from "./BasicSalaryField";
 import { CompletarTurnoField } from "./CompletarTurnoField";
 import { DisabilityField } from "./DisabilityField";
@@ -6,6 +6,7 @@ import { HolidayField } from "./HolidayField";
 import { MobilityField } from "./MobilityField";
 import { MontaField } from "./MontaField";
 import { NightSurchargeField } from "./NightSurchargeField";
+import { SupplementField } from "./SupplementField";
 import type {
   PaySlipEmployee,
   PaySlipLegal,
@@ -53,6 +54,30 @@ export function EarningsColumn({
 
         {/* DOMINICAL / FESTI */}
         <HolidayField form={form} employee={employee} legal={legal} />
+
+        {/* Horas extra desde la 8.ª hora del turno */}
+        <SupplementField
+          id="payslip-overtime"
+          icon={TimerReset}
+          title="Horas extra"
+          hours={form.supplements.overtimeHours}
+          hoursLabel="extra (diurnas 1,25×, nocturnas 1,75×)"
+          value={form.overtimePayInput}
+          onChange={form.setOvertimePayInput}
+        />
+
+        {/* Días extra: horas ordinarias que no cubre el salario */}
+        {(form.supplements.extraDayHours > 0 || Number(form.extraDayPayInput) > 0) && (
+          <SupplementField
+            id="payslip-extra-day"
+            icon={CalendarPlus}
+            title="Días extra (horas ordinarias)"
+            hours={form.supplements.extraDayHours}
+            hoursLabel="ordinarias de días extra (1,00×)"
+            value={form.extraDayPayInput}
+            onChange={form.setExtraDayPayInput}
+          />
+        )}
 
         {/* AUXILIO DE TRANSPORTE PRORRATEADO POR DÍAS (2026) */}
         <TransportField form={form} employee={employee} legal={legal} />

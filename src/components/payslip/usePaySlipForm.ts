@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { calculateNightSurcharge } from "@/lib/calculations";
+import { calculateHourlyRate } from "@/lib/calculations";
+import { computePeriodSupplements } from "@/lib/payroll";
 import {
-  computeAutoSupplementaryPay,
-  computeHolidayMetrics,
-  computeShiftMetrics,
   computeTransport,
   filterLogsByPeriod,
   getDefaultBasic,
@@ -16,8 +14,8 @@ import {
   type PaySlipWorkLog,
 } from "./payslip-calculations";
 
-// Campos editables del desprendible y su sincronización con el periodo y los turnos.
-// El orden de los hooks y de los efectos es el del componente original: no reordenar.
+// Campos editables del desprendible. Los valores por defecto salen de la liquidación única
+// (src/lib/payroll), así que sin ajustes manuales coincide con la tabla quincenal.
 export function usePaySlipForm(
   employee: PaySlipEmployee,
   workLogs: PaySlipWorkLog[],
@@ -25,111 +23,63 @@ export function usePaySlipForm(
 ) {
   const [periodType, setPeriodType] = useState<PaySlipPeriod>("QUINCENA_1");
 
-  // Básico del período editable
   const defaultBasic = getDefaultBasic(employee.baseSalary, periodType);
-  const [basicSalaryInput, setBasicSalaryInput] = useState<string>(
-    String(defaultBasic),
+  const [basicSalaryInput, setBasicSalaryInput] = useState<string>(String(defaultBasic));
+
+  const hourlyRate = calculateHourlyRate(employee.baseSalary);
+
+  const filteredLogs = useMemo(() => filterLogsByPeriod(workLogs, periodType), [workLogs, periodType]);
+  const supplements = useMemo(
+    () => computePeriodSupplements(employee.baseSalary, filteredLogs),
+    [employee.baseSalary, filteredLogs],
   );
 
-  // Valor hora ordinaria legal (divisor 210 hrs para 2026)
-  const hourlyRate = employee.baseSalary / 210;
+  // Recargo nocturno: horas y valor (calculado desde las horas o ajustado a mano).
+  const [nightHoursInput, setNightHoursInput] = useState<string>(String(supplements.nightHours));
+  const [supplementaryPayInput, setSupplementaryPayInput] = useState<string>(String(supplements.nightSurcharge));
+  const [isManualSurchargeOverride, setIsManualSurchargeOverride] = useState<boolean>(false);
 
-  const filteredLogs = useMemo(
-    () => filterLogsByPeriod(workLogs, periodType),
-    [workLogs, periodType],
-  );
-  const holidayMetrics = useMemo(
-    () => computeHolidayMetrics(filteredLogs, employee.baseSalary),
-    [filteredLogs, employee.baseSalary],
-  );
-  const shiftMetrics = useMemo(
-    () => computeShiftMetrics(filteredLogs, employee.baseSalary),
-    [filteredLogs, employee.baseSalary],
-  );
+  // Recargo dominical/festivo (solo el recargo; las horas de días extra van aparte).
+  const [holidayPayInput, setHolidayPayInput] = useState<string>(String(supplements.holidaySurcharge));
+  const [holidayHoursInput, setHolidayHoursInput] = useState<string>(String(supplements.holidayHours));
 
-  // Turnos / Horas totales del período
-  const supplementaryHours = filteredLogs.reduce(
-    (acc, l) => acc + l.hoursWorked,
-    0,
-  );
-  const autoSupplementaryPay = computeAutoSupplementaryPay(
-    filteredLogs,
-    employee.baseSalary,
-    shiftMetrics,
-  );
-
-  // Estado editable para Horas Nocturnas y Valor Liquidado (35%)
-  const [nightHoursInput, setNightHoursInput] = useState<string>(
-    String(shiftMetrics.nightHours || 0),
-  );
-  const [supplementaryPayInput, setSupplementaryPayInput] = useState<string>(
-    String(autoSupplementaryPay),
-  );
-  const [isManualSurchargeOverride, setIsManualSurchargeOverride] =
-    useState<boolean>(false);
-
-  // Concepto DOMINICAL/FESTI (1.90x)
-  const [holidayPayInput, setHolidayPayInput] = useState<string>(
-    String(holidayMetrics.holidayPay),
-  );
-  const [holidayHoursInput, setHolidayHoursInput] = useState<string>(
-    String(holidayMetrics.holidayHours),
-  );
+  const [overtimePayInput, setOvertimePayInput] = useState<string>(String(supplements.overtimePay));
+  const [extraDayPayInput, setExtraDayPayInput] = useState<string>(String(supplements.extraDayPay));
 
   // Días de auxilio de transporte: 15 por quincena o 30 por mes; la gerencia los ajusta por faltas.
-  const [transportDaysInput, setTransportDaysInput] = useState<string>(
-    getDefaultTransportDays(periodType),
-  );
+  const [transportDaysInput, setTransportDaysInput] = useState<string>(getDefaultTransportDays(periodType));
+  const [mobilityAllowanceInput, setMobilityAllowanceInput] = useState<string>(getDefaultMobility(periodType));
 
-  // Sincronizar días cuando cambia el período seleccionado
+  // Al cambiar el periodo se restablecen los valores que dependen de su duración.
   useEffect(() => {
+    setBasicSalaryInput(String(getDefaultBasic(employee.baseSalary, periodType)));
     setTransportDaysInput(getDefaultTransportDays(periodType));
-  }, [periodType]);
+    setMobilityAllowanceInput(getDefaultMobility(periodType));
+  }, [periodType, employee.baseSalary]);
 
-  const { isEntitledToTransport, transportDays, transportAllowance } =
-    computeTransport(employee.baseSalary, transportDaysInput, year);
+  // Al cambiar los turnos del periodo se recalculan los suplementarios.
+  useEffect(() => {
+    setNightHoursInput(String(supplements.nightHours));
+    setSupplementaryPayInput(String(supplements.nightSurcharge));
+    setIsManualSurchargeOverride(false);
+    setHolidayHoursInput(String(supplements.holidayHours));
+    setHolidayPayInput(String(supplements.holidaySurcharge));
+    setOvertimePayInput(String(supplements.overtimePay));
+    setExtraDayPayInput(String(supplements.extraDayPay));
+  }, [supplements]);
 
-  const [mobilityAllowanceInput, setMobilityAllowanceInput] = useState<string>(
-    getDefaultMobility(periodType),
+  const { isEntitledToTransport, transportDays, transportAllowance } = computeTransport(
+    employee.baseSalary,
+    transportDaysInput,
+    year,
   );
 
-  // Sincronizar movilidad cuando cambia el período
-  useEffect(() => {
-    setMobilityAllowanceInput(getDefaultMobility(periodType));
-  }, [periodType]);
-
-  // Inputs manuales gerenciales
+  // Ajustes manuales de gerencia
   const [auxilioMonta, setAuxilioMonta] = useState<string>("0");
   const [completarTurnoHours, setCompletarTurnoHours] = useState<string>("15");
   const [completarTurnoValue, setCompletarTurnoValue] = useState<string>("0");
   const [disabilityPay, setDisabilityPay] = useState<string>("0");
   const [otherDeductions, setOtherDeductions] = useState<string>("0");
-
-  // Sincronizar básico cuando cambia el período
-  useEffect(() => {
-    const calculatedBasic =
-      periodType === "MES_COMPLETO"
-        ? employee.baseSalary
-        : Math.round(employee.baseSalary / 2);
-    setBasicSalaryInput(String(calculatedBasic));
-  }, [periodType, employee.baseSalary]);
-
-  // Sincronizar pago de turnos cuando cambian los logs
-  useEffect(() => {
-    const hours = shiftMetrics.nightHours || 0;
-    setNightHoursInput(String(hours));
-    const autoPay =
-      employee.baseSalary > 0
-        ? calculateNightSurcharge(employee.baseSalary, hours)
-        : autoSupplementaryPay;
-    setSupplementaryPayInput(String(autoPay));
-  }, [autoSupplementaryPay, shiftMetrics.nightHours, employee.baseSalary]);
-
-  // Sincronizar dominicales/festivos cuando cambian los logs
-  useEffect(() => {
-    setHolidayPayInput(String(holidayMetrics.holidayPay));
-    setHolidayHoursInput(String(holidayMetrics.holidayHours));
-  }, [holidayMetrics.holidayPay, holidayMetrics.holidayHours]);
 
   return {
     periodType,
@@ -139,10 +89,7 @@ export function usePaySlipForm(
     setBasicSalaryInput,
     hourlyRate,
     filteredLogs,
-    holidayMetrics,
-    shiftMetrics,
-    supplementaryHours,
-    autoSupplementaryPay,
+    supplements,
     nightHoursInput,
     setNightHoursInput,
     supplementaryPayInput,
@@ -153,6 +100,10 @@ export function usePaySlipForm(
     setHolidayPayInput,
     holidayHoursInput,
     setHolidayHoursInput,
+    overtimePayInput,
+    setOvertimePayInput,
+    extraDayPayInput,
+    setExtraDayPayInput,
     transportDaysInput,
     setTransportDaysInput,
     isEntitledToTransport,

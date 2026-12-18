@@ -58,10 +58,10 @@ export function PayrollMobileList({
             </div>
             <div>
               <span className="text-[10px] text-slate-400 block font-semibold">
-                Turnos ({row.turnosCount})
+                Recargos ({row.turnosCount} turnos)
               </span>
               <span className="font-bold text-blue-600">
-                ${(row.pagoTurnos / 1000).toFixed(0)}k
+                ${(row.suplementario / 1000).toFixed(0)}k
               </span>
             </div>
             <div>

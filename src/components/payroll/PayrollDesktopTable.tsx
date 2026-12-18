@@ -27,10 +27,13 @@ export function PayrollDesktopTable({
               Básico Quincena
             </th>
             <th className="py-3.5 px-3 text-right hidden lg:table-cell">
-              Turnos / Extras
+              Recargos y extras
             </th>
             <th className="py-3.5 px-3 text-right hidden lg:table-cell">
               Aux. Transporte
+            </th>
+            <th className="py-3.5 px-3 text-right hidden lg:table-cell">
+              Movilidad
             </th>
             <th className="py-3.5 px-3 text-right hidden sm:table-cell">
               Total Devengado
@@ -81,7 +84,7 @@ export function PayrollDesktopTable({
               </td>
               <td className="py-3 px-3 text-right font-mono hidden lg:table-cell">
                 <div className="font-bold text-blue-600">
-                  ${row.pagoTurnos.toLocaleString("es-CO")}
+                  ${row.suplementario.toLocaleString("es-CO")}
                 </div>
                 <div className="text-[10px] text-slate-400">
                   {row.turnosCount} turnos ({row.horasTurnos}h)
@@ -102,6 +105,9 @@ export function PayrollDesktopTable({
                     ? `${row.daysForTransport}d quincena`
                     : "Excluido > 2 SMMLV"}
                 </div>
+              </td>
+              <td className="py-3 px-3 text-right font-mono text-slate-700 hidden lg:table-cell">
+                ${row.movilidad.toLocaleString("es-CO")}
               </td>
               <td className="py-3 px-3 text-right font-mono font-bold text-slate-900 bg-slate-50/50 hidden sm:table-cell">
                 ${row.totalDevengado.toLocaleString("es-CO")}
@@ -143,10 +149,13 @@ export function PayrollDesktopTable({
                 .toLocaleString("es-CO")}
             </td>
             <td className="py-3.5 px-3 text-right font-mono text-blue-700 hidden lg:table-cell">
-              ${totals.totalTurnosPago.toLocaleString("es-CO")}
+              ${totals.totalSuplementario.toLocaleString("es-CO")}
             </td>
             <td className="py-3.5 px-3 text-right font-mono text-emerald-700 hidden lg:table-cell">
               ${totals.totalTransporte.toLocaleString("es-CO")}
+            </td>
+            <td className="py-3.5 px-3 text-right font-mono hidden lg:table-cell">
+              ${totals.totalMovilidad.toLocaleString("es-CO")}
             </td>
             <td className="py-3.5 px-3 text-right font-mono text-slate-900 font-black hidden sm:table-cell">
               ${totals.totalDevengado.toLocaleString("es-CO")}

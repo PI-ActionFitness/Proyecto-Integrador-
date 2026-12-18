@@ -1,13 +1,15 @@
 import type { PaySlipData } from "@/lib/payslip-pdf";
+import { DEFAULT_LEGAL_YEAR, getLegalParameters } from "@/lib/legal-parameters";
 import {
-  calculateHourlyRate,
-  calculateNightSurcharge,
-  calculateShiftWithTimes,
-  splitDayAndNightMinutes,
-} from "@/lib/calculations";
-import { getLegalParameters } from "@/lib/legal-parameters";
+  defaultBasic,
+  defaultTransportDays,
+  MOBILITY_ALLOWANCE,
+  settlePeriod,
+  type PayrollPeriodKind,
+  type PeriodSupplements,
+} from "@/lib/payroll";
 
-// Liquidación del desprendible. Difiere de la tabla quincenal (C3): no unificar en un refactor.
+// Desprendible: entradas editables sobre la liquidación única de src/lib/payroll (E2.2).
 
 export type PaySlipPeriod = "QUINCENA_1" | "QUINCENA_2" | "MES_COMPLETO";
 
@@ -36,6 +38,7 @@ export interface PaySlipWorkLog {
   hoursWorked: number;
   totalPayment: number;
   isHoliday: boolean;
+  isExtraDay?: boolean;
   location?: PaySlipLocation | null;
 }
 
@@ -73,22 +76,21 @@ export function parseMoneyInput(val: string | number): number {
   return isNaN(num) ? 0 : num;
 }
 
-export function getDefaultBasic(
-  baseSalary: number,
-  periodType: PaySlipPeriod,
-): number {
-  return periodType === "MES_COMPLETO"
-    ? baseSalary
-    : Math.round(baseSalary / 2);
+export function toPeriodKind(periodType: PaySlipPeriod): PayrollPeriodKind {
+  return periodType === "MES_COMPLETO" ? "MES" : "QUINCENA";
+}
+
+export function getDefaultBasic(baseSalary: number, periodType: PaySlipPeriod): number {
+  return defaultBasic(baseSalary, toPeriodKind(periodType));
 }
 
 export function getDefaultTransportDays(periodType: PaySlipPeriod): string {
-  return periodType === "MES_COMPLETO" ? "30" : "15";
+  return String(defaultTransportDays(toPeriodKind(periodType)));
 }
 
-// Auxilio de movilidad (no salarial): $119.278 por quincena o $238.556 por mes.
+// Auxilio de movilidad (no salarial), mismo valor que usa la tabla quincenal.
 export function getDefaultMobility(periodType: PaySlipPeriod): string {
-  return periodType === "MES_COMPLETO" ? "238556" : "119278";
+  return String(MOBILITY_ALLOWANCE[toPeriodKind(periodType)]);
 }
 
 export function filterLogsByPeriod<T extends { date: string | Date }>(
@@ -106,144 +108,6 @@ export function filterLogsByPeriod<T extends { date: string | Date }>(
     }
     return true; // MES_COMPLETO
   });
-}
-
-// Un turno se liquida como dominical o festivo oficial cuando viene marcado así.
-function isDominicalOrHoliday(log: PaySlipWorkLog): boolean {
-  return Boolean(log.isHoliday);
-}
-
-export interface HolidayMetrics {
-  holidayMin: number;
-  holidayHours: number;
-  holidayPay: number;
-}
-
-// Dominicales y festivos con tarifa legal 1.90x.
-export function computeHolidayMetrics(
-  filteredLogs: PaySlipWorkLog[],
-  baseSalary: number,
-): HolidayMetrics {
-  let holidayMin = 0;
-  let holidayPay = 0;
-
-  filteredLogs.forEach((log) => {
-    if (
-      isDominicalOrHoliday(log) &&
-      log.startTime1 &&
-      log.endTime1 &&
-      log.shiftType !== "DESCANSO"
-    ) {
-      const calc = calculateShiftWithTimes(
-        baseSalary,
-        log.startTime1,
-        log.endTime1,
-        log.startTime2,
-        log.endTime2,
-        true, // Forzar recargo dominical/festivo (1.90x o 2.00x según la fecha)
-        false,
-        log.date,
-      );
-      holidayMin += calc.totalMinutes;
-      holidayPay += calc.totalPayment;
-    }
-  });
-
-  const holidayHours = Math.round((holidayMin / 60) * 100) / 100;
-  return {
-    holidayMin,
-    holidayHours,
-    holidayPay: Math.round(holidayPay),
-  };
-}
-
-export interface ShiftMetrics {
-  totalDayMin: number;
-  totalNightMin: number;
-  dayHours: number;
-  nightHours: number;
-  otHours: number;
-  formattedDayDuration: string;
-  formattedNightDuration: string;
-  nightSurcharge: number;
-  otPay: number;
-  totalSupplementary: number;
-}
-
-// Horas diurnas, nocturnas y extras de días ordinarios (los festivos se liquidan aparte).
-export function computeShiftMetrics(
-  filteredLogs: PaySlipWorkLog[],
-  baseSalary: number,
-): ShiftMetrics {
-  let totalDayMin = 0;
-  let totalNightMin = 0;
-  let totalOtMin = 0;
-
-  filteredLogs.forEach((log) => {
-    if (
-      !isDominicalOrHoliday(log) &&
-      log.startTime1 &&
-      log.endTime1 &&
-      log.shiftType !== "DESCANSO"
-    ) {
-      const b1 = splitDayAndNightMinutes(log.startTime1, log.endTime1);
-      const b2 =
-        log.startTime2 && log.endTime2
-          ? splitDayAndNightMinutes(log.startTime2, log.endTime2)
-          : { dayMinutes: 0, nightMinutes: 0, totalMinutes: 0 };
-
-      const dayMin = b1.dayMinutes + b2.dayMinutes;
-      const nightMin = b1.nightMinutes + b2.nightMinutes;
-      const totMin = dayMin + nightMin;
-
-      totalDayMin += dayMin;
-      totalNightMin += nightMin;
-      if (totMin > 480) {
-        totalOtMin += totMin - 480;
-      }
-    }
-  });
-
-  const dayHours = Math.round((totalDayMin / 60) * 100) / 100;
-  const nightHours = Math.round((totalNightMin / 60) * 100) / 100;
-  const otHours = Math.round((totalOtMin / 60) * 100) / 100;
-
-  // Recargo nocturno ordinario: 35% del valor hora (con 4 decimales según estándar contable)
-  const exactHourlyRate = calculateHourlyRate(baseSalary);
-  const nightSurcharge = Math.round(
-    (totalNightMin / 60) * exactHourlyRate * 0.35,
-  );
-  const otPay = Math.round((totalOtMin / 60) * exactHourlyRate * 1.25);
-  const totalSupplementary = nightSurcharge + otPay;
-
-  const formattedDayDuration = `${Math.floor(totalDayMin / 60)}h ${totalDayMin % 60}m`;
-  const formattedNightDuration = `${Math.floor(totalNightMin / 60)}h ${totalNightMin % 60}m`;
-
-  return {
-    totalDayMin,
-    totalNightMin,
-    dayHours,
-    nightHours,
-    otHours,
-    formattedDayDuration,
-    formattedNightDuration,
-    nightSurcharge,
-    otPay,
-    totalSupplementary,
-  };
-}
-
-// Con básico fijo, lo suplementario son recargos y extras; sin básico, la suma de turnos no festivos.
-export function computeAutoSupplementaryPay(
-  filteredLogs: PaySlipWorkLog[],
-  baseSalary: number,
-  shiftMetrics: ShiftMetrics,
-): number {
-  return baseSalary > 0
-    ? shiftMetrics.totalSupplementary
-    : filteredLogs
-        .filter((l) => !isDominicalOrHoliday(l))
-        .reduce((acc, l) => acc + l.totalPayment, 0);
 }
 
 export interface TransportResult {
@@ -270,15 +134,16 @@ export function computeTransport(
 export interface SettlementInputs {
   baseSalary: number;
   periodType: PaySlipPeriod;
-  // Año del periodo: define el SMMLV del IBC mínimo (por defecto 2026).
+  // Año del periodo: define el SMMLV del IBC mínimo y el auxilio de transporte.
   year?: number;
   basicSalaryInput: string;
   nightHoursInput: string;
+  // Valor del recargo nocturno (calculado desde las horas o ajustado a mano).
   supplementaryPayInput: string;
-  isManualSurchargeOverride: boolean;
   holidayPayInput: string;
   holidayHoursInput: string;
-  transportAllowance: number;
+  overtimePayInput: string;
+  extraDayPayInput: string;
   transportDays: number;
   mobilityAllowanceInput: string;
   auxilioMonta: string;
@@ -293,6 +158,8 @@ export interface Settlement {
   nightSurchargeNum: number;
   holidayPayNum: number;
   holidayHoursNum: number;
+  overtimePayNum: number;
+  extraDayPayNum: number;
   transportNum: number;
   mobilityNum: number;
   auxilioMontaNum: number;
@@ -307,91 +174,51 @@ export interface Settlement {
   netPay: number;
 }
 
-// Liquidación del periodo con valores redondeados a enteros para consistencia contable.
+const hoursOf = (input: string) =>
+  Math.round((parseFloat(String(input).replace(/,/g, ".")) || 0) * 100) / 100;
+
+// Convierte las entradas del formulario en ajustes explícitos de la liquidación única.
 export function computeSettlement(input: SettlementInputs): Settlement {
-  const { baseSalary, periodType } = input;
-  const basicNum = Math.round(parseMoneyInput(input.basicSalaryInput));
-  const nightHoursNum =
-    Math.round(
-      (parseFloat(String(input.nightHoursInput).replace(/,/g, ".")) || 0) * 100,
-    ) / 100;
-
-  // Cálculo exacto del recargo nocturno:
-  // Cuando el usuario ingresa 26 horas, calculateNightSurcharge(baseSalary, 26) arroja estrictamente $75.873
-  const nightSurchargeNum = input.isManualSurchargeOverride
-    ? Math.round(parseMoneyInput(input.supplementaryPayInput))
-    : baseSalary > 0
-      ? calculateNightSurcharge(baseSalary, nightHoursNum)
-      : Math.round(parseMoneyInput(input.supplementaryPayInput));
-
-  const holidayPayNum = Math.round(parseMoneyInput(input.holidayPayInput));
-  const holidayHoursNum =
-    Math.round(
-      (parseFloat(String(input.holidayHoursInput).replace(/,/g, ".")) || 0) *
-        100,
-    ) / 100;
-  const transportNum = Math.round(input.transportAllowance || 0);
-  const mobilityNum = Math.round(parseMoneyInput(input.mobilityAllowanceInput));
-  const auxilioMontaNum = Math.round(parseMoneyInput(input.auxilioMonta));
-  const completarTurnoNum = Math.round(
-    parseMoneyInput(input.completarTurnoValue),
-  );
-  const disabilityNum = Math.round(parseMoneyInput(input.disabilityPay));
-  const otherDeductionsNum = Math.round(parseMoneyInput(input.otherDeductions));
-
-  // Total Devengado: Suma de todos los conceptos de ingresos
-  const totalEarnings =
-    basicNum +
-    nightSurchargeNum +
-    holidayPayNum +
-    transportNum +
-    mobilityNum +
-    auxilioMontaNum +
-    completarTurnoNum +
-    disabilityNum;
-
-  // IBC: Básico + Recargos + Dominicales/Festivos + Incapacidades. Transporte, movilidad,
-  // monta y completar turno quedan excluidos. Nunca inferior al SMMLV proporcional (Ley 100 Art. 18).
-  const calculatedIbc =
-    basicNum + nightSurchargeNum + holidayPayNum + disabilityNum;
-  const periodDays = periodType === "MES_COMPLETO" ? 30 : 15;
-  const effectiveDaysForIbc = Math.min(input.transportDays, periodDays);
-  const smmlv = getLegalParameters(input.year).smmlv;
-  const minLegalIbc =
-    baseSalary >= smmlv && effectiveDaysForIbc > 0
-      ? Math.round((smmlv / 30) * effectiveDaysForIbc)
-      : 0;
-
-  const ibcBase = Math.max(calculatedIbc, minLegalIbc);
-
-  // Deducciones legales de ley: 4% EPS y 4% AFP sobre el IBC
-  const healthContribution = Math.round(ibcBase * 0.04);
-  const pensionContribution = Math.round(ibcBase * 0.04);
-  const totalLegalDeductions = healthContribution + pensionContribution;
-
-  const totalDeductions = totalLegalDeductions + otherDeductionsNum;
-
-  // Neto a pagar exacto (Total Devengado - Total Deducciones)
-  const netPay = Math.max(0, totalEarnings - totalDeductions);
-
+  const money = (v: string) => Math.round(parseMoneyInput(v));
+  const r = settlePeriod({
+    baseSalary: input.baseSalary,
+    year: input.year ?? DEFAULT_LEGAL_YEAR,
+    periodKind: toPeriodKind(input.periodType),
+    shifts: [],
+    overrides: {
+      basic: money(input.basicSalaryInput),
+      nightSurcharge: money(input.supplementaryPayInput),
+      holidaySurcharge: money(input.holidayPayInput),
+      overtimePay: money(input.overtimePayInput),
+      extraDayPay: money(input.extraDayPayInput),
+      transportDays: input.transportDays,
+      mobility: money(input.mobilityAllowanceInput),
+      monta: money(input.auxilioMonta),
+      completarTurno: money(input.completarTurnoValue),
+      disability: money(input.disabilityPay),
+      otherDeductions: money(input.otherDeductions),
+    },
+  });
   return {
-    basicNum,
-    nightHoursNum,
-    nightSurchargeNum,
-    holidayPayNum,
-    holidayHoursNum,
-    transportNum,
-    mobilityNum,
-    auxilioMontaNum,
-    completarTurnoNum,
-    disabilityNum,
-    otherDeductionsNum,
-    totalEarnings,
-    ibcBase,
-    healthContribution,
-    pensionContribution,
-    totalDeductions,
-    netPay,
+    basicNum: r.basic,
+    nightHoursNum: hoursOf(input.nightHoursInput),
+    nightSurchargeNum: r.nightSurcharge,
+    holidayPayNum: r.holidaySurcharge,
+    holidayHoursNum: hoursOf(input.holidayHoursInput),
+    overtimePayNum: r.overtimePay,
+    extraDayPayNum: r.extraDayPay,
+    transportNum: r.transport,
+    mobilityNum: r.mobility,
+    auxilioMontaNum: r.monta,
+    completarTurnoNum: r.completarTurno,
+    disabilityNum: r.disability,
+    otherDeductionsNum: r.otherDeductions,
+    totalEarnings: r.totalEarnings,
+    ibcBase: r.ibc,
+    healthContribution: r.health,
+    pensionContribution: r.pension,
+    totalDeductions: r.totalDeductions,
+    netPay: r.netPay,
   };
 }
 
@@ -439,7 +266,7 @@ export interface PaySlipPayloadInputs {
   hourlyRate: number;
   texts: PeriodTexts;
   settlement: Settlement;
-  shiftMetrics: ShiftMetrics;
+  supplements: PeriodSupplements;
   transportDays: number;
   completarTurnoHours: string;
   holidayMultiplier?: number;
@@ -452,7 +279,7 @@ export function buildPaySlipPayload({
   hourlyRate,
   texts,
   settlement,
-  shiftMetrics,
+  supplements,
   transportDays,
   completarTurnoHours,
   holidayMultiplier,
@@ -487,12 +314,12 @@ export function buildPaySlipPayload({
       nightHours: settlement.nightHoursNum,
       nightHoursFormatted: `${settlement.nightHoursNum} hrs`,
       nightSurchargePay: settlement.nightSurchargeNum,
-      dayHoursFormatted:
-        shiftMetrics.totalDayMin > 0
-          ? shiftMetrics.formattedDayDuration
-          : undefined,
       holidayPay: settlement.holidayPayNum,
       holidayHours: settlement.holidayHoursNum,
+      overtimePay: settlement.overtimePayNum,
+      overtimeHours: supplements.overtimeHours,
+      extraDayPay: settlement.extraDayPayNum,
+      extraDayHours: supplements.extraDayHours,
       transportAllowance: settlement.transportNum,
       transportDays: transportDays,
       mobilityAllowance: settlement.mobilityNum,

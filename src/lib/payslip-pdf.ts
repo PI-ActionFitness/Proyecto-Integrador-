@@ -34,7 +34,11 @@ export interface PaySlipData {
     transportAllowance: number; // Auxilio Transporte (No salarial)
     transportDays?: number;     // Días liquidados de auxilio de transporte
     mobilityAllowance?: number; // Auxilio de Movilidad (No salarial / Excluido IBC)
-    holidayPay?: number;        // DOMINICAL/FESTI (Suma a IBC)
+    holidayPay?: number;        // Recargo dominical/festivo (Suma a IBC)
+    overtimePay?: number;       // Horas extra (Suma a IBC)
+    overtimeHours?: number;
+    extraDayPay?: number;       // Horas ordinarias de días extra (Suma a IBC)
+    extraDayHours?: number;
     holidayMultiplier?: number; // Recargo dominical/festivo del periodo (1.90x o 2.00x)
     holidayHours?: number;      // Horas Dominical/Festi
     auxilioMonta?: number;      // Auxilio de Monta (No salarial)
@@ -162,9 +166,25 @@ export function generateActionFitnessPaySlipPDF(data: PaySlipData) {
       ? `${data.earnings.holidayHours} hrs`
       : formatMultiplier(data.earnings.holidayMultiplier ?? 1.9);
     earningsItems.push([
-      "DOMINICAL/FESTI",
+      "Recargo dominical/festivo",
       holidayHoursText,
       `$${data.earnings.holidayPay.toLocaleString("es-CO")}`,
+    ]);
+  }
+
+  if (data.earnings.overtimePay && data.earnings.overtimePay > 0) {
+    earningsItems.push([
+      "Horas extra",
+      `${data.earnings.overtimeHours ?? 0} hrs`,
+      `$${data.earnings.overtimePay.toLocaleString("es-CO")}`,
+    ]);
+  }
+
+  if (data.earnings.extraDayPay && data.earnings.extraDayPay > 0) {
+    earningsItems.push([
+      "Días extra (horas ordinarias)",
+      `${data.earnings.extraDayHours ?? 0} hrs`,
+      `$${data.earnings.extraDayPay.toLocaleString("es-CO")}`,
     ]);
   }
 

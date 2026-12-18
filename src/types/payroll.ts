@@ -36,6 +36,7 @@ export interface WorkLog {
   updatedBy?: string | null;
   hoursWorked: number;
   isHoliday: boolean;
+  isExtraDay?: boolean;
   isClosed?: boolean;
   totalPayment: number;
   createdAt: DateValue;

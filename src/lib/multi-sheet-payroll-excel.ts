@@ -1,7 +1,8 @@
 import * as XLSX from "xlsx-js-style";
 import { formatMultiplier, getSundayHolidayMultiplier } from "./legal-parameters";
 import { Employee, WorkLog } from "@/types/payroll";
-import { calculateTransportAllowance, calculateDetailedShiftHours } from "./calculations";
+import { calculateDetailedShiftHours } from "./calculations";
+import { settlePeriod } from "./payroll";
 import { isNextDayHolidayOrSunday } from "./constants";
 
 export interface PeriodInfo {
@@ -41,9 +42,10 @@ export function generateCompanyPayrollMultiSheetExcel(
     "Básico Quincenal (COP)",
     "Turnos Registrados",
     "Horas Suplementarias",
-    "Pago Turnos y Extras (COP)",
+    "Recargos, Extras y Días Extra (COP)",
     "Días Laborados",
     "Auxilio Transporte Proporcional (COP)",
+    "Auxilio Movilidad (COP)",
     "Total Devengado (COP)",
     "Salud EPS 4% (COP)",
     "Pensión AFP 4% (COP)",
@@ -63,8 +65,9 @@ export function generateCompanyPayrollMultiSheetExcel(
   let sumBasicoQuincena = 0;
   let sumTurnosCount = 0;
   let sumHoras = 0;
-  let sumPagoTurnos = 0;
+  let sumSuplementario = 0;
   let sumAuxTransporte = 0;
+  let sumMovilidad = 0;
   let sumTotalDevengado = 0;
   let sumSalud = 0;
   let sumPension = 0;
@@ -76,40 +79,34 @@ export function generateCompanyPayrollMultiSheetExcel(
     // Filtrar los logs de este empleado en este período
     const empLogs = workLogs.filter((l) => l.employeeId === emp.id);
 
-    const basicQuincenal = Math.round(emp.baseSalary / 2);
-    const turnosCount = empLogs.length;
-    const horasSuplementarias =
-      Math.round(empLogs.reduce((acc, l) => acc + l.hoursWorked, 0) * 100) / 100;
-    const pagoTurnos = Math.round(
-      empLogs.reduce((acc, l) => acc + l.totalPayment, 0)
-    );
-
-    // Regla contable de nómina: Auxilio de transporte completo por período de 15 días
-    // (independientemente de descansos de ley) salvo faltas injustificadas
-    const daysForTransport = 15;
-    const transportCalc = calculateTransportAllowance(
-      emp.baseSalary,
-      daysForTransport,
-      periodInfo.year
-    );
-    const auxTransporte = transportCalc.proportionalAllowance;
-
-    const totalDevengado = basicQuincenal + pagoTurnos + auxTransporte;
-
-    // Base IBC (en Colombia, el auxilio de transporte se excluye de aportes)
-    const ibcBase = Math.max(0, totalDevengado - auxTransporte);
-    const deduccionSalud = Math.round(ibcBase * 0.04);
-    const deduccionPension = Math.round(ibcBase * 0.04);
-    const totalDeducciones = deduccionSalud + deduccionPension;
-    const netoPagar = totalDevengado - totalDeducciones;
+    // Misma liquidación que la tabla quincenal y el desprendible (src/lib/payroll).
+    const settlement = settlePeriod({
+      baseSalary: emp.baseSalary,
+      year: periodInfo.year,
+      periodKind: "QUINCENA",
+      shifts: empLogs,
+    });
+    const basicQuincenal = settlement.basic;
+    const turnosCount = settlement.supplements.shiftsCount;
+    const horasSuplementarias = settlement.supplements.hoursWorked;
+    const suplementario = settlement.supplements.supplementary;
+    const daysForTransport = settlement.transportDays;
+    const auxTransporte = settlement.transport;
+    const movilidad = settlement.mobility;
+    const totalDevengado = settlement.totalEarnings;
+    const deduccionSalud = settlement.health;
+    const deduccionPension = settlement.pension;
+    const totalDeducciones = settlement.totalDeductions;
+    const netoPagar = settlement.netPay;
 
     // Acumuladores de resumen
     sumBasicoMes += emp.baseSalary;
     sumBasicoQuincena += basicQuincenal;
     sumTurnosCount += turnosCount;
     sumHoras += horasSuplementarias;
-    sumPagoTurnos += pagoTurnos;
+    sumSuplementario += suplementario;
     sumAuxTransporte += auxTransporte;
+    sumMovilidad += movilidad;
     sumTotalDevengado += totalDevengado;
     sumSalud += deduccionSalud;
     sumPension += deduccionPension;
@@ -125,9 +122,10 @@ export function generateCompanyPayrollMultiSheetExcel(
       basicQuincenal,
       turnosCount,
       horasSuplementarias,
-      pagoTurnos,
+      suplementario,
       daysForTransport,
       auxTransporte,
+      movilidad,
       totalDevengado,
       deduccionSalud,
       deduccionPension,
@@ -141,10 +139,10 @@ export function generateCompanyPayrollMultiSheetExcel(
       basicQuincenal,
       turnosCount,
       horasSuplementarias,
-      pagoTurnos,
+      suplementario,
       daysForTransport,
-      transportCalc,
       auxTransporte,
+      movilidad,
       totalDevengado,
       deduccionSalud,
       deduccionPension,
@@ -163,9 +161,10 @@ export function generateCompanyPayrollMultiSheetExcel(
     sumBasicoQuincena,
     sumTurnosCount,
     Math.round(sumHoras * 100) / 100,
-    sumPagoTurnos,
+    sumSuplementario,
     "-",
     sumAuxTransporte,
+    sumMovilidad,
     sumTotalDevengado,
     sumSalud,
     sumPension,
@@ -184,9 +183,10 @@ export function generateCompanyPayrollMultiSheetExcel(
     { wch: 22 }, // Básico Quincena
     { wch: 18 }, // Turnos
     { wch: 20 }, // Horas
-    { wch: 24 }, // Pago Turnos
+    { wch: 28 }, // Recargos y extras
     { wch: 15 }, // Días
     { wch: 28 }, // Aux Transporte
+    { wch: 22 }, // Movilidad
     { wch: 24 }, // Devengado
     { wch: 18 }, // Salud
     { wch: 18 }, // Pensión
@@ -253,8 +253,8 @@ export function generateCompanyPayrollMultiSheetExcel(
       item.deduccionSalud,
     ]);
     empRows.push([
-      `Pago Turnos y Horas Extras (${item.horasSuplementarias}h):`,
-      item.pagoTurnos,
+      `Recargos, horas extra y días extra (${item.horasSuplementarias}h):`,
+      item.suplementario,
       "",
       "Aporte Pensión AFP (4%):",
       item.deduccionPension,
@@ -265,6 +265,13 @@ export function generateCompanyPayrollMultiSheetExcel(
       "",
       "Total Deducciones:",
       item.totalDeducciones,
+    ]);
+    empRows.push([
+      "Auxilio de Movilidad:",
+      item.movilidad,
+      "",
+      "",
+      "",
     ]);
     empRows.push([
       "TOTAL DEVENGADO:",
@@ -291,7 +298,7 @@ export function generateCompanyPayrollMultiSheetExcel(
       "¿Festivo/Dominical?",
       "Estado Quincena",
       "Autorizado Por",
-      "Total Pago Turno (COP)",
+      "Valor Bruto del Turno (COP)",
     ]);
 
     let empTotalHoras = 0;

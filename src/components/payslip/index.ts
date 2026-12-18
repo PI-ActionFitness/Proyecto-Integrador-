@@ -15,3 +15,4 @@ export * from "./PeriodSummary";
 export * from "./TransportField";
 export * from "./payslip-calculations";
 export * from "./usePaySlipForm";
+export * from "./SupplementField";

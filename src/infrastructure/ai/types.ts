@@ -56,6 +56,7 @@ export interface AnonymizedPayslipRatios {
   recargoNocturnoPorcentaje: number;
   horasExtrasPorcentaje: number;
   recargoFestivoPorcentaje: number;
+  diaExtraPorcentaje: number;
   auxilioTransportePorcentaje: number;
   saludPorcentaje: number;
   pensionPorcentaje: number;

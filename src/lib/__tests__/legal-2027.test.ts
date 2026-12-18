@@ -7,8 +7,8 @@ import {
 } from "../calculations";
 import { getBaseSalaryByRole, isColombianHolidayOrSunday } from "../constants";
 import { computePayrollRows } from "@/components/payroll/quincenal-calculations";
+import { computePeriodSupplements } from "@/lib/payroll";
 import {
-  computeHolidayMetrics,
   computeSettlement,
   computeTransport,
 } from "@/components/payslip/payslip-calculations";
@@ -97,10 +97,10 @@ describe("desprendible 2027", () => {
       basicSalaryInput: "100000",
       nightHoursInput: "0",
       supplementaryPayInput: "0",
-      isManualSurchargeOverride: false,
       holidayPayInput: "0",
       holidayHoursInput: "0",
-      transportAllowance: 147_127,
+      overtimePayInput: "0",
+      extraDayPayInput: "0",
       transportDays: 15,
       mobilityAllowanceInput: "0",
       auxilioMonta: "0",
@@ -123,9 +123,11 @@ describe("desprendible 2027", () => {
       isHoliday: true,
     };
     const rate = calculateHourlyRate(SMMLV_2027);
-    expect(computeHolidayMetrics([log], SMMLV_2027).holidayPay).toBe(
-      Math.round(6 * rate * 2.0),
-    );
+    // Dentro de la jornada: solo el recargo (100 %); como día extra: 2.00x completo.
+    expect(computePeriodSupplements(SMMLV_2027, [log]).holidaySurcharge).toBe(Math.round(6 * rate * 1.0));
+    const extra = computePeriodSupplements(SMMLV_2027, [{ ...log, isExtraDay: true }]);
+    // Recargo y horas del día extra son líneas distintas, cada una redondeada a pesos: ±1.
+    expect(Math.abs(extra.holidaySurcharge + extra.extraDayPay - Math.round(6 * rate * 2.0))).toBeLessThanOrEqual(1);
   });
 });
 

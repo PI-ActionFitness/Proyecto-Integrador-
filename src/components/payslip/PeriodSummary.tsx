@@ -18,10 +18,8 @@ export function PeriodSummary({
     periodType,
     setPeriodType,
     hourlyRate,
-    supplementaryHours,
     filteredLogs,
-    shiftMetrics,
-    autoSupplementaryPay,
+    supplements,
   } = form;
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
@@ -61,13 +59,10 @@ export function PeriodSummary({
           TURNOS EN EL PERÍODO
         </span>
         <span className="text-sm font-black text-blue-600">
-          {Math.round(supplementaryHours * 100) / 100} hrs (
-          {filteredLogs.length} turnos)
+          {supplements.hoursWorked} hrs ({filteredLogs.length} turnos)
         </span>
         <span className="text-[11px] text-indigo-600 font-semibold block mt-0.5">
-          {shiftMetrics.totalNightMin > 0
-            ? `Recargo Nocturno: $${shiftMetrics.nightSurcharge.toLocaleString("es-CO")}`
-            : `WorkLog: $${autoSupplementaryPay.toLocaleString("es-CO")}`}
+          {`Recargos y extras: $${supplements.supplementary.toLocaleString("es-CO")}`}
         </span>
       </div>
     </div>

@@ -1,13 +1,7 @@
 import { createHash } from "crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { calculateShiftWithTimes } from "@/lib/calculations";
-import {
-  AUXILIO_TRANSPORTE_MENSUAL,
-  AUXILIO_TRANSPORTE_QUINCENAL,
-  LIMITE_AUXILIO_TRANSPORTE,
-  isNextDayHolidayOrSunday,
-} from "@/lib/constants";
+import { settlePeriod } from "@/lib/payroll";
 import { getAIProvider } from "./client";
 import {
   AnonymizedPayslipRatios,
@@ -68,6 +62,9 @@ export function buildDeterministicPayslipExplanation(
   if (ratios.recargoFestivoPorcentaje > 0) {
     surchargeParts.push(`recargo dominical/festivo (${ratios.recargoFestivoPorcentaje}% del básico)`);
   }
+  if (ratios.diaExtraPorcentaje > 0) {
+    surchargeParts.push(`horas ordinarias de días extra (${ratios.diaExtraPorcentaje}% del básico)`);
+  }
 
   const surchargesText =
     surchargeParts.length > 0
@@ -123,57 +120,25 @@ export async function explainPayslip(
     orderBy: { date: "asc" },
   });
 
-  const basicSalary =
-    period === "ALL" ? Math.round(employee.baseSalary) : Math.round(employee.baseSalary / 2);
-
-  let overtimeAmount = 0;
-  let nightSurchargeAmount = 0;
-  let holidayAmount = 0;
-  let totalHours = 0;
-  let shiftsCount = 0;
-
-  for (const log of workLogs) {
-    if (log.shiftType === "DESCANSO") continue;
-    shiftsCount += 1;
-    totalHours += log.hoursWorked;
-
-    const isoDate = new Date(log.date).toISOString().split("T")[0];
-    const nextDayHoliday = isNextDayHolidayOrSunday(isoDate);
-    const calc = calculateShiftWithTimes(
-      employee.baseSalary,
-      log.startTime1,
-      log.endTime1,
-      log.startTime2,
-      log.endTime2,
-      log.isHoliday,
-      nextDayHoliday
-    );
-
-    overtimeAmount += calc.overtimePayment;
-    if (log.isHoliday) {
-      const baseRegular = calc.regularHours * calc.hourlyRate;
-      holidayAmount += Math.max(0, calc.regularPayment - baseRegular);
-    } else {
-      const nightExtra = calc.regularNightHours * calc.hourlyRate * 0.35;
-      nightSurchargeAmount += nightExtra;
-    }
-  }
-
-  const surchargesTotal = Math.round(overtimeAmount + nightSurchargeAmount + holidayAmount);
-  const eligibleForTransport = employee.baseSalary <= LIMITE_AUXILIO_TRANSPORTE;
-  const transportAllowance = eligibleForTransport
-    ? period === "ALL"
-      ? AUXILIO_TRANSPORTE_MENSUAL
-      : AUXILIO_TRANSPORTE_QUINCENAL
-    : 0;
-
-  // IBC = Básico + Recargos salariales (Auxilio de Transporte excluido por ley)
-  const ibc = basicSalary + surchargesTotal;
-  const healthDeduction = Math.round(ibc * 0.04);
-  const pensionDeduction = Math.round(ibc * 0.04);
-  const totalDeductions = healthDeduction + pensionDeduction;
-  const grossTotal = basicSalary + surchargesTotal + transportAllowance;
-  const netPay = grossTotal - totalDeductions;
+  // Misma liquidación que la tabla y el desprendible (src/lib/payroll).
+  const settlement = settlePeriod({
+    baseSalary: employee.baseSalary,
+    year,
+    periodKind: period === "ALL" ? "MES" : "QUINCENA",
+    shifts: workLogs,
+  });
+  const basicSalary = settlement.basic;
+  const nightSurchargeAmount = settlement.nightSurcharge;
+  const overtimeAmount = settlement.overtimePay;
+  const holidayAmount = settlement.holidaySurcharge;
+  const extraDayAmount = settlement.extraDayPay;
+  const shiftsCount = settlement.supplements.shiftsCount;
+  const totalHours = settlement.supplements.hoursWorked;
+  const eligibleForTransport = settlement.isEntitledToTransport;
+  const transportAllowance = settlement.transport;
+  const ibc = settlement.ibc;
+  const grossTotal = settlement.totalEarnings;
+  const netPay = settlement.netPay;
 
   const monthName = MONTH_NAMES[month - 1] || `Mes ${month}`;
   const periodLabel =
@@ -192,6 +157,7 @@ export async function explainPayslip(
     recargoNocturnoPorcentaje: roundPercent(nightSurchargeAmount, basicSalary),
     horasExtrasPorcentaje: roundPercent(overtimeAmount, basicSalary),
     recargoFestivoPorcentaje: roundPercent(holidayAmount, basicSalary),
+    diaExtraPorcentaje: roundPercent(extraDayAmount, basicSalary),
     auxilioTransportePorcentaje: roundPercent(transportAllowance, basicSalary),
     saludPorcentaje: 4,
     pensionPorcentaje: 4,

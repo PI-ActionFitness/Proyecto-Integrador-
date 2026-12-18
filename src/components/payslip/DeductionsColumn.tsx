@@ -15,6 +15,8 @@ export function DeductionsColumn({ form, settlement }: DeductionsColumnProps) {
     basicNum,
     nightSurchargeNum,
     holidayPayNum,
+    overtimePayNum,
+    extraDayPayNum,
     disabilityNum,
     healthContribution,
     pensionContribution,
@@ -47,6 +49,12 @@ export function DeductionsColumn({ form, settlement }: DeductionsColumnProps) {
               Recargo Nocturno (${nightSurchargeNum.toLocaleString("es-CO")})
               {holidayPayNum > 0
                 ? ` + Dominical/Festi ($${holidayPayNum.toLocaleString("es-CO")})`
+                : ""}
+              {overtimePayNum > 0
+                ? ` + Horas extra ($${overtimePayNum.toLocaleString("es-CO")})`
+                : ""}
+              {extraDayPayNum > 0
+                ? ` + Días extra ($${extraDayPayNum.toLocaleString("es-CO")})`
                 : ""}
               {disabilityNum > 0
                 ? ` + Incapacidades ($${disabilityNum.toLocaleString("es-CO")})`
