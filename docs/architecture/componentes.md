@@ -1,6 +1,6 @@
 # Arquitectura de componentes
 
-Estado al 2026-12-17 (rama `frontend`). Complementa `docs/baseline/2026-12-16-auditoria-baseline.md` y `docs/design/2026-12-16-rediseno-nomiflex.md`.
+Estado al 2026-12-18 (rama `integration/locations-to-frontend`). Complementa `docs/baseline/2026-12-16-auditoria-baseline.md` y `docs/design/2026-12-16-rediseno-nomiflex.md`.
 
 ## Mapa
 
@@ -10,6 +10,7 @@ src/components/
  ├── payslip/    # Desprendible de nómina (PaySlipModal)
  ├── payroll/    # Liquidación quincenal de la empresa (QuincenalPayrollView)
  ├── worklog/    # Registro de turnos (WorkLogForm)
+ ├── locations/  # Sedes y centros de costos (/admin/locations): tabla, modales, useLocationsAdmin
  ├── admin/      # Piezas del panel de gerente (tabla consolidada, barra de cierre)
  └── *.tsx       # Modales y vistas aún sin carpeta propia (exportación con nombre)
 ```
@@ -63,3 +64,13 @@ Se mantienen separadas a propósito hasta que se decida la fuente de verdad (E2.
   - Si no lo es, el test acaba de detectar una regresión.
 - Cada carpeta tiene tests de valores exactos de sus funciones puras en `__tests__/`.
 - `npm test` ejecuta todo; el CI (`.github/workflows/ci.yml`) también verifica typecheck, lint y migraciones.
+
+## Sedes (`components/locations`, HU-3.2)
+
+- `useLocationsAdmin` carga y muta sedes. El estado solo cambia en los callbacks de la promesa (regla `set-state-in-effect`).
+- `LocationDialog` es el marco común de los tres diálogos (nueva, editar, eliminar) y aplica `useModalA11y`.
+- La API (`/api/locations`, `/api/locations/[id]`) exige sesión. Reglas:
+  - nombre y código únicos;
+  - 409 al borrar una sede con empleados o turnos;
+  - no se puede desactivar ni borrar la última sede activa.
+- `Location.companyId` vale `"default"` para todas: **no hay aislamiento real entre empresas** hasta el ADR de multitenancy (E5.1).

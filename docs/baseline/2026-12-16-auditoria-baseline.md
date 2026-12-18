@@ -11,15 +11,15 @@
 
 | Métrica | Valor baseline | Cómo medir |
 |---|---|---|
-| Tests | 36 pasan / 3 archivos (29 cálculos, 2 excel, 5 POST work-logs) — **E0: 43 / 4** (+7 guard de reset) — **2026-12-17: 89 / 9** (caracterización + cálculos extraídos) | `npm test` |
+| Tests | 36 pasan / 3 archivos (29 cálculos, 2 excel, 5 POST work-logs) — **E0: 43 / 4** (+7 guard de reset) — **2026-12-17: 89 / 9** (caracterización + cálculos extraídos) — **2026-12-18 (integración): 161 / 24** | `npm test` |
 | Type-check | 0 errores | `npx tsc --noEmit` |
-| Lint `src/` | 0 errores, ~176 warnings — **2026-12-17: 0 errores, 22 warnings** (solo reglas de hooks) | `npx eslint src` |
+| Lint `src/` | 0 errores, ~176 warnings — **2026-12-17: 0 errores, 22 warnings** (solo reglas de hooks) — **2026-12-18 (integración): 0 errores, 25 warnings** | `npx eslint src` |
 | Lint total | 15 errores, todos en `.opencode/` (tooling, no app) — **E0: 0 errores** (`.opencode/` excluido) | `npm run lint` |
 | `any` en `src/` (sin generated) | 76 — **2026-12-17: 0** (`no-explicit-any` como error) | `grep -rn ": any\|as any" src --include=*.ts* \| grep -v generated \| wc -l` |
 | Client components | 22 de 24 `.tsx` | `grep -rl '"use client"' src \| wc -l` |
 | Componentes con default export | 14 — **2026-12-17: 0** (solo archivos de convención de Next) | — |
 | Componentes > 800 líneas | 3 (PaySlipModal 1077, QuincenalPayrollView 878, WorkLogForm 821) — **2026-12-17: 0** (orquestadores de 131, 104 y 102 líneas) | `wc -l` |
-| Migraciones versionadas | 0 (se usa `prisma db push`) — **E0: 1 (`0_init`), registrada en la base real** | `ls prisma/migrations` |
+| Migraciones versionadas | 0 (se usa `prisma db push`) — **E0: 1 (`0_init`), registrada en la base real** — **2026-12-18: 2** (`1_locations_and_ai_cache`, marcada como aplicada en la base real) | `ls prisma/migrations` |
 | CI | No existe — **E0: `.github/workflows/ci.yml`** (typecheck, lint, test, migraciones vs schema) | `ls .github` |
 | Divergencia `develop` vs `frontend` | develop +6 / −7 | `git rev-list --count` |
 
@@ -152,7 +152,10 @@ Debilidades:
 Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 
 ### Etapa 0 — Estabilizar la base
-- [ ] E0.1 Decidir la estrategia de ramas y fusionar `develop` en `frontend` de forma controlada (I11). Depende de E0.2: `AiAuditCache` debe entrar como migración `1_…` sobre `0_init`
+- [~] E0.1 Decidir la estrategia de ramas y fusionar `develop` en `frontend` de forma controlada (I11). Depende de E0.2: `AiAuditCache` debe entrar como migración `1_…` sobre `0_init`
+  - [x] 2026-12-18: rama `integration/locations-to-frontend` (desde `frontend`) con `feature/locations-management`, que ya contenía `develop`, `ai-integration-po`, `admin-shift-status-view` y `employee-dashboard-ux`
+  - [x] Migración `1_locations_and_ai_cache`: los cambios ya estaban en la base real por `db push`; se generó sobre Postgres en Docker y se marcó como aplicada en la base real con `migrate resolve`
+  - [ ] Revisión y fusión de la rama de integración en `frontend`; queda fuera `feature/login-super-admin-ui` (2 commits)
 - [x] E0.2 Línea base de migraciones (I3)
   - [x] `prisma/migrations/0_init` generada desde `schema.prisma` y `migration_lock.toml`; `.gitignore` ya no ignora `migration.sql`
   - [x] Verificado en un Postgres 17 desechable: `migrate deploy` aplica y `migrate diff` no detecta diferencias
@@ -217,6 +220,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-18 | E0.1 en curso: rama `integration/locations-to-frontend`. HU-3.1/HU-3.2 (sedes), HU-09/HU-11 (IA) y paneles de turnos integrados; migración `1_locations_and_ai_cache`. Hallazgo: la base real tenía esos cambios por `db push` sin migración |
 | 2026-12-17 | E2.2 analizado: ambas liquidaciones tienen errores; queda pendiente la decisión de fórmula |
 | 2026-12-17 | Tipado: 0 `any`; validación de `role` y `shiftType` contra los enums (400 en vez de 500) |
 | 2026-12-17 | E4.4 cerrada: exportación con nombre en los 12 componentes restantes |
