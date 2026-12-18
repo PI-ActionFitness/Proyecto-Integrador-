@@ -83,13 +83,9 @@ export default function AdminPage() {
     monthLabel,
     locationLabel,
     periodOptions,
-    totalNominaMes,
-    totalHorasMes,
-    totalHorasExtrasMes,
-    totalHorasFestivasMes,
-    totalNominaEstimada,
-    totalBasicoEstimado,
-    activeEmployeesCount,
+    summary,
+    error,
+    retry,
     fetchConsolidatedData,
     fetchPendingCount,
     handleToggleClosePeriod,
@@ -380,20 +376,20 @@ export default function AdminPage() {
             <dt className="text-sm font-medium text-ink-2">Nómina estimada</dt>
             <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
               <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink tabular-nums">
-                ${totalNominaEstimada.toLocaleString("es-CO")}
+                ${summary.estimatedPayroll.toLocaleString("es-CO")}
               </span>
               <span className="ml-1.5 text-sm font-medium text-ink-3">COP</span>
               <span className="mt-1 block text-sm text-ink-2 tabular-nums">
-                Básico ${totalBasicoEstimado.toLocaleString("es-CO")}, suplementario{" "}
-                <span className="font-semibold text-money">${totalNominaMes.toLocaleString("es-CO")}</span>
+                Básico ${summary.basic.toLocaleString("es-CO")}, suplementario{" "}
+                <span className="font-semibold text-money">${summary.supplementary.toLocaleString("es-CO")}</span>
               </span>
             </dd>
           </div>
           <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
             <dt className="text-sm font-medium text-ink-2">Colaboradores activos</dt>
             <dd className="min-w-0 text-right sm:mt-1.5 sm:text-left">
-              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink tabular-nums">{activeEmployeesCount}</span>
-              <span className="mt-1 block text-sm text-ink-2">{displayData.length} con turnos en este periodo</span>
+              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink tabular-nums">{summary.activeEmployees}</span>
+              <span className="mt-1 block text-sm text-ink-2">{`${summary.employeesWithShifts} con turnos en este periodo`}</span>
             </dd>
           </div>
           <div className="flex items-start justify-between gap-4 p-4 sm:block sm:p-5">
@@ -475,10 +471,8 @@ export default function AdminPage() {
             {showAnalytics && (
               <div className="duration-300">
                 <ExecutiveAnalyticsDashboard
-                  data={displayData || []}
-                  locations={locations || []}
+                  summary={summary}
                   monthLabel={monthLabel}
-                  selectedPeriod={selectedPeriod}
                   showOnlyCharts={true}
                 />
               </div>
@@ -489,13 +483,12 @@ export default function AdminPage() {
               displayData={displayData}
               totalEmployeesCount={data.length}
               loading={loading}
+              error={error}
+              onRetry={retry}
               searchQuery={searchQuery}
               onClearSearch={() => setSearchQuery("")}
               monthLabel={monthLabel}
-              totalHorasMes={totalHorasMes}
-              totalHorasExtrasMes={totalHorasExtrasMes}
-              totalHorasFestivasMes={totalHorasFestivasMes}
-              totalNominaMes={totalNominaMes}
+              summary={summary}
               onSelectEmployeeProfile={(employee) => {
                 setSelectedEmployee(employee);
                 setIsProfileModalOpen(true);

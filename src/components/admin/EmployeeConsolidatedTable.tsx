@@ -16,18 +16,18 @@ import {
 } from "lucide-react";
 import { EmployeeMetric } from "@/types/admin";
 import type { EditableWorkLog } from "@/components/EditWorkLogModal";
+import type { DashboardSummary } from "@/lib/dashboard";
 
 interface EmployeeConsolidatedTableProps {
   displayData: EmployeeMetric[];
   totalEmployeesCount: number;
   loading: boolean;
+  error: string | null;
+  onRetry: () => void;
   searchQuery: string;
   onClearSearch: () => void;
   monthLabel: string;
-  totalHorasMes: number;
-  totalHorasExtrasMes: number;
-  totalHorasFestivasMes: number;
-  totalNominaMes: number;
+  summary: DashboardSummary;
   onSelectEmployeeProfile: (employee: EmployeeMetric["employee"]) => void;
   onGeneratePaySlip: (item: EmployeeMetric) => void;
   onEditEmployee: (employee: EmployeeMetric["employee"]) => void;
@@ -39,13 +39,12 @@ export function EmployeeConsolidatedTable({
   displayData,
   totalEmployeesCount,
   loading,
+  error,
+  onRetry,
   searchQuery,
   onClearSearch,
   monthLabel,
-  totalHorasMes,
-  totalHorasExtrasMes,
-  totalHorasFestivasMes,
-  totalNominaMes,
+  summary,
   onSelectEmployeeProfile,
   onGeneratePaySlip,
   onEditEmployee,
@@ -96,6 +95,19 @@ export function EmployeeConsolidatedTable({
       {loading ? (
         <div className="p-12 text-center text-xs text-slate-400">
           Cargando consolidado del personal...
+        </div>
+      ) : error ? (
+        <div className="p-12 text-center space-y-3">
+          <p role="alert" className="text-sm font-semibold text-alert">
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex items-center px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+          >
+            Reintentar
+          </button>
         </div>
       ) : displayData.length === 0 ? (
         <div className="p-12 text-center text-xs text-slate-400 space-y-3">
@@ -567,16 +579,16 @@ export function EmployeeConsolidatedTable({
                     TOTAL CONSOLIDADO DEL MES:
                   </td>
                   <td className="py-3 px-3 text-right text-slate-900 font-black">
-                    {Math.round(totalHorasMes * 100) / 100} hrs
+                    {Math.round(summary.hoursWorked * 100) / 100} hrs
                   </td>
                   <td className="py-3 px-3 text-right text-amber-700 font-black">
-                    {Math.round(totalHorasExtrasMes * 100) / 100} hrs
+                    {Math.round(summary.overtimeHours * 100) / 100} hrs
                   </td>
                   <td className="py-3 px-3 text-right text-orange-700 font-black">
-                    {Math.round(totalHorasFestivasMes * 100) / 100} hrs
+                    {Math.round(summary.holidayHours * 100) / 100} hrs
                   </td>
                   <td className="py-3 px-4 text-right text-emerald-700 text-sm font-black font-mono">
-                    ${totalNominaMes.toLocaleString("es-CO")} COP
+                    ${summary.supplementary.toLocaleString("es-CO")} COP
                   </td>
                   <td colSpan={2}></td>
                 </tr>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import {
   TrendingUp,
   DollarSign,
@@ -23,68 +23,15 @@ import {
   Legend,
   CartesianGrid,
 } from "recharts";
-import { splitDayAndNightMinutes } from "@/lib/calculations";
-
-interface EmployeeMetric {
-  employee: {
-    id: string;
-    name: string;
-    documentNumber: string;
-    role: string;
-    baseSalary: number;
-    isActive?: boolean;
-    locationId?: string | null;
-    location?: {
-      id: string;
-      name: string;
-      costCenterCode: string;
-    } | null;
-  };
-  metrics: {
-    totalHoursWorked: number;
-    totalOvertimeHours: number;
-    totalHolidayHours: number;
-    totalPayment: number;
-    supplementary?: number;
-    shiftsCount: number;
-  };
-  workLogs: Array<{
-    id: string;
-    employeeId: string;
-    date: string;
-    shiftType: string;
-    startTime1: string;
-    endTime1: string;
-    startTime2?: string | null;
-    endTime2?: string | null;
-    hoursWorked: number;
-    isHoliday: boolean;
-    totalPayment: number;
-    supplementaryPayment?: number;
-    locationId?: string | null;
-    location?: {
-      id: string;
-      name: string;
-      costCenterCode: string;
-    } | null;
-  }>;
-}
+import type { DashboardSummary } from "@/lib/dashboard";
 
 interface ExecutiveDashboardProps {
-  data: EmployeeMetric[];
-  locations: Array<{ id: string; name: string; costCenterCode: string }>;
+  summary: DashboardSummary;
   monthLabel: string;
-  selectedPeriod: "ALL" | "Q1" | "Q2";
   showOnlyCharts?: boolean;
 }
 
-export function ExecutiveAnalyticsDashboard({
-  data,
-  locations,
-  monthLabel,
-  selectedPeriod,
-  showOnlyCharts = false,
-}: ExecutiveDashboardProps) {
+export function ExecutiveAnalyticsDashboard({ summary, monthLabel, showOnlyCharts = false }: ExecutiveDashboardProps) {
   // Evitar desajustes de hidratación en SSR de Next.js montando Recharts en cliente
   const [mounted, setMounted] = useState(false);
 
@@ -92,158 +39,12 @@ export function ExecutiveAnalyticsDashboard({
     setMounted(true);
   }, []);
 
-  // 1. CÁLCULO DE KPIS DIRECTIVOS
-  const kpis = useMemo(() => {
-    const list = Array.isArray(data) ? data : [];
-    const safeLocations = Array.isArray(locations) ? locations : [];
-    const totalSuplementario = list.reduce((acc, item) => acc + (item?.metrics?.supplementary || 0), 0);
-    const totalHoras = list.reduce((acc, item) => acc + (item?.metrics?.totalHoursWorked || 0), 0);
-    const totalHorasExtras = list.reduce((acc, item) => acc + (item?.metrics?.totalOvertimeHours || 0), 0);
-    const totalHorasFestivas = list.reduce((acc, item) => acc + (item?.metrics?.totalHolidayHours || 0), 0);
-    const activeEmployeesCount = list.filter((i) => i?.employee?.isActive !== false).length;
-
-    // Calcular básico total proporcional según período
-    const divisorPeriodo = selectedPeriod === "ALL" ? 1 : 2;
-    const totalBasicoEstimado = list.reduce(
-      (acc, item) => acc + Math.round((item?.employee?.baseSalary || 0) / divisorPeriodo),
-      0
-    );
-    const totalNominaEstimada = totalBasicoEstimado + totalSuplementario;
-
-    // Agrupar gasto por sede para encontrar la sede de mayor impacto
-    const locationCostMap: Record<string, { name: string; code: string; cost: number; shifts: number }> = {};
-
-    // Inicializar sedes registradas
-    safeLocations.forEach((loc) => {
-      if (loc && loc.id) {
-        locationCostMap[loc.id] = { name: loc.name || "Sede", code: loc.costCenterCode || "---", cost: 0, shifts: 0 };
-      }
-    });
-
-    list.forEach((item) => {
-      (item?.workLogs || []).forEach((log) => {
-        const locId = log?.locationId || log?.location?.id || item?.employee?.locationId || "DESCONOCIDA";
-        const locName = log?.location?.name || item?.employee?.location?.name || "Otras Sedes";
-        const locCode = log?.location?.costCenterCode || item?.employee?.location?.costCenterCode || "---";
-
-        if (!locationCostMap[locId]) {
-          locationCostMap[locId] = { name: locName, code: locCode, cost: 0, shifts: 0 };
-        }
-        locationCostMap[locId].cost += log?.supplementaryPayment || 0;
-        locationCostMap[locId].shifts += 1;
-      });
-    });
-
-    let topLocation = { name: "Sedes Balanceadas", code: "---", cost: 0, percent: 0 };
-    const locEntries = Object.values(locationCostMap);
-    if (locEntries.length > 0) {
-      const sorted = [...locEntries].sort((a, b) => b.cost - a.cost);
-      if (sorted[0] && sorted[0].cost > 0) {
-        const percent = totalSuplementario > 0 ? Math.round((sorted[0].cost / totalSuplementario) * 100) : 0;
-        topLocation = { ...sorted[0], percent };
-      }
-    }
-
-    return {
-      totalNominaEstimada,
-      totalBasicoEstimado,
-      totalSuplementario,
-      totalHoras: Math.round(totalHoras * 100) / 100,
-      totalHorasExtrasYFestivas: Math.round((totalHorasExtras + totalHorasFestivas) * 100) / 100,
-      activeEmployeesCount,
-      totalEmployees: list.length,
-      topLocation,
-    };
-  }, [data, locations, selectedPeriod]);
-
-  // 2. DATOS PARA GRÁFICO 1: GASTO POR SEDE
-  const chartDataByLocation = useMemo(() => {
-    const list = Array.isArray(data) ? data : [];
-    const safeLocations = Array.isArray(locations) ? locations : [];
-    const locationMap: Record<string, { sede: string; suplementario: number; horas: number; turnos: number }> = {};
-
-    // Poblar con las sedes oficiales
-    safeLocations.forEach((loc) => {
-      if (loc && loc.name) {
-        locationMap[loc.name] = { sede: loc.name, suplementario: 0, horas: 0, turnos: 0 };
-      }
-    });
-
-    list.forEach((item) => {
-      (item?.workLogs || []).forEach((log) => {
-        const locName = log?.location?.name || item?.employee?.location?.name || "Plaza Campestre";
-        if (!locationMap[locName]) {
-          locationMap[locName] = { sede: locName, suplementario: 0, horas: 0, turnos: 0 };
-        }
-        locationMap[locName].suplementario += log?.supplementaryPayment || 0;
-        locationMap[locName].horas += log?.hoursWorked || 0;
-        locationMap[locName].turnos += 1;
-      });
-    });
-
-    const entries = Object.values(locationMap).map((item) => ({
-      ...item,
-      horas: Math.round(item.horas * 10) / 10,
-    }));
-
-    if (entries.length === 0) {
-      return [{ sede: "Sede Viva", suplementario: 0, horas: 0, turnos: 0 }];
-    }
-
-    return entries;
-  }, [data, locations]);
-
-  // 3. DATOS PARA GRÁFICO 2: EVOLUCIÓN DIARIA Y PICOS DE HORAS EXTRAS / RECARGOS
-  const chartDataDailyTrends = useMemo(() => {
-    const list = Array.isArray(data) ? data : [];
-    const dayMap: Record<string, { dia: string; dayNum: number; horasExtras: number; horasNocturnas: number; costo: number }> = {};
-
-    list.forEach((item) => {
-      (item.workLogs || []).forEach((log) => {
-        if (!log.date) return;
-        const d = new Date(log.date);
-        const dayNum = d.getUTCDate();
-        const key = `Día ${String(dayNum).padStart(2, "0")}`;
-
-        if (!dayMap[key]) {
-          dayMap[key] = { dia: key, dayNum, horasExtras: 0, horasNocturnas: 0, costo: 0 };
-        }
-
-        // Horas extras
-        const otHours = Math.max(0, log.hoursWorked - 8);
-        dayMap[key].horasExtras += otHours;
-
-        // Horas nocturnas
-        if (log.startTime1 && log.endTime1 && log.shiftType !== "DESCANSO") {
-          const b1 = splitDayAndNightMinutes(log.startTime1, log.endTime1);
-          const b2 = log.startTime2 && log.endTime2 ? splitDayAndNightMinutes(log.startTime2, log.endTime2) : { nightMinutes: 0 };
-          const nightMin = b1.nightMinutes + (b2.nightMinutes || 0);
-          dayMap[key].horasNocturnas += nightMin / 60;
-        }
-
-        dayMap[key].costo += log.supplementaryPayment || 0;
-      });
-    });
-
-    // Ordenar cronológicamente por día
-    const sortedDays = Object.values(dayMap).sort((a, b) => a.dayNum - b.dayNum);
-
-    // Si hay muy pocos registros (ej. inicio de quincena), asegurar al menos estructura de muestra
-    if (sortedDays.length === 0) {
-      return [
-        { dia: "Día 01", horasExtras: 0, horasNocturnas: 0, costo: 0 },
-        { dia: "Día 05", horasExtras: 0, horasNocturnas: 0, costo: 0 },
-        { dia: "Día 10", horasExtras: 0, horasNocturnas: 0, costo: 0 },
-        { dia: "Día 15", horasExtras: 0, horasNocturnas: 0, costo: 0 },
-      ];
-    }
-
-    return sortedDays.map((d) => ({
-      ...d,
-      horasExtras: Math.round(d.horasExtras * 10) / 10,
-      horasNocturnas: Math.round(d.horasNocturnas * 10) / 10,
-    }));
-  }, [data]);
+  const chartDataByLocation = summary.byLocation;
+  const chartDataDailyTrends = summary.byDay;
+  const hasChartData = chartDataByLocation.length > 0 || chartDataDailyTrends.length > 0;
+  const topLocation = summary.byLocation[0] ?? null;
+  const topLocationPercent =
+    topLocation && summary.supplementary > 0 ? Math.round((topLocation.supplementary / summary.supplementary) * 100) : 0;
 
   if (!mounted) {
     return (
@@ -272,11 +73,11 @@ export function ExecutiveAnalyticsDashboard({
               </span>
             </div>
             <p className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-              ${kpis.totalNominaEstimada.toLocaleString("es-CO")}
+              ${summary.estimatedPayroll.toLocaleString("es-CO")}
             </p>
             <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2 font-medium">
-              <span>Básico: ${kpis.totalBasicoEstimado.toLocaleString("es-CO")}</span>
-              <span className="text-amber-400">Extra: ${kpis.totalSuplementario.toLocaleString("es-CO")}</span>
+              <span>Básico: ${summary.basic.toLocaleString("es-CO")}</span>
+              <span className="text-amber-400">Extra: ${summary.supplementary.toLocaleString("es-CO")}</span>
             </div>
           </div>
 
@@ -295,12 +96,12 @@ export function ExecutiveAnalyticsDashboard({
             </div>
             <div className="flex items-baseline gap-2">
               <p className="text-2xl sm:text-3xl font-black text-amber-400 font-mono tracking-tight">
-                {kpis.totalHorasExtrasYFestivas}
+                {Math.round((summary.overtimeHours + summary.holidayHours) * 100) / 100}
               </p>
               <span className="text-xs font-bold text-slate-400">hrs acumuladas</span>
             </div>
             <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2 font-medium">
-              <span>Total horas del mes: {kpis.totalHoras}h</span>
+              <span>Total horas del mes: {Math.round(summary.hoursWorked * 100) / 100}h</span>
               <span className="text-emerald-400 font-bold">CST 2026</span>
             </div>
           </div>
@@ -319,10 +120,10 @@ export function ExecutiveAnalyticsDashboard({
             </div>
             <div className="flex items-baseline gap-2">
               <p className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-                {kpis.activeEmployeesCount}
+                {summary.activeEmployees}
               </p>
               <span className="text-xs font-semibold text-slate-400">
-                de {kpis.totalEmployees} registrados
+                {summary.employeesWithShifts} con turnos
               </span>
             </div>
             <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2 font-medium">
@@ -339,26 +140,30 @@ export function ExecutiveAnalyticsDashboard({
                 <Building2 className="w-3.5 h-3.5 text-purple-400" />
                 Sede Mayor Impacto
               </span>
-              {kpis.topLocation.percent > 0 && (
+              {topLocationPercent > 0 && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                  {kpis.topLocation.percent}% volumen
+                  {topLocationPercent}% volumen
                 </span>
               )}
             </div>
             <p className="text-xl sm:text-2xl font-black text-white truncate tracking-tight">
-              {kpis.topLocation.name}
+              {topLocation ? topLocation.name : "Sin turnos en el periodo"}
             </p>
             <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2 font-medium">
-              <span>C.C. {kpis.topLocation.code}</span>
+              <span>Gasto suplementario</span>
               <span className="text-purple-400 font-mono font-bold">
-                ${kpis.topLocation.cost.toLocaleString("es-CO")}
+                ${(topLocation?.supplementary ?? 0).toLocaleString("es-CO")}
               </span>
             </div>
           </div>
         </div>
       )}
 
-      {/* 2 GRÁFICOS EJECUTIVOS EN PARALELO (GRID 2 COLS) */}
+      {!hasChartData ? (
+        <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-ink-2">
+          No hay turnos en este periodo
+        </div>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
         {/* GRÁFICO 1: GASTO NÓMINA VS. SEDE (BARRAS) */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl flex flex-col justify-between min-w-0 overflow-hidden">
@@ -384,7 +189,7 @@ export function ExecutiveAnalyticsDashboard({
               <BarChart data={chartDataByLocation} margin={{ top: 10, right: 10, left: 10, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" opacity={0.65} vertical={false} />
                 <XAxis
-                  dataKey="sede"
+                  dataKey="name"
                   stroke="var(--chart-axis)"
                   fontSize={11}
                   tickLine={false}
@@ -408,22 +213,22 @@ export function ExecutiveAnalyticsDashboard({
                         <div className="bg-slate-950/95 border border-slate-700/80 p-3 rounded-xl shadow-2xl backdrop-blur-md">
                           <p className="text-xs font-black text-white mb-1.5 flex items-center gap-1.5">
                             <Building2 className="w-3.5 h-3.5 text-cyan-400" />
-                            {d.sede}
+                            {d.name}
                           </p>
                           <div className="space-y-1 text-[11px] font-medium text-slate-300 font-mono">
                             <div className="flex justify-between gap-4">
                               <span className="text-slate-400">Total Liquidado:</span>
                               <span className="font-bold text-cyan-400">
-                                ${d.suplementario.toLocaleString("es-CO")} COP
+                                ${d.supplementary.toLocaleString("es-CO")} COP
                               </span>
                             </div>
                             <div className="flex justify-between gap-4">
                               <span className="text-slate-400">Horas Trabajadas:</span>
-                              <span className="text-slate-200">{d.horas} hrs</span>
+                              <span className="text-slate-200">{d.hours} hrs</span>
                             </div>
                             <div className="flex justify-between gap-4">
                               <span className="text-slate-400">Turnos Registrados:</span>
-                              <span className="text-slate-200">{d.turnos}</span>
+                              <span className="text-slate-200">{d.shifts}</span>
                             </div>
                           </div>
                         </div>
@@ -433,7 +238,7 @@ export function ExecutiveAnalyticsDashboard({
                   }}
                 />
                 <Bar
-                  dataKey="suplementario"
+                  dataKey="supplementary"
                   fill="var(--chart-brand)"
                   radius={[8, 8, 0, 0]}
                   name="Costo Suplementario"
@@ -477,7 +282,7 @@ export function ExecutiveAnalyticsDashboard({
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" opacity={0.65} vertical={false} />
                 <XAxis
-                  dataKey="dia"
+                  dataKey="label"
                   stroke="var(--chart-axis)"
                   fontSize={11}
                   tickLine={false}
@@ -499,20 +304,20 @@ export function ExecutiveAnalyticsDashboard({
                         <div className="bg-slate-950/95 border border-slate-700/80 p-3 rounded-xl shadow-2xl backdrop-blur-md">
                           <p className="text-xs font-black text-white mb-1.5 flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5 text-purple-400" />
-                            {d.dia} ({monthLabel})
+                            {d.label} ({monthLabel})
                           </p>
                           <div className="space-y-1 text-[11px] font-medium font-mono">
                             <div className="flex justify-between gap-4 text-purple-300">
                               <span>Recargo Nocturno:</span>
-                              <span className="font-bold">{d.horasNocturnas} hrs</span>
+                              <span className="font-bold">{d.nightHours} hrs</span>
                             </div>
                             <div className="flex justify-between gap-4 text-amber-300">
                               <span>Horas Extras Diurnas:</span>
-                              <span className="font-bold">{d.horasExtras} hrs</span>
+                              <span className="font-bold">{d.overtimeHours} hrs</span>
                             </div>
                             <div className="flex justify-between gap-4 text-emerald-400 border-t border-slate-800 pt-1">
                               <span>Costo Estimado Día:</span>
-                              <span className="font-bold">${d.costo.toLocaleString("es-CO")} COP</span>
+                              <span className="font-bold">${d.supplementary.toLocaleString("es-CO")} COP</span>
                             </div>
                           </div>
                         </div>
@@ -523,7 +328,7 @@ export function ExecutiveAnalyticsDashboard({
                 />
                 <Area
                   type="monotone"
-                  dataKey="horasNocturnas"
+                  dataKey="nightHours"
                   stroke="var(--chart-brand)"
                   strokeWidth={2.5}
                   fillOpacity={1}
@@ -532,7 +337,7 @@ export function ExecutiveAnalyticsDashboard({
                 />
                 <Area
                   type="monotone"
-                  dataKey="horasExtras"
+                  dataKey="overtimeHours"
                   stroke="var(--chart-warning)"
                   strokeWidth={2.5}
                   fillOpacity={1}
@@ -550,6 +355,7 @@ export function ExecutiveAnalyticsDashboard({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

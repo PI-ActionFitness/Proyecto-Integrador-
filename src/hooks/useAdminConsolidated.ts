@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { computePeriodSupplements } from "@/lib/payroll";
+import { summarizeDashboard } from "@/lib/dashboard";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/components/ToastProvider";
@@ -38,6 +38,7 @@ export function useAdminConsolidated() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [data, setData] = useState<EmployeeMetric[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
   const [pendingCount, setPendingCount] = useState<number>(0);
 
   // Estados de Cierre de Quincena
@@ -113,19 +114,22 @@ export function useAdminConsolidated() {
         router.push("/login?callbackUrl=/admin");
         return;
       }
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
 
       if (activeRequestRef.current !== requestId) return;
 
-      if (json && Array.isArray(json.consolidated)) {
-        setData(json.consolidated);
-      } else {
-        setData([]);
+      if (!res.ok) {
+        // Conserva los datos previos y muestra el error en lugar de vaciar la tabla.
+        setError(typeof json?.error === "string" ? json.error : toUserErrorMessage(null));
+        return;
       }
+
+      setError(null);
+      setData(json && Array.isArray(json.consolidated) ? json.consolidated : []);
     } catch (err) {
       console.error("Error al cargar consolidado:", err);
       if (activeRequestRef.current === requestId) {
-        setData([]);
+        setError(toUserErrorMessage(err));
       }
     } finally {
       if (activeRequestRef.current === requestId) {
@@ -290,35 +294,19 @@ export function useAdminConsolidated() {
     ? `${selectedLocation.name.toUpperCase()} (C.C. ${selectedLocation.costCenterCode})`
     : "TODAS LAS SEDES (BARRANQUILLA)";
 
-  const displayData = filteredData || [];
+  const displayData = filteredData;
 
-  // Suplementario con la liquidación única (mismo redondeo que la tabla quincenal).
-  const totalNominaMes = displayData.reduce(
-    (acc, item) =>
-      acc +
-      (item?.workLogs?.length
-        ? computePeriodSupplements(item.employee.baseSalary, item.workLogs).supplementary
-        : item?.metrics?.supplementary || 0),
-    0
+  // Todos los KPIs salen del mismo resumen (motor de nómina).
+  const summary = useMemo(
+    () =>
+      summarizeDashboard(displayData, {
+        periodKind: selectedPeriod === "ALL" ? "MES" : "QUINCENA",
+        locationId: selectedLocationId === "ALL" ? null : selectedLocationId,
+      }),
+    [displayData, selectedPeriod, selectedLocationId]
   );
-  const totalHorasMes = displayData.reduce(
-    (acc, item) =>
-      acc +
-      (item?.workLogs?.length
-        ? item.workLogs.reduce((wAcc: number, log) => wAcc + (log.hoursWorked || 0), 0)
-        : item?.metrics?.totalHoursWorked || 0),
-    0
-  );
-  const totalHorasExtrasMes = displayData.reduce((acc, item) => acc + (item?.metrics?.totalOvertimeHours || 0), 0);
-  const totalHorasFestivasMes = displayData.reduce((acc, item) => acc + (item?.metrics?.totalHolidayHours || 0), 0);
 
-  const divisorPeriodo = selectedPeriod === "ALL" ? 1 : 2;
-  const totalBasicoEstimado = displayData.reduce(
-    (acc, item) => acc + Math.round((item?.employee?.baseSalary || 0) / divisorPeriodo),
-    0
-  );
-  const totalNominaEstimada = totalBasicoEstimado + totalNominaMes;
-  const activeEmployeesCount = displayData.filter((i) => i?.employee?.isActive !== false).length;
+  const retry = () => void fetchConsolidatedData();
 
   return {
     selectedMonth,
@@ -347,13 +335,9 @@ export function useAdminConsolidated() {
     monthLabel,
     locationLabel,
     periodOptions,
-    totalNominaMes,
-    totalHorasMes,
-    totalHorasExtrasMes,
-    totalHorasFestivasMes,
-    totalBasicoEstimado,
-    totalNominaEstimada,
-    activeEmployeesCount,
+    summary,
+    error,
+    retry,
     fetchConsolidatedData,
     fetchPendingCount,
     fetchPeriodStatuses,
