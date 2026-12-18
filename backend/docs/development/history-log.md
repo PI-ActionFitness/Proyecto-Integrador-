@@ -4,6 +4,9 @@ Más reciente arriba. Solo se añaden entradas; nunca se editan ni borran.
 Formato: `AAAA-MM-DD HH:MM (America/Bogota) — <Integrante> — <tipo> — <HU|—> — <descripción>`
 Tipos: `sesión`, `trello`, `análisis`, `diseño`, `implementación`, `revisión`, `pruebas`, `git`, `decisión`, `setup`.
 
+- 2026-12-18 — Santiago Otalora — revisión — HU-01 — Revisión 3: APROBADO (corrección rate-limit int-spec; test 61/61, test:int 37/37, lint y build ✅). HU-01 cumple Done salvo Trello; pendiente derivado: NIT real del backfill.
+- 2026-12-18 — Santiago Otalora — pruebas — HU-01 — BD local (PostgreSQL 17): creadas nomiflex_dev y nomiflex_test; db:migrate aplicó 3 migraciones (incl. add_company_tenancy) en dev; db:check sin diferencias. test:int (reset de nomiflex_test autorizado por Santiago): 36/37 ✅, falla rate-limit.int-spec (6.º registro → 201 en vez de 429). Causa: ConfigModule.forRoot toma process.env al importar AppModule, antes de que el beforeAll ponga RATE_LIMIT_ENABLED=true (setup-env lo deja en false). Bug de la prueba, no del código de producción.
+- 2026-12-18 — Santiago Otalora — setup — — — PostgreSQL local: contraseña de `postgres` restablecida y pg_hba.conf devuelto a scram-sha-256 (la copia .bak había quedado en trust). backend/.env creado (ignorado por git).
 - 2026-12-18 — Santiago Otalora — decisión — — — El protocolo de inicio solo se activa si el usuario dice que es del backend; el resto del equipo (frontend) trabaja con normalidad. Actualizados `session-start.md`, README §2 y `AGENTS.md` §10.
 - 2026-12-18 — Santiago Otalora — sesión — — — Inicio de sesión (Santiago). Pull sin cambios. Inconsistencia: `santiago-progress.md` dice "Commits: ninguno" pero existe `bb22d39`. Trello MCP no conectado en esta sesión.
 - 2026-12-18 — Santiago Otalora — git — HU-01 — Commit de todo el trabajo del día en `feature/multi-tenant` y primer push a `origin` (autorizado por Santiago). Sin pull previo: la rama no existía en el remoto y `origin/develop` seguía en dd24524.
@@ -34,3 +37,5 @@ Tipos: `sesión`, `trello`, `análisis`, `diseño`, `implementación`, `revisió
 - 2026-12-18 — Santiago Otalora — setup — — — Sistema de seguimiento creado (`backend/docs/development/`), agentes adaptados a dos integrantes, hook `SessionStart` en `.claude/settings.json`.
 - 2026-12-18 — Santiago Otalora — setup — — — Rama `feature/multi-tenant` creada en local desde `origin/develop` (dd24524); agentes y guía del backend creados (sin commit).
 - 2026-12-18 — Santiago Otalora — decisión — — — D-01..D-08 registradas en `backend/AGENTS.md` (NestJS, `backend/`, Prisma 7, Company+companyId, capas, BD actual, no tocar frontend).
+
+- 2026-12-18 — Santiago Otalora — pruebas — HU-01 — test:int ejecutado contra BD local: corregido rate-limit.int-spec (RATE_LIMIT_ENABLED con vi.hoisted). test 61/61, test:int 37/37, lint y build OK. Sin commit.

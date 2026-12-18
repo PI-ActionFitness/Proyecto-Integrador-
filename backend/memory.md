@@ -58,6 +58,14 @@ La tabla única de estado, responsable y dependencias está en `backend/docs/dev
 
 ## Registro de cambios
 
+### 2026-12-18 — test(HU-01): rate-limit.int-spec fija RATE_LIMIT_ENABLED antes de importar AppModule
+- **Archivos:** `backend/test/rate-limit.int-spec.ts`.
+- **Qué:** `vi.hoisted` pone `RATE_LIMIT_ENABLED='true'` antes de los imports; se quita la asignación del `beforeAll`.
+- **Por qué:** `ConfigModule.forRoot` copia `process.env` al importar AppModule, así que la asignación tardía no tenía efecto y el 6.º registro devolvía 201.
+- **Impacto:** solo pruebas; ninguno en producción.
+- **Verificación:** test ✅ 61/61 · test:int ✅ 37/37 (BD local nomiflex_test) · lint ✅ · build ✅.
+- **Pendiente derivado:** ninguno.
+
 ### 2026-12-18 — docs(—): `backend/memory2.md` con reportes diarios de uso de IA
 - **Archivos:** `backend/memory2.md`.
 - **Qué:** reporte diario de uso de IA con la plantilla del equipo (7 secciones), aparte de `memory.md`. Primer reporte: Santiago, 2026-12-18.

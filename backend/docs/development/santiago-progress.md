@@ -2,24 +2,24 @@
 
 - Trello: `santiagootalora5` · Git: `Otalora010`
 - Primera sesión registrada: 2026-12-18
-- Última sesión: 2026-12-18 (HU-01 iniciada)
+- Última sesión: 2026-12-18 (HU-01: revisión 2 aprobada, commit publicado; sigue integración con BD local)
 
 ## Historia actual
 
 ### HU-01 — Registro de empresa
-- Estado Trello: Sprint Backlog (pendiente mover a In Progress: la conexión de Trello de Santiago no ve el tablero) · Fase: implementación
+- Estado Trello: Sprint Backlog (pendiente mover a In Progress: la conexión de Trello de Santiago no ve el tablero) · Fase: lista para Done (Revisión 3 APROBADA; falta Trello)
 - Inicio: 2026-12-18 · Última actualización: 2026-12-18
 - Expediente: backend/docs/hu/HU-01.md
 - Alcance acordado: incluye la fundación técnica del backend NestJS (sin tarjeta propia).
 - Funcionalidades implementadas: fundación (config, Prisma 7, envelope, filtro, Swagger, health, throttler, lint de capas) y `POST /api/v1/companies/register` completo; migración de tenancy creada (no aplicada); backfill creado (no ejecutado).
 - Archivos creados/modificados: backend/docs/hu/HU-01.md y todo backend/ (ver §3 del expediente)
-- Commits: ninguno
-- Pruebas: test 61/61 ✅ · lint ✅ · build ✅ · prisma validate ✅ · test:int 37 omitidas (sin TEST_DATABASE_URL, sin Docker por orden de Santiago) — 2026-12-18, tras correcciones de la Revisión 1
-- Revisiones: 1 — CAMBIOS NECESARIOS — 2026-12-18 (2 bloqueantes: validación de secciones omitidas → 500; documentación §3/memory sin escribir) · 2 — APROBADO (código) — 2026-12-18
+- Commits: `bb22d39` — feat(HU-01): backend NestJS por capas y registro de empresa multitenant (publicado en `origin/feature/multi-tenant`, 2026-12-18)
+- Pruebas: test 61/61 ✅ · lint ✅ · build ✅ · test:int 37/37 ✅ (BD local nomiflex_test, 4 archivos) · db:migrate (3 migraciones en nomiflex_dev) y db:check sin diferencias (orquestador) — 2026-12-18; corregido rate-limit.int-spec (RATE_LIMIT_ENABLED vía vi.hoisted)
+- Revisiones: 1 — CAMBIOS NECESARIOS — 2026-12-18 (2 bloqueantes: validación de secciones omitidas → 500; documentación §3/memory sin escribir) · 2 — APROBADO (código) — 2026-12-18 · 3 — APROBADO (corrección rate-limit int-spec; test:int 37/37) — 2026-12-18
 - Problemas encontrados: acceso de Trello de la cuenta propia al tablero Nomiflex.
-- Correcciones de la Revisión 1 aplicadas (secciones obligatorias, 72 bytes, log del 500, specs de DTO/repositorio/controller, §3 y memory.md escritos); pendiente segunda revisión.
-- Pendientes: crear nomiflex_dev/nomiflex_test en su PostgreSQL local, ejecutar db:migrate, db:check y test:int; lanzar revisión; NIT real para backfill.
-- Próximo paso recomendado: ejecutar la integración localmente y lanzar backend-revisor.
+- Correcciones de la Revisión 1 aplicadas (secciones obligatorias, 72 bytes, log del 500, specs de DTO/repositorio/controller, §3 y memory.md escritos); Revisión 2 APROBADA (código).
+- Pendientes: NIT real para backfill; mover tarjeta en Trello (In Progress → Review → Done con confirmación).
+- Próximo paso recomendado: resolver acceso de Trello para mover HU-01 (In Progress → Review → Done con confirmación); conseguir NIT real para el backfill.
 
 ## Historias trabajadas
 
