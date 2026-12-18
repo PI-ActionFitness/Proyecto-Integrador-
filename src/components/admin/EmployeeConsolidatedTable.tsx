@@ -124,7 +124,7 @@ export function EmployeeConsolidatedTable({
             {displayData.map((item) => {
               const isExpanded = expandedEmployeeId === item.employee.id;
               const itemLogs = item.workLogs || [];
-              const totalPaymentCalculated = Math.round(itemLogs.reduce((acc, log) => acc + (log.totalPayment || 0), 0));
+              const totalPaymentCalculated = Math.round(itemLogs.reduce((acc, log) => acc + (log.supplementaryPayment || 0), 0));
               const totalHoursCalculated = Math.round(itemLogs.reduce((acc, log) => acc + (log.hoursWorked || 0), 0) * 100) / 100;
 
               return (
@@ -148,7 +148,7 @@ export function EmployeeConsolidatedTable({
                     </div>
 
                     <div className="text-right shrink-0">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Total Liquidado</span>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Recargos y extras</span>
                       <span className="text-base font-black text-emerald-600 font-mono">
                         ${totalPaymentCalculated.toLocaleString("es-CO")}
                       </span>
@@ -234,7 +234,7 @@ export function EmployeeConsolidatedTable({
                               </div>
                               <div className="text-right shrink-0">
                                 <span className="font-bold text-slate-900 font-mono block">
-                                  ${log.totalPayment.toLocaleString("es-CO")}
+                                  ${(log.supplementaryPayment ?? 0).toLocaleString("es-CO")}
                                 </span>
                                 {!log.isClosed && (
                                   <div className="flex items-center justify-end gap-1 mt-0.5">
@@ -279,7 +279,7 @@ export function EmployeeConsolidatedTable({
                   <th className="py-3.5 px-3 text-right hidden md:table-cell">Total Horas</th>
                   <th className="py-3.5 px-3 text-right hidden lg:table-cell">HED (Extras)</th>
                   <th className="py-3.5 px-3 text-right hidden xl:table-cell">Festivo (recargo)</th>
-                  <th className="py-3.5 px-4 text-right">Total Liquidado</th>
+                  <th className="py-3.5 px-4 text-right">Recargos y extras</th>
                   <th className="py-3.5 px-4 text-center">Gestión y Acciones</th>
                   <th className="py-3.5 px-3 text-center">Detalle</th>
                 </tr>
@@ -288,7 +288,7 @@ export function EmployeeConsolidatedTable({
                 {displayData.map((item) => {
                   const isExpanded = expandedEmployeeId === item.employee.id;
                   const itemLogs = item.workLogs || [];
-                  const totalPaymentCalculated = Math.round(itemLogs.reduce((acc, log) => acc + (log.totalPayment || 0), 0));
+                  const totalPaymentCalculated = Math.round(itemLogs.reduce((acc, log) => acc + (log.supplementaryPayment || 0), 0));
                   const totalHoursCalculated = Math.round(itemLogs.reduce((acc, log) => acc + (log.hoursWorked || 0), 0) * 100) / 100;
 
                   return (
@@ -491,7 +491,7 @@ export function EmployeeConsolidatedTable({
                                               )}
                                             </td>
                                             <td className="py-2 px-3 text-right whitespace-nowrap font-mono font-bold text-slate-900">
-                                              ${log.totalPayment.toLocaleString("es-CO")} COP
+                                              ${(log.supplementaryPayment ?? 0).toLocaleString("es-CO")} COP
                                             </td>
                                             <td className="py-2 px-3 whitespace-nowrap text-slate-700 hidden lg:table-cell">
                                               <div className="flex items-center gap-1 text-[11px]">

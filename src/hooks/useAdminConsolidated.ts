@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { computePeriodSupplements } from "@/lib/payroll";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/components/ToastProvider";
@@ -291,12 +292,13 @@ export function useAdminConsolidated() {
 
   const displayData = filteredData || [];
 
+  // Suplementario con la liquidación única (mismo redondeo que la tabla quincenal).
   const totalNominaMes = displayData.reduce(
     (acc, item) =>
       acc +
       (item?.workLogs?.length
-        ? item.workLogs.reduce((wAcc: number, log) => wAcc + (log.totalPayment || 0), 0)
-        : item?.metrics?.totalPayment || 0),
+        ? computePeriodSupplements(item.employee.baseSalary, item.workLogs).supplementary
+        : item?.metrics?.supplementary || 0),
     0
   );
   const totalHorasMes = displayData.reduce(

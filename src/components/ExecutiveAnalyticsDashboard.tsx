@@ -45,6 +45,7 @@ interface EmployeeMetric {
     totalOvertimeHours: number;
     totalHolidayHours: number;
     totalPayment: number;
+    supplementary?: number;
     shiftsCount: number;
   };
   workLogs: Array<{
@@ -59,6 +60,7 @@ interface EmployeeMetric {
     hoursWorked: number;
     isHoliday: boolean;
     totalPayment: number;
+    supplementaryPayment?: number;
     locationId?: string | null;
     location?: {
       id: string;
@@ -94,7 +96,7 @@ export function ExecutiveAnalyticsDashboard({
   const kpis = useMemo(() => {
     const list = Array.isArray(data) ? data : [];
     const safeLocations = Array.isArray(locations) ? locations : [];
-    const totalSuplementario = list.reduce((acc, item) => acc + (item?.metrics?.totalPayment || 0), 0);
+    const totalSuplementario = list.reduce((acc, item) => acc + (item?.metrics?.supplementary || 0), 0);
     const totalHoras = list.reduce((acc, item) => acc + (item?.metrics?.totalHoursWorked || 0), 0);
     const totalHorasExtras = list.reduce((acc, item) => acc + (item?.metrics?.totalOvertimeHours || 0), 0);
     const totalHorasFestivas = list.reduce((acc, item) => acc + (item?.metrics?.totalHolidayHours || 0), 0);
@@ -127,7 +129,7 @@ export function ExecutiveAnalyticsDashboard({
         if (!locationCostMap[locId]) {
           locationCostMap[locId] = { name: locName, code: locCode, cost: 0, shifts: 0 };
         }
-        locationCostMap[locId].cost += log?.totalPayment || 0;
+        locationCostMap[locId].cost += log?.supplementaryPayment || 0;
         locationCostMap[locId].shifts += 1;
       });
     });
@@ -173,7 +175,7 @@ export function ExecutiveAnalyticsDashboard({
         if (!locationMap[locName]) {
           locationMap[locName] = { sede: locName, suplementario: 0, horas: 0, turnos: 0 };
         }
-        locationMap[locName].suplementario += log?.totalPayment || 0;
+        locationMap[locName].suplementario += log?.supplementaryPayment || 0;
         locationMap[locName].horas += log?.hoursWorked || 0;
         locationMap[locName].turnos += 1;
       });
@@ -219,7 +221,7 @@ export function ExecutiveAnalyticsDashboard({
           dayMap[key].horasNocturnas += nightMin / 60;
         }
 
-        dayMap[key].costo += log.totalPayment || 0;
+        dayMap[key].costo += log.supplementaryPayment || 0;
       });
     });
 

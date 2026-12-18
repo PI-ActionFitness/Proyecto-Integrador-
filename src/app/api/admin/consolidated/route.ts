@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { calculateDetailedShiftHours } from "@/lib/calculations";
 import { isNextDayHolidayOrSunday } from "@/lib/constants";
+import { computeShiftPay } from "@/lib/payroll";
 import type { Prisma } from "@/generated/prisma/client";
 import { isRole } from "@/lib/enum-guards";
 
@@ -123,10 +124,12 @@ export async function GET(request: Request) {
       let totalOvertimeHours = 0;
       let totalHolidayHours = 0;
       let totalPayment = 0;
+      let supplementary = 0;
 
       for (const l of logs) {
         totalHoursWorked += l.hoursWorked;
         totalPayment += l.totalPayment;
+        supplementary += computeShiftPay(emp.baseSalary, l).supplementary;
 
         const isNextDayHoliday = isNextDayHolidayOrSunday(l.date);
         const breakdown = calculateDetailedShiftHours(
@@ -173,9 +176,14 @@ export async function GET(request: Request) {
           totalOvertimeHours: Math.round(totalOvertimeHours * 100) / 100,
           totalHolidayHours: Math.round(totalHolidayHours * 100) / 100,
           totalPayment: Math.round(totalPayment),
+          // Lo que se paga encima del salario fijo (recargos, extras, días extra).
+          supplementary: Math.round(supplementary),
           shiftsCount: logs.length,
         },
-        workLogs: logs,
+        workLogs: logs.map((l) => ({
+          ...l,
+          supplementaryPayment: Math.round(computeShiftPay(emp.baseSalary, l).supplementary),
+        })),
       };
     });
 

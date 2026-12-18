@@ -24,6 +24,7 @@ export interface EmployeeMetric {
     totalOvertimeHours: number;
     totalHolidayHours: number;
     totalPayment: number;
+    supplementary?: number;
     shiftsCount: number;
   };
   workLogs: Array<{
@@ -40,6 +41,7 @@ export interface EmployeeMetric {
     isHoliday: boolean;
     isClosed?: boolean;
     totalPayment: number;
+    supplementaryPayment?: number;
     createdAt: string;
     locationId?: string | null;
     location?: {
