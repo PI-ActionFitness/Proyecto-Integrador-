@@ -30,6 +30,7 @@ export const WorkLogSchema = z.object({
   endTime2: z.string().optional().nullable(),
   authorizedBy: z.string().min(2, "El campo de persona que autoriza es obligatorio"),
   authorizedNovedad: z.boolean().optional(),
+  isExtraDay: z.boolean().optional(),
 });
 
 export type WorkLogFormData = z.infer<typeof WorkLogSchema>;
@@ -43,6 +44,7 @@ export const WorkLogUpdateSchema = WorkLogSchema.pick({
   endTime2: true,
   locationId: true,
   authorizedNovedad: true,
+  isExtraDay: true,
 })
   .partial()
   // null en locationId quita la sede del turno (así lo envía EditWorkLogModal).

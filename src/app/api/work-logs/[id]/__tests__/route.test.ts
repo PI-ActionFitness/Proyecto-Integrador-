@@ -120,6 +120,13 @@ describe("PUT /api/work-logs/[id] — mismas reglas que el POST (E2.3)", () => {
     expect(data.locationId).toBeNull();
   });
 
+  it("guarda la marca de día extra al editar", async () => {
+    const res = await PUT(putRequest({ isExtraDay: true }), params);
+    expect(res.status).toBe(200);
+    const { data } = asMock(prisma.workLog.update).mock.calls[0][0] as { data: { isExtraDay: boolean } };
+    expect(data.isExtraDay).toBe(true);
+  });
+
   it("al cambiar el tipo sin enviar horas, usa el horario del tipo nuevo y no el guardado", async () => {
     asMock(prisma.workLog.findMany).mockResolvedValue([storedLog]);
     const res = await PUT(putRequest({ shiftType: "PM" }), params);

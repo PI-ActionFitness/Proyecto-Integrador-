@@ -100,6 +100,7 @@ model WorkLog {
   updatedBy    String?   // Auditoría: correo del usuario que creó o modificó el turno
   hoursWorked  Float     // Total horas en decimal
   isHoliday    Boolean   @default(false)
+  isExtraDay   Boolean   @default(false) // Día fuera de la programación: el salario no cubre sus horas ordinarias
   isClosed     Boolean   @default(false) // Indica si la quincena está cerrada/bloqueada
   totalPayment Float     // Total liquidado en COP
   createdAt    DateTime  @default(now())

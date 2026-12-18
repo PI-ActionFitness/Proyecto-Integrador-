@@ -83,6 +83,7 @@ export async function POST(request: Request) {
       endTime2,
       authorizedBy,
       authorizedNovedad = false,
+      isExtraDay = false,
     } = parsed.data;
     let employeeId = parsed.data.employeeId;
 
@@ -182,6 +183,7 @@ export async function POST(request: Request) {
           (session.user.role === "ADMIN" ? "admin@actionfitness.com" : null),
         hoursWorked: calculation.hoursWorked,
         isHoliday: resolvedIsHoliday,
+        isExtraDay,
         totalPayment: calculation.totalPayment,
       },
       include: {

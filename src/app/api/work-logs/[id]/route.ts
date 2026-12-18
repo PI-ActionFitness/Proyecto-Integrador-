@@ -168,6 +168,7 @@ export async function PUT(
         shiftType,
         ...times,
         isHoliday,
+        isExtraDay: input.isExtraDay ?? workLog.isExtraDay,
         locationId: locationId || null,
         hoursWorked: calculation.hoursWorked,
         totalPayment: calculation.totalPayment,
@@ -196,6 +197,7 @@ export async function PUT(
         locationId: workLog.locationId,
         hoursWorked: workLog.hoursWorked,
         totalPayment: workLog.totalPayment,
+        isExtraDay: workLog.isExtraDay,
       },
       newValues: {
         shiftType: updated.shiftType,
@@ -206,6 +208,7 @@ export async function PUT(
         locationId: updated.locationId,
         hoursWorked: updated.hoursWorked,
         totalPayment: updated.totalPayment,
+        isExtraDay: updated.isExtraDay,
       },
       ipAddress: request.headers.get("x-forwarded-for") || null,
     });
