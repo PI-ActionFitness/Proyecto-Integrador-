@@ -5,7 +5,33 @@ import {
   ShiftTypeValue,
 } from "./constants";
 
+// Minutos del turno por franja; ordinarios = primeros 480 min desde el inicio.
+export interface ShiftMinutes {
+  regularDay: number;
+  regularNight: number;
+  regularDayHoliday: number;
+  regularNightHoliday: number;
+  overtimeDay: number;
+  overtimeNight: number;
+  overtimeDayHoliday: number;
+  overtimeNightHoliday: number;
+}
+
+export function emptyShiftMinutes(): ShiftMinutes {
+  return {
+    regularDay: 0,
+    regularNight: 0,
+    regularDayHoliday: 0,
+    regularNightHoliday: 0,
+    overtimeDay: 0,
+    overtimeNight: 0,
+    overtimeDayHoliday: 0,
+    overtimeNightHoliday: 0,
+  };
+}
+
 export interface ShiftCalculationResult {
+  minutes: ShiftMinutes;
   hourlyRate: number;
   totalMinutes: number;
   hoursWorked: number; // en decimal (ej. 7.42)
@@ -238,6 +264,7 @@ export function calculateShiftWithTimes(
     (s1 === "00:00" && e1 === "00:00" && (!s2 || s2 === "00:00"))
   ) {
     return {
+      minutes: emptyShiftMinutes(),
       hourlyRate: Math.round(hourlyRate * 100) / 100,
       totalMinutes: 0,
       hoursWorked: 0,
@@ -263,8 +290,10 @@ export function calculateShiftWithTimes(
   let regDayHolidayMinutes = 0;
   let regNightRegularMinutes = 0;
   let regNightHolidayMinutes = 0;
-  let otRegularMinutes = 0;
-  let otHolidayMinutes = 0;
+  let otDayMinutes = 0;
+  let otNightMinutes = 0;
+  let otDayHolidayMinutes = 0;
+  let otNightHolidayMinutes = 0;
   let minuteCount = 0;
 
   const processInterval = (startStr: string, endStr: string) => {
@@ -301,12 +330,13 @@ export function calculateShiftWithTimes(
             regDayRegularMinutes++;
           }
         }
+      } else if (minuteIsHoliday) {
+        if (isNight) otNightHolidayMinutes++;
+        else otDayHolidayMinutes++;
+      } else if (isNight) {
+        otNightMinutes++;
       } else {
-        if (minuteIsHoliday) {
-          otHolidayMinutes++;
-        } else {
-          otRegularMinutes++;
-        }
+        otDayMinutes++;
       }
       minuteCount++;
     }
@@ -326,7 +356,8 @@ export function calculateShiftWithTimes(
   const regularDayHours = Math.round((regDayMinutes / 60) * 100) / 100;
   const regularNightHours = Math.round((regNightMinutes / 60) * 100) / 100;
   const regularHours = Math.round((regularDayHours + regularNightHours) * 100) / 100;
-  const overtimeHours = Math.max(0, Math.round(((otRegularMinutes + otHolidayMinutes) / 60) * 100) / 100);
+  const otTotalMinutes = otDayMinutes + otNightMinutes + otDayHolidayMinutes + otNightHolidayMinutes;
+  const overtimeHours = Math.max(0, Math.round((otTotalMinutes / 60) * 100) / 100);
 
   // Multiplicador base diurno
   const dayMultiplier = isHoliday
@@ -345,14 +376,30 @@ export function calculateShiftWithTimes(
 
   const regularPayment = regularDayPayment + regularNightPayment;
 
-  // Pago de horas extras
+  // Horas extra: 1.25x diurna, 1.75x nocturna; en domingo/festivo se suma el recargo (no se multiplica).
+  const holidaySurchargeRate = holidayMultiplier - PAYROLL_CONSTANTS.REGULAR_MULTIPLIER;
+  const otDay = PAYROLL_CONSTANTS.OVERTIME_DAY_MULTIPLIER;
+  const otNight = PAYROLL_CONSTANTS.OVERTIME_NIGHT_MULTIPLIER;
   const overtimePayment =
-    (otRegularMinutes / 60) * hourlyRate * PAYROLL_CONSTANTS.OVERTIME_DAY_MULTIPLIER +
-    (otHolidayMinutes / 60) * hourlyRate * (holidayMultiplier * PAYROLL_CONSTANTS.OVERTIME_DAY_MULTIPLIER);
+    (hourlyRate / 60) *
+    (otDayMinutes * otDay +
+      otNightMinutes * otNight +
+      otDayHolidayMinutes * (otDay + holidaySurchargeRate) +
+      otNightHolidayMinutes * (otNight + holidaySurchargeRate));
 
   const totalPayment = Math.round(regularPayment + overtimePayment);
 
   return {
+    minutes: {
+      regularDay: regDayRegularMinutes,
+      regularNight: regNightRegularMinutes,
+      regularDayHoliday: regDayHolidayMinutes,
+      regularNightHoliday: regNightHolidayMinutes,
+      overtimeDay: otDayMinutes,
+      overtimeNight: otNightMinutes,
+      overtimeDayHoliday: otDayHolidayMinutes,
+      overtimeNightHoliday: otNightHolidayMinutes,
+    },
     hourlyRate: Math.round(hourlyRate * 100) / 100,
     totalMinutes,
     hoursWorked,

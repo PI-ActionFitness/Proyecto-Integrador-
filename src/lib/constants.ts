@@ -122,6 +122,7 @@ export const PAYROLL_CONSTANTS = {
   // Multiplicadores
   HOLIDAY_MULTIPLIER: 1.90, // Recargo dominical / festivo
   OVERTIME_DAY_MULTIPLIER: 1.25, // Hora extra diurna
+  OVERTIME_NIGHT_MULTIPLIER: 1.75, // Hora extra nocturna
   REGULAR_MULTIPLIER: 1.00, // Hora ordinaria estándar
 };
 

@@ -598,3 +598,35 @@ describe("Suite QA de Simulación: 11 Volantes Reales de Nómina Action Fitness"
     });
   });
 });
+
+describe("Horas extra: multiplicador por franja y recargos sumados (E2.2)", () => {
+  const S = 1_750_905; // valor hora 8337.6429
+  const rate = 8337.6429;
+
+  it("extra diurna entre semana a 1.25x (05:00-15:00, 2h extra)", () => {
+    const r = calculateShiftWithTimes(S, "05:00", "15:00", null, null, false, false, "2026-12-07");
+    expect(r.overtimeHours).toBe(2);
+    expect(r.overtimePayment).toBe(Math.round(2 * rate * 1.25));
+    expect(r.minutes.overtimeDay).toBe(120);
+  });
+
+  it("extra nocturna entre semana a 1.75x (13:00-23:00, extra 21-23)", () => {
+    const r = calculateShiftWithTimes(S, "13:00", "23:00", null, null, false, false, "2026-12-07");
+    expect(r.minutes.overtimeNight).toBe(120);
+    expect(r.overtimePayment).toBe(Math.round(2 * rate * 1.75));
+  });
+
+  it("extra diurna en domingo suma recargos: 1.25 + 0.90 = 2.15x", () => {
+    const r = calculateShiftWithTimes(S, "07:00", "17:00", null, null, true, false, "2026-12-06");
+    expect(r.minutes.overtimeDayHoliday).toBe(120);
+    expect(r.overtimePayment).toBe(Math.round(2 * rate * 2.15));
+  });
+
+  it("el desglose por minutos suma el total del turno", () => {
+    const r = calculateShiftWithTimes(S, "18:00", "04:00", null, null, false, true, "2026-12-05");
+    const m = r.minutes;
+    const sum = Object.values(m).reduce((a, b) => a + b, 0);
+    expect(sum).toBe(r.totalMinutes);
+    expect(m.regularNightHoliday).toBeGreaterThan(0); // pasada la medianoche es domingo
+  });
+});

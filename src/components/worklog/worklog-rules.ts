@@ -1,4 +1,4 @@
-import { calculateShiftWithTimes } from "@/lib/calculations";
+import { calculateShiftWithTimes, emptyShiftMinutes } from "@/lib/calculations";
 import { isPartidoAllowedOnDate, PAYROLL_CONSTANTS } from "@/lib/constants";
 import type { WorkLogFormData } from "@/lib/validations";
 
@@ -48,6 +48,7 @@ export function computeShiftPreview(
   if (!input.hasEmployee || input.activeSalary <= 0) return null;
   if (input.isDescanso) {
     return {
+      minutes: emptyShiftMinutes(),
       hourlyRate: 0,
       totalMinutes: 0,
       hoursWorked: 0,
