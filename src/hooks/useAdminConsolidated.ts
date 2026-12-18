@@ -124,8 +124,13 @@ export function useAdminConsolidated() {
         return;
       }
 
+      if (!Array.isArray(json?.consolidated)) {
+        setError(toUserErrorMessage(null));
+        return;
+      }
+
       setError(null);
-      setData(json && Array.isArray(json.consolidated) ? json.consolidated : []);
+      setData(json.consolidated);
     } catch (err) {
       console.error("Error al cargar consolidado:", err);
       if (activeRequestRef.current === requestId) {
