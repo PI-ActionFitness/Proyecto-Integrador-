@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
-import { Briefcase, CalendarClock, KeyRound, LogOut, Menu, X } from "lucide-react";
+import { Briefcase, CalendarClock, KeyRound, LogOut, MapPin, Menu, X } from "lucide-react";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
 import { CURRENT_TENANT } from "@/lib/tenant";
 import { NomiflexMark } from "./NomiflexMark";
@@ -23,8 +23,20 @@ function navItemsFor(isAdmin: boolean): NavItem[] {
   const items: NavItem[] = [
     { href: "/dashboard", label: isAdmin ? "Turnos del equipo" : "Mis turnos", icon: CalendarClock },
   ];
-  if (isAdmin) items.push({ href: "/admin", label: "Nómina y equipo", icon: Briefcase });
+  if (isAdmin) {
+    items.push(
+      { href: "/admin", label: "Nómina y equipo", icon: Briefcase },
+      { href: "/admin/locations", label: "Sedes", icon: MapPin },
+    );
+  }
   return items;
+}
+
+// La entrada activa es la de ruta más larga que contiene la actual (/admin vs /admin/locations).
+function activeHref(items: NavItem[], pathname: string): string | undefined {
+  return items
+    .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
 function initials(name: string): string {
@@ -66,6 +78,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const user = session?.user;
   const isAdmin = user?.role === "ADMIN";
+  const navItems = navItemsFor(isAdmin);
+  const currentHref = activeHref(navItems, pathname);
   const displayName = user?.name || user?.email || "";
   const openMenu = () => setIsMenuOpen(true);
   const closeMenu = (restoreFocus = false) => {
@@ -142,8 +156,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav aria-label="Secciones" className="mt-6 flex-1 overflow-y-auto px-3">
           <p className="px-3 pb-2 text-xs font-medium text-shell-ink-2">Operación</p>
           <ul className="space-y-1">
-            {navItemsFor(isAdmin).map(({ href, label, icon: Icon }) => {
-              const isActive = pathname === href || pathname.startsWith(`${href}/`);
+            {navItems.map(({ href, label, icon: Icon }) => {
+              const isActive = href === currentHref;
               return (
                 <li key={href}>
                   <Link

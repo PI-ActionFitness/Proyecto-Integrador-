@@ -132,7 +132,7 @@ describe("AdminLocationsPage (/admin/locations) — RTL", () => {
     });
 
     // 2. Confirmación de eliminar sede con empleados (409) -> toast explicativo
-    fireEvent.click(screen.getByLabelText("Eliminar CC Viva"));
+    fireEvent.click(screen.getAllByLabelText("Eliminar CC Viva")[0]);
     await waitFor(() => {
       expect(screen.getByText("Confirmar eliminación de sede")).toBeInTheDocument();
     });
@@ -230,9 +230,9 @@ describe("AdminLocationsPage (/admin/locations) — RTL", () => {
     });
 
     // Abrir modal de edición
-    fireEvent.click(screen.getByLabelText("Editar CC Viva"));
+    fireEvent.click(screen.getAllByLabelText("Editar CC Viva")[0]);
     await waitFor(() => {
-      expect(screen.getByText("Editar Sede")).toBeInTheDocument();
+      expect(screen.getByText("Editar sede")).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByLabelText(/Nombre de la sede/i), {
@@ -311,7 +311,7 @@ describe("AdminLocationsPage (/admin/locations) — RTL", () => {
     fireEvent.click(editExistingBtn);
 
     await waitFor(() => {
-      expect(screen.getByText("Editar Sede")).toBeInTheDocument();
+      expect(screen.getByText("Editar sede")).toBeInTheDocument();
       expect(screen.getByDisplayValue("sede riwi")).toBeInTheDocument();
       expect(screen.getByDisplayValue("28")).toBeInTheDocument();
     });
