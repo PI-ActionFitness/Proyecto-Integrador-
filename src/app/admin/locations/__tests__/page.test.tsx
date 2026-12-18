@@ -344,4 +344,34 @@ describe("AdminLocationsPage (/admin/locations) — RTL", () => {
       );
     });
   });
+
+  it("tras eliminar una sede, el foco va a 'Nueva sede' porque el botón de la fila ya no existe", async () => {
+    let deleted = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/api/locations/loc-2") && init?.method === "DELETE") {
+        deleted = true;
+        return new Response(JSON.stringify({ success: true }), { status: 200 });
+      }
+      const rows = deleted ? sampleLocations.filter((l) => l.id !== "loc-2") : sampleLocations;
+      return new Response(JSON.stringify(rows), { status: 200 });
+    });
+
+    render(
+      <ToastProvider>
+        <AdminLocationsPage />
+      </ToastProvider>
+    );
+
+    const trigger = (await screen.findAllByLabelText("Eliminar Sede Cerrada"))[0];
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole("button", { name: /Sí, eliminar/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(screen.queryAllByLabelText("Eliminar Sede Cerrada")).toHaveLength(0);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Nueva sede" }));
+  });
 });

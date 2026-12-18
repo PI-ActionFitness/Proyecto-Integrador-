@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { X } from "lucide-react";
 import { useModalA11y } from "@/hooks/useModalA11y";
 
@@ -10,11 +10,19 @@ interface LocationDialogProps {
   closeLabel: string;
   onClose: () => void;
   children: ReactNode;
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
 }
 
 // Marco común de los diálogos de sedes: fondo, panel, título y cierre accesibles.
-export function LocationDialog({ isOpen, title, closeLabel, onClose, children }: LocationDialogProps) {
-  const { titleId, dialogProps } = useModalA11y(isOpen, onClose);
+export function LocationDialog({
+  isOpen,
+  title,
+  closeLabel,
+  onClose,
+  children,
+  fallbackFocusRef,
+}: LocationDialogProps) {
+  const { titleId, dialogProps } = useModalA11y(isOpen, onClose, { fallbackFocusRef });
   if (!isOpen) return null;
 
   return (

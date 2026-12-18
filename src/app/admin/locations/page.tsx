@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Loader2, MapPin, Plus, RotateCcw } from "lucide-react";
@@ -37,6 +37,7 @@ export default function AdminLocationsPage() {
   const [isNewOpen, setIsNewOpen] = useState(false);
   const [editing, setEditing] = useState<ManagedLocation | null>(null);
   const [deleting, setDeleting] = useState<ManagedLocation | null>(null);
+  const newButtonRef = useRef<HTMLButtonElement>(null);
 
   if (!isAdmin) {
     return (
@@ -64,7 +65,7 @@ export default function AdminLocationsPage() {
                 : `${activeCount} de ${locations.length} sedes activas`}
             </p>
           </div>
-          <button type="button" onClick={openNew} className={`${PRIMARY_BUTTON} w-full sm:w-auto`}>
+          <button ref={newButtonRef} type="button" onClick={openNew} className={`${PRIMARY_BUTTON} w-full sm:w-auto`}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Nueva sede
           </button>
@@ -123,6 +124,7 @@ export default function AdminLocationsPage() {
       <DeleteLocationDialog
         location={deleting}
         isDeleting={deleting !== null && busyId === deleting.id}
+        fallbackFocusRef={newButtonRef}
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
           if (!deleting) return;

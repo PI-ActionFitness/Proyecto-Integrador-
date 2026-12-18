@@ -1,5 +1,6 @@
 "use client";
 
+import type { RefObject } from "react";
 import { LocationDialog } from "./LocationDialog";
 import type { ManagedLocation } from "./location-types";
 
@@ -8,15 +9,24 @@ interface DeleteLocationDialogProps {
   isDeleting: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  // Al borrar, la fila desaparece: el foco necesita otro destino.
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
 }
 
-export function DeleteLocationDialog({ location, isDeleting, onCancel, onConfirm }: DeleteLocationDialogProps) {
+export function DeleteLocationDialog({
+  location,
+  isDeleting,
+  onCancel,
+  onConfirm,
+  fallbackFocusRef,
+}: DeleteLocationDialogProps) {
   return (
     <LocationDialog
       isOpen={location !== null}
       title="Confirmar eliminación de sede"
       closeLabel="Cancelar eliminación"
       onClose={onCancel}
+      fallbackFocusRef={fallbackFocusRef}
     >
       {location && (
         <div className="space-y-4 p-5">

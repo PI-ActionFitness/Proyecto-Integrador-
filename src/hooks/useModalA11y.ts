@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type RefObject } from "react";
+
+interface ModalA11yOptions {
+  // Destino del foco al cerrar si el elemento que abrió el diálogo ya no está en el DOM.
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
+}
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -16,6 +21,7 @@ function focusableIn(container: HTMLElement): HTMLElement[] {
 export function useModalA11y<T extends HTMLElement = HTMLDivElement>(
   isOpen: boolean,
   onClose: () => void,
+  { fallbackFocusRef }: ModalA11yOptions = {},
 ) {
   const ref = useRef<T>(null);
   const titleId = useId();
@@ -31,8 +37,11 @@ export function useModalA11y<T extends HTMLElement = HTMLDivElement>(
       const [first] = focusableIn(panel);
       (first ?? panel).focus();
     }
-    return () => previous?.focus();
-  }, [isOpen]);
+    return () => {
+      if (previous?.isConnected) previous.focus();
+      else fallbackFocusRef?.current?.focus();
+    };
+  }, [isOpen, fallbackFocusRef]);
 
   const onKeyDown = (event: KeyboardEvent<T>) => {
     if (event.key === "Escape") {
