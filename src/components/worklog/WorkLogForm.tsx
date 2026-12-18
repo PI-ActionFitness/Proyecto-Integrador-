@@ -8,6 +8,7 @@ import { EmployeeField } from "./EmployeeField";
 import { FeedbackBanner } from "./FeedbackBanner";
 import { HolidayBanner } from "./HolidayBanner";
 import { LocationField } from "./LocationField";
+import { ExtraDayToggle } from "./ExtraDayToggle";
 import { NovedadToggle } from "./NovedadToggle";
 import { OvertimeAlert } from "./OvertimeAlert";
 import { PartidoRestrictionAlert } from "./PartidoRestrictionAlert";
@@ -79,6 +80,16 @@ export function WorkLogForm({ employees, onLogCreated, prefill }: WorkLogFormPro
 
         {/* Detección Automática de Festivo o Domingo */}
         <HolidayBanner wl={wl} />
+
+        {/* Día extra: el salario no cubre las horas ordinarias de este turno */}
+        {wl.watchedShiftType !== "DESCANSO" && (
+          <ExtraDayToggle
+            value={Boolean(wl.watchedIsExtraDay)}
+            onChange={(v) => wl.setValue("isExtraDay", v)}
+            isHoliday={isHoliday}
+            date={watchedDate}
+          />
+        )}
 
         {/* Alerta de exceso de horas extras si supera las 2h diarias */}
         {preview &&

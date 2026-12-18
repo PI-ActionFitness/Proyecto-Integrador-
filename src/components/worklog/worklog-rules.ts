@@ -149,6 +149,7 @@ export function buildWorkLogRequestBody(
     endTime2: ctx.isPartido ? data.endTime2 : null,
     authorizedBy: data.authorizedBy.trim(),
     authorizedNovedad: data.authorizedNovedad,
+    isExtraDay: Boolean(data.isExtraDay),
     isHoliday: ctx.isHoliday,
   };
 }

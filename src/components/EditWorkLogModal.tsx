@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { ExtraDayToggle } from "@/components/worklog/ExtraDayToggle";
 import {
   X,
   Pencil,
@@ -42,6 +43,7 @@ export interface EditableWorkLog {
     endTime2?: string | null;
     locationId?: string | null;
     isHoliday?: boolean;
+    isExtraDay?: boolean;
     hoursWorked?: number;
     totalPayment?: number;
 }
@@ -69,6 +71,7 @@ export function EditWorkLogModal({
   const [endTime2, setEndTime2] = useState<string>("20:20");
   const [locationId, setLocationId] = useState<string>("");
   const [authorizeNovedad, setAuthorizeNovedad] = useState<boolean>(workLog?.shiftType === "PM");
+  const [isExtraDay, setIsExtraDay] = useState<boolean>(Boolean(workLog?.isExtraDay));
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,6 +84,7 @@ export function EditWorkLogModal({
       setEndTime2(workLog.endTime2 || "20:20");
       setLocationId(workLog.locationId || (locations[0]?.id ?? ""));
       setAuthorizeNovedad(workLog.shiftType === "PM");
+      setIsExtraDay(Boolean(workLog.isExtraDay));
       setError(null);
     }
   }, [workLog, locations]);
@@ -152,6 +156,8 @@ export function EditWorkLogModal({
           startTime2: isPartido ? startTime2 : null,
           endTime2: isPartido ? endTime2 : null,
           locationId: locationId || null,
+          authorizedNovedad: authorizeNovedad,
+          isExtraDay: isDescanso ? false : isExtraDay,
         }),
       });
 
@@ -380,6 +386,17 @@ export function EditWorkLogModal({
               ))}
             </select>
           </div>
+
+          {/* Día extra: el salario no cubre las horas ordinarias */}
+          {!isDescanso && (
+            <ExtraDayToggle
+              value={isExtraDay}
+              onChange={setIsExtraDay}
+              isHoliday={isHoliday}
+              date={workLog.date}
+              name="editIsExtraDay"
+            />
+          )}
 
           {/* Previsualización en Tiempo Real */}
           {preview && (

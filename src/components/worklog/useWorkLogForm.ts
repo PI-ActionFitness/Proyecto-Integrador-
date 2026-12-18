@@ -87,6 +87,7 @@ export function useWorkLogForm(
       endTime2: EXACT_SHIFTS.PARTIDO.endTime2 || "20:20",
       authorizedBy: DEFAULT_AUTHORIZER,
       authorizedNovedad: false,
+      isExtraDay: false,
     },
   });
 
@@ -101,6 +102,7 @@ export function useWorkLogForm(
   const watchedEndTime2 = watch("endTime2");
   watch("authorizedBy"); // Mantiene la suscripción original al campo (re-render al editarlo).
   const watchedAuthorizedNovedad = watch("authorizedNovedad");
+  const watchedIsExtraDay = watch("isExtraDay");
 
   // Cargar solo Sedes activas disponibles de la empresa
   useEffect(() => {
@@ -324,6 +326,7 @@ export function useWorkLogForm(
         type: "success",
         message: `¡Turno ${data.shiftType} registrado! Duración: ${resData.calculation.formattedDuration} | Total: $${resData.workLog.totalPayment.toLocaleString("es-CO")} COP`,
       });
+      setValue("isExtraDay", false); // Cada turno decide; no arrastrar la marca
       onLogCreated();
     } catch (err) {
       const msg = toUserErrorMessage(err);
@@ -359,6 +362,7 @@ export function useWorkLogForm(
     watchedDate,
     watchedShiftType,
     watchedAuthorizedNovedad,
+    watchedIsExtraDay,
     selectedEmployee,
     holidayStatus,
     isHoliday,

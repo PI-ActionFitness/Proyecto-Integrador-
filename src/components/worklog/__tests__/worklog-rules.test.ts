@@ -86,6 +86,7 @@ describe("buildWorkLogRequestBody", () => {
       endTime2: null,
       authorizedBy: "Gerencia",
       authorizedNovedad: false,
+      isExtraDay: false,
       isHoliday: false,
     });
   });
@@ -96,7 +97,7 @@ describe("buildWorkLogRequestBody", () => {
     expect(body.endTime1).toBe("00:00");
     expect(Object.keys(body)).toEqual([
       "employeeId", "locationId", "date", "shiftType", "startTime1", "endTime1",
-      "startTime2", "endTime2", "authorizedBy", "authorizedNovedad", "isHoliday",
+      "startTime2", "endTime2", "authorizedBy", "authorizedNovedad", "isExtraDay", "isHoliday",
     ]);
   });
 });

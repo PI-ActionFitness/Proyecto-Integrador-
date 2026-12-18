@@ -14,3 +14,4 @@ export * from "./WorkLogForm";
 export * from "./WorkLogFormHeader";
 export * from "./useWorkLogForm";
 export * from "./worklog-rules";
+export * from "./ExtraDayToggle";
