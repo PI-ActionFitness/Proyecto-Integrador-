@@ -1,0 +1,56 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { PrismaClient } from '../src/generated/prisma/client.js';
+import { hasTestDb } from './helpers/create-test-app.js';
+import { createTestPrisma, resetDatabase } from './helpers/test-prisma.js';
+
+// Simula los INSERT de la app Next, que no conoce companyId (D-07).
+describe.skipIf(!hasTestDb)('Compatibilidad con la app Next (integración)', () => {
+  let prisma: PrismaClient;
+  beforeAll(() => {
+    prisma = createTestPrisma();
+  });
+  afterAll(async () => {
+    await prisma.$disconnect();
+  });
+  beforeEach(async () => {
+    await resetDatabase(prisma);
+  });
+
+  it('INSERT sin companyId en las 7 tablas -> companyId NULL', async () => {
+    const sql = [
+      `INSERT INTO "Location"("id","name","costCenterCode","updatedAt") VALUES ('l1','CC Viva','075',now())`,
+      `INSERT INTO "Employee"("id","name","baseSalary","updatedAt") VALUES ('e1','Ana',1300000,now())`,
+      `INSERT INTO "User"("id","email","password","updatedAt") VALUES ('u1','legacy@x.co','$2b$x',now())`,
+      `INSERT INTO "WorkLog"("id","employeeId","date","shiftType","startTime1","endTime1","authorizedBy","hoursWorked","totalPayment","updatedAt") VALUES ('w1','e1',now(),'AM','06:00','14:00','x',8,1000,now())`,
+      `INSERT INTO "PayrollPeriod"("id","periodCode","year","month","periodType","updatedAt") VALUES ('p1','2026-12-Q1',2026,12,'Q1',now())`,
+      `INSERT INTO "AuditLog"("id","action","resource") VALUES ('a1','X','Y:1')`,
+      `INSERT INTO "AiAuditCache"("id","cacheKey","kind","inputHash","payload","updatedAt") VALUES ('c1','k','audit','h','{}',now())`,
+    ];
+    for (const s of sql) await prisma.$executeRawUnsafe(s);
+    for (const t of [
+      'User',
+      'Location',
+      'Employee',
+      'WorkLog',
+      'PayrollPeriod',
+      'AuditLog',
+      'AiAuditCache',
+    ]) {
+      const rows = await prisma.$queryRawUnsafe<{ companyId: string | null }[]>(
+        `SELECT "companyId" FROM "${t}"`,
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.companyId).toBeNull();
+    }
+  });
+
+  it('borrar una Company con filas asociadas falla por FK (Restrict)', async () => {
+    const c = await prisma.company.create({
+      data: { name: 'X', nit: '900123456', verificationDigit: 8 },
+    });
+    await prisma.location.create({
+      data: { name: 'S', costCenterCode: '1', companyId: c.id },
+    });
+    await expect(prisma.company.delete({ where: { id: c.id } })).rejects.toThrow();
+  });
+});

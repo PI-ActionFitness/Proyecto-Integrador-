@@ -1,0 +1,64 @@
+# memory2.md — Reportes diarios de uso de IA (backend Nomiflex)
+
+Un reporte por día y por integrante, el más reciente arriba, con la estructura de la plantilla del equipo. El registro técnico sigue en `memory.md`.
+
+---
+
+# Reporte Diario de Uso de IA — Santiago Otalora (Backend)
+**Fecha:** 2026-12-18
+**Herramienta:** Claude Code (CLI) con agentes propios (`.claude/agents/`)
+**Modelo usado:** Claude Opus 5.5 (sesión principal / orquestador); los agentes analista, implementador y revisor usan Sonnet según su definición
+
+---
+
+## 1. Tareas del día (Scrum)
+- [x] Análisis del proyecto actual (repo, ramas, documentación, Trello y backend Next) — informe de 15 secciones
+- [x] Plan del nuevo backend NestJS: decisiones D-01..D-08 (NestJS en `backend/`, Prisma 7 + PostgreSQL, `Company` + `companyId`, capas, BD actual, no tocar frontend)
+- [x] Crear la rama `feature/multi-tenant` desde `develop` (local)
+- [x] Adaptar los 4 agentes al proyecto: arquitecto, analista, implementador y revisor
+- [x] Sistema de seguimiento para dos integrantes (Santiago y Yesid): identificación al iniciar sesión, progreso individual, estado del equipo e historial
+- [x] Reglas de Git compartido: `pull --ff-only` al empezar y push al terminar (con confirmación)
+- [x] Eliminar los agentes viejos de RiwiTV en los que se basaron los nuevos
+- [x] HU-01 Registro de empresa: análisis → 8 decisiones → diseño (A-1..A-17, ADR-001 y ADR-002) → implementación → revisión 1 (cambios necesarios) → correcciones → revisión 2 **APROBADO (código)**
+- [ ] Pendiente: ejecutar pruebas de integración de HU-01 con BD PostgreSQL local
+- [ ] Pendiente: commit y push de `feature/multi-tenant`
+- [ ] Pendiente: mover la tarjeta HU-01 en Trello (sin acceso al tablero desde mi cuenta)
+
+## 2. Uso de IA — ¿Para qué la usé?
+| # | Prompt / Consulta | Objetivo | Resultado | ¿Verifiqué? |
+|---|-------------------|----------|-----------|-------------|
+| 1 | "FASE 0: analiza el proyecto sin modificar nada (repo, ramas, docs, Trello, backend)" | Entender el estado real antes de reconstruir | Informe con estado, reglas de negocio y 8+ hallazgos de seguridad del código anterior | ✅ Revisé el informe y tomé las decisiones de la Fase 2 |
+| 2 | "FASE 2: planifica el backend NestJS y adapta los 4 agentes del proyecto anterior" | Arquitectura y flujo de trabajo con IA | `backend/AGENTS.md`, plan, integración con frontend, 4 agentes | ✅ Elegí rama, carpeta, ORM y modelo multiempresa |
+| 3 | "FASE 3: sistema de seguimiento para Santiago y Yesid + inicio de la primera HU" | Trabajo en equipo sin perder contexto | Archivos de progreso, hook de inicio de sesión, reglas de Trello y Git | ✅ Definí las reglas de Trello (In Progress / Review) |
+| 4 | Agente analista sobre HU-01 | Criterios, reglas y riesgos de la HU | Análisis con 12 decisiones abiertas | ✅ Respondí las 8 principales (una distinta a la recomendada: correo duplicado con mensaje específico) |
+| 5 | Agente arquitecto sobre HU-01 | Diseño técnico por capas | Diseño con 17 decisiones, 2 ADRs, plan de 11 pasos | ✅ Aprobé el diseño; luego quité Docker porque ninguna HU lo pide |
+| 6 | Agente implementador sobre HU-01 | Código de la fundación y del registro de empresa | NestJS + Prisma, módulo `companies`, 61 pruebas unitarias, 37 de integración | ✅ Tests, lint y build verificados por el orquestador; ❌ integración sin ejecutar (falta BD) |
+| 7 | Agente revisor (2 revisiones) | Control de calidad y seguridad | R1: 2 bloqueantes (error 500 con cuerpo vacío, documentación no escrita); R2: aprobado | ✅ La IA del implementador reportó documentación que no existía: se detectó y corrigió |
+
+## 3. Archivos modificados
+- `backend/` (nuevo): `AGENTS.md`, `memory.md`, `docs/` (plan, integración frontend, ADR-001, ADR-002, expediente `hu/HU-01.md`, `development/` con el seguimiento), código NestJS en `src/`, `prisma/` (schema + migración aditiva `20261218120000_add_company_tenancy`), `test/`
+- `.claude/agents/backend-{arquitecto,analista,implementador,revisor}.md` y `.claude/settings.json` (hook de inicio de sesión)
+- Eliminados: `agents.md` y `docs/agentes/` (agentes viejos de RiwiTV, sin seguimiento en Git)
+- Commits: ninguno todavía · PR: ninguno · Rama: `feature/multi-tenant` (solo local)
+
+## 4. ¿Qué NO usé de la IA y por qué?
+- Decisiones de producto y arquitectura (registro público, datos fiscales, ORM, multiempresa, sin Docker): las tomé yo; la IA solo propuso opciones.
+- Base de datos real: la IA no se conectó ni aplicó migraciones; la migración se generó sin conexión y solo se aplicará con mi aprobación.
+- Trello: no se movió ninguna tarjeta con una cuenta que no fuera la mía.
+- Frontend: no se tocó (no tengo permitido modificarlo).
+- Credenciales: la IA no creó `.env` ni probó contraseñas del PostgreSQL local.
+
+## 5. Tiempo ahorrado (estimado)
+- (a completar por Santiago)
+
+## 6. Bloqueadores / pendientes
+- Mi cuenta de Trello conectada no ve el tablero Nomiflex: la tarjeta HU-01 sigue en Sprint Backlog.
+- Pruebas de integración de HU-01 sin ejecutar: falta crear `nomiflex_dev` y `nomiflex_test` en el PostgreSQL local y el `backend/.env`.
+- NIT y razón social reales de Action Fitness para asignar los datos actuales a su empresa.
+- Comunicar al equipo de frontend el ADR-002 (migraciones nuevas solo desde `backend/`).
+- Propuesta para HU-2.2: login con mecanismo de Google además del PIN (reCAPTCHA u OAuth), por confirmar y añadir a Trello.
+
+## 7. Próximos pasos (mañana)
+- Ejecutar las pruebas de integración de HU-01 y, si pasan, commit + push de `feature/multi-tenant` para que Yesid pueda trabajar.
+- Resolver el acceso a Trello y mover HU-01 a Review / Done.
+- Coordinar con Yesid la siguiente historia (HU-2.2 depende de HU-01).

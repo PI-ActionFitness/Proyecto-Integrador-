@@ -1,0 +1,217 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat = "esm"
+  runtime = "nodejs"
+  importFileExtension = "js"
+}
+
+enum Role {
+  COACH
+  COACH_PRO
+  ASEADOR
+  ASESOR
+}
+
+enum ShiftType {
+  AM
+  PM
+  PARTIDO
+  INTERMEDIO
+  DESCANSO
+}
+
+enum UserRole {
+  ADMIN
+  EMPLOYEE
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+}
+
+enum PeriodStatus {
+  EN_CURSO
+  CERRADA
+  PAGADA
+}
+
+model User {
+  id            String          @id @default(uuid())
+  email         String          @unique
+  password      String
+  securityPin   String?         // PIN de seguridad para Admin (hasheado con bcrypt)
+  role          UserRole        @default(EMPLOYEE)
+  status        UserStatus      @default(PENDING)
+  employeeId    String?         @unique
+  employee      Employee?       @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  closedPeriods PayrollPeriod[] @relation("UserClosedPeriods")
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  @@index([companyId])
+}
+
+model Location {
+  id             String     @id @default(uuid())
+  name           String     @unique
+  costCenterCode String     // ej. '075', '046', '062', '077'
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  employees      Employee[]
+  workLogs       WorkLog[]
+
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  @@index([companyId])
+}
+
+model Employee {
+  id             String     @id @default(uuid())
+  name           String
+  documentNumber String     @default("1000000000") // Cédula de ciudadanía
+  role           Role       @default(ASESOR)
+  baseSalary     Float
+  isActive       Boolean    @default(true)
+  locationId     String?
+  location       Location?  @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  user           User?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  workLogs       WorkLog[]
+
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  @@index([companyId])
+}
+
+model WorkLog {
+  id           String    @id @default(uuid())
+  employeeId   String
+  employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  locationId   String?
+  location     Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  date         DateTime
+  shiftType    ShiftType
+  startTime1   String    // Bloque 1 - Hora inicio
+  endTime1     String    // Bloque 1 - Hora fin
+  startTime2   String?   // Bloque 2 - Hora inicio (opcional para PARTIDO)
+  endTime2     String?   // Bloque 2 - Hora fin (opcional para PARTIDO)
+  authorizedBy String    // Persona que autoriza
+  updatedBy    String?   // Auditoría: correo del usuario que creó o modificó el turno
+  hoursWorked  Float     // Total horas en decimal
+  isHoliday    Boolean   @default(false)
+  isClosed     Boolean   @default(false) // Indica si la quincena está cerrada/bloqueada
+  totalPayment Float     // Total liquidado en COP
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([employeeId, date, startTime1])
+  @@index([employeeId, date])
+  @@index([date, locationId])
+
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  @@index([companyId])
+}
+
+model PayrollPeriod {
+  id            String       @id @default(uuid())
+  periodCode    String       @unique // ej. "2026-10-Q1", "2026-10-Q2"
+  year          Int
+  month         Int
+  periodType    String       // "Q1", "Q2"
+  status        PeriodStatus @default(EN_CURSO)
+  closedAt        DateTime?
+  closedById      String?
+  closedBy        User?        @relation("UserClosedPeriods", fields: [closedById], references: [id], onDelete: SetNull)
+  closedByEmail   String?      // Auditoría: correo del usuario que ejecutó el cierre
+  reopenedAt      DateTime?    // Auditoría: fecha de última reapertura
+  reopenedByEmail String?      // Auditoría: correo del admin que ejecutó la reapertura
+  paidAt          DateTime?    // Auditoría: fecha en que se marcó como pagada
+  paidByEmail     String?      // Auditoría: correo del usuario que marcó como pagada
+  notes           String?      // Observaciones de cierre contable
+  totalAmount   Float?       // Snapshot de total liquidado en la quincena
+  shiftsCount   Int?         // Snapshot cantidad de turnos liquidados
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([year, month, periodType])
+
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  @@index([companyId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?  // Correo o ID del usuario que realizó la acción
+  action    String   // ej. 'UPDATE_EMPLOYEE', 'UPDATE_WORKLOG', 'DELETE_WORKLOG', 'CLOSE_PERIOD'
+  resource  String   // ej. 'Employee:UUID', 'WorkLog:UUID'
+  oldValues Json?    // Snapshot previo
+  newValues Json?    // Snapshot nuevo
+  ipAddress String?  // Dirección IP de origen
+  createdAt DateTime @default(now())
+
+  @@index([resource])
+  @@index([userId])
+
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  @@index([companyId])
+}
+
+model AiAuditCache {
+  id        String   @id @default(uuid())
+  cacheKey  String   @unique
+  kind      String
+  inputHash String
+  payload   Json
+  expiresAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([kind])
+  @@index([expiresAt])
+
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  @@index([companyId])
+}
+
+enum TaxRegime {
+  RESPONSABLE_IVA
+  NO_RESPONSABLE_IVA
+  REGIMEN_SIMPLE
+  REGIMEN_ESPECIAL
+}
+
+model Company {
+  id                String     @id @default(uuid()) // identificador del tenant
+  name              String // razón social
+  nit               String     @unique // solo base, sin DV ni separadores
+  verificationDigit Int // DV módulo 11
+  address           String?
+  city              String?
+  phone             String?
+  taxRegime         TaxRegime?
+  isActive          Boolean    @default(true)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  users          User[]
+  locations      Location[]
+  employees      Employee[]
+  workLogs       WorkLog[]
+  payrollPeriods PayrollPeriod[]
+  auditLogs      AuditLog[]
+  aiAuditCaches  AiAuditCache[]
+}

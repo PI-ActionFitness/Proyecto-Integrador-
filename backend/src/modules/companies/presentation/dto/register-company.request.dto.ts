@@ -1,0 +1,133 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsDefined,
+  IsEmail,
+  IsIn,
+  IsObject,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+  Validate,
+  ValidatorConstraint,
+  type ValidatorConstraintInterface,
+  ValidateNested,
+} from 'class-validator';
+import { TAX_REGIMES, type TaxRegime } from '../../domain/tax-regime.js';
+
+/** bcrypt solo usa los primeros 72 bytes: se limita por bytes, no por caracteres. */
+@ValidatorConstraint({ name: 'maxBytes72' })
+class MaxBytes72 implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    return typeof value === 'string' && Buffer.byteLength(value, 'utf8') <= 72;
+  }
+}
+
+const trim = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.trim() : value;
+
+export class CompanyDataDto {
+  @ApiProperty({ example: 'Gimnasio Ejemplo S.A.S.', description: 'Razón social' })
+  @Transform(trim)
+  @IsString({ message: 'La razón social es obligatoria' })
+  @Length(2, 150, { message: 'La razón social debe tener entre 2 y 150 caracteres' })
+  name!: string;
+
+  @ApiProperty({ example: '900.123.456-8', description: 'NIT con dígito de verificación' })
+  @Transform(trim)
+  @IsString({ message: 'El NIT es obligatorio' })
+  @Matches(/^[0-9.\s]+-\s*[0-9]$/, { message: 'El NIT debe tener el formato 900123456-8' })
+  nit!: string;
+
+  @ApiPropertyOptional({ example: 'Calle 10 # 20-30' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString({ message: 'La dirección no es válida' })
+  @Length(1, 200, { message: 'La dirección debe tener entre 1 y 200 caracteres' })
+  address?: string;
+
+  @ApiPropertyOptional({ example: 'Barranquilla' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString({ message: 'La ciudad no es válida' })
+  @Length(1, 100, { message: 'La ciudad debe tener entre 1 y 100 caracteres' })
+  city?: string;
+
+  @ApiPropertyOptional({ example: '+573001234567' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.replace(/\s/g, '') : value,
+  )
+  @Matches(/^\+?[0-9]{7,15}$/, { message: 'El teléfono no es válido' })
+  phone?: string;
+
+  @ApiPropertyOptional({ enum: TAX_REGIMES })
+  @IsOptional()
+  @IsIn(TAX_REGIMES, { message: 'El régimen tributario no es válido' })
+  taxRegime?: TaxRegime;
+}
+
+export class AdminDataDto {
+  @ApiProperty({ example: 'dueno@ejemplo.co' })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsEmail({}, { message: 'El correo del administrador no es válido' })
+  @MaxLength(254, { message: 'El correo del administrador es demasiado largo' })
+  email!: string;
+
+  @ApiProperty({
+    description: '10 a 64 caracteres y máximo 72 bytes (UTF-8), con mayúscula, minúscula y número',
+  })
+  @IsString({ message: 'La contraseña es obligatoria' })
+  @Length(10, 64, { message: 'La contraseña debe tener entre 10 y 64 caracteres' })
+  @Validate(MaxBytes72, { message: 'La contraseña no puede superar 72 bytes' })
+  @Matches(/(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])/, {
+    message: 'La contraseña debe incluir mayúscula, minúscula y número',
+  })
+  password!: string;
+
+  @ApiProperty({ example: '4821', description: 'PIN de seguridad de 4 dígitos' })
+  @IsString({ message: 'El PIN es obligatorio' })
+  @Matches(/^[0-9]{4}$/, { message: 'El PIN debe tener exactamente 4 dígitos' })
+  pin!: string;
+}
+
+export class LocationDataDto {
+  @ApiProperty({ example: 'Sede Norte' })
+  @Transform(trim)
+  @IsString({ message: 'El nombre de la sede es obligatorio' })
+  @Length(2, 100, { message: 'El nombre de la sede debe tener entre 2 y 100 caracteres' })
+  name!: string;
+
+  @ApiProperty({ example: '001' })
+  @Transform(trim)
+  @IsString({ message: 'El código de centro de costos es obligatorio' })
+  @Matches(/^[A-Za-z0-9-]{1,20}$/, { message: 'El código de centro de costos no es válido' })
+  costCenterCode!: string;
+}
+
+export class RegisterCompanyRequestDto {
+  @ApiProperty({ type: CompanyDataDto })
+  @IsDefined({ message: 'Los datos de la empresa son obligatorios' })
+  @IsObject({ message: 'Los datos de la empresa deben ser un objeto' })
+  @ValidateNested()
+  @Type(() => CompanyDataDto)
+  company!: CompanyDataDto;
+
+  @ApiProperty({ type: AdminDataDto })
+  @IsDefined({ message: 'Los datos del administrador son obligatorios' })
+  @IsObject({ message: 'Los datos del administrador deben ser un objeto' })
+  @ValidateNested()
+  @Type(() => AdminDataDto)
+  admin!: AdminDataDto;
+
+  @ApiProperty({ type: LocationDataDto })
+  @IsDefined({ message: 'Los datos de la sede son obligatorios' })
+  @IsObject({ message: 'Los datos de la sede deben ser un objeto' })
+  @ValidateNested()
+  @Type(() => LocationDataDto)
+  location!: LocationDataDto;
+}

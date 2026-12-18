@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"try{process.stdout.write(require('fs').readFileSync(require('path').join(process.env.CLAUDE_PROJECT_DIR||'.','backend','docs','development','session-start.md'),'utf8'))}catch(e){}\""
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,2 @@
+prisma/migrations/**/*.sql text eol=lf
+prisma/migrations/**/*.toml text eol=lf

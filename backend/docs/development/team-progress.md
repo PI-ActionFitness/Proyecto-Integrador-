@@ -1,0 +1,57 @@
+# Progreso del equipo backend
+
+Última actualización: 2026-12-18 · Rama: `feature/multi-tenant` (publicada en `origin` el 2026-12-18)
+
+## Integrantes
+
+| Integrante | Trello | Git (identidad conocida) | Archivo |
+|---|---|---|---|
+| Santiago Otalora | `santiagootalora5` | `Otalora010` | `santiago-progress.md` |
+| Yesid Palacio | `yesidpalacio` | (por registrar en su primera sesión) | `yesid-progress.md` |
+
+La distribución de historias la deciden los integrantes; aquí solo se registra lo decidido.
+
+## Estado por historia (backend)
+
+Verificado en Trello el 2026-12-18. En Trello ambos integrantes figuran como miembros de todas las tarjetas del sprint: el **responsable real** es el registrado aquí.
+
+| HU | Lista Trello | Responsable | Fase del flujo | Inicio | Última actualización |
+|---|---|---|---|---|---|
+| HU-01 Registro de empresa | Sprint Backlog (sin mover: falta acceso Trello) | Santiago Otalora | revisión 2 APROBADA (código); falta test:int, commit/push y mover en Trello | 2026-12-18 | 2026-12-18 |
+| HU-2.2 Auth y seguridad Super Admin | Sprint Backlog | — | sin iniciar | — | — |
+| HU-3.1 Sedes y centros de costos | Sprint Backlog | — | sin iniciar | — | — |
+| HU-05 Gestión de colaboradores | Sprint Backlog | — | sin iniciar | — | — |
+| HU-06 Registro y validación de turnos | Sprint Backlog | — | sin iniciar | — | — |
+| HU-07 Motor de cálculo CST | Sprint Backlog | — | sin iniciar | — | — |
+| HU-08 Cierre de quincena y auditoría | Sprint Backlog | — | sin iniciar | — | — |
+| HU-9.1 Detección de anomalías | Sprint Backlog | — | sin iniciar | — | — |
+| HU-04 Usuarios, invitaciones y roles | Product Backlog | — | sin iniciar | — | — |
+| HU-10.1 Resumen ejecutivo IA | Product Backlog | — | sin iniciar | — | — |
+| HU-11.1 Asistente IA | Product Backlog | — | sin iniciar | — | — |
+
+Fases: sin iniciar → análisis → diseño → implementación → revisión → correcciones → lista para Done → Done.
+
+## Dependencias
+
+| HU | Depende de | Motivo |
+|---|---|---|
+| HU-01 | Fundación técnica (incluida en HU-01) | No existe aún el proyecto NestJS |
+| HU-2.2 | HU-01 | Necesita `Company` y el modelo de usuarios por empresa |
+| HU-04 | HU-2.2 | Necesita autenticación y roles |
+| HU-3.1 | HU-2.2 | Sedes por empresa requieren identidad y `companyId` en el token |
+| HU-05 | HU-3.1 | Colaborador asociado a sede |
+| HU-07 | Fundación técnica; decisión E2.2 para la liquidación final | El dominio de cálculo puede portarse antes |
+| HU-06 | HU-05, HU-07 | Turnos usan colaborador, sede y cálculo |
+| HU-08 | HU-06, HU-07 | Cierre sobre turnos liquidados |
+| HU-9.1 / 10.1 / 11.1 | HU-08 | Analizan períodos y nómina |
+
+## Trabajo sin integrar / riesgo de conflictos
+
+- **Aviso para Yesid (A-17):** no empezar a implementar ninguna HU hasta que la base técnica de HU-01 (Santiago) esté commiteada y publicada en `origin/feature/multi-tenant`; crea `package.json`, `schema.prisma`, `app.module.ts` y `common/`.
+
+- Santiago: todo commiteado y publicado en `origin/feature/multi-tenant` (2026-12-18). Yesid ya puede hacer pull.
+
+## Inconsistencias detectadas
+
+- Ninguna HU de backend está en `To Do`; todas están en `Sprint Backlog` o `Product Backlog`.
+- La conexión MCP de Trello estaba autenticada como **Maryuris Aragón** (2026-12-18). Santiago conectó su cuenta (`santiagootalora5`) el 2026-12-18, pero esa conexión **no tiene acceso al tablero Nomiflex** (solo ve su tablero personal). HU-01 no se ha movido a In Progress: sincronización pendiente.
