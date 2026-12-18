@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const ConsolidatedQuerySchema = z.object({
-  year: z.coerce.number().int("Año inválido").min(2020, "Año inválido").max(2100, "Año inválido"),
-  month: z.coerce.number().int("Mes inválido").min(1, "Mes inválido").max(12, "Mes inválido"),
+  year: z.coerce.number({ error: "Año inválido" }).int("Año inválido").min(2020, "Año inválido").max(2100, "Año inválido"),
+  month: z.coerce.number({ error: "Mes inválido" }).int("Mes inválido").min(1, "Mes inválido").max(12, "Mes inválido"),
   period: z.enum(["ALL", "Q1", "Q2"], { error: "Periodo inválido" }),
   locationId: z.string().optional(),
   role: z.string().optional(),

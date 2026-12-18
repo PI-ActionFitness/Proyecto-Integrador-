@@ -75,13 +75,19 @@ describe("GET /api/admin/consolidated", () => {
   it("returns 400 for month=13", async () => {
     const res = await GET(request("year=2026&month=13"));
     expect(res.status).toBe(400);
-    expect(typeof (await res.json()).error).toBe("string");
+    expect((await res.json()).error).toBe("Mes inválido");
   });
 
   it("returns 400 for year=abc", async () => {
     const res = await GET(request("year=abc&month=12"));
     expect(res.status).toBe(400);
-    expect(typeof (await res.json()).error).toBe("string");
+    expect((await res.json()).error).toBe("Año inválido");
+  });
+
+  it("returns 400 for month=abc", async () => {
+    const res = await GET(request("year=2026&month=abc"));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Mes inválido");
   });
 
   it("returns 400 for an invalid period", async () => {
