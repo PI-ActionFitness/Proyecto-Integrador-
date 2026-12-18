@@ -39,6 +39,7 @@ export interface EmployeeMetric {
     authorizedBy: string;
     hoursWorked: number;
     isHoliday: boolean;
+    isExtraDay?: boolean;
     isClosed?: boolean;
     totalPayment: number;
     supplementaryPayment?: number;
