@@ -2,11 +2,16 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import {
+  checkAccount,
+  needsRevalidation,
+  SESSION_MAX_AGE_SECONDS,
+} from "@/lib/auth-revalidation";
 
 export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60, // 30 días
+    maxAge: SESSION_MAX_AGE_SECONDS,
   },
   pages: {
     signIn: "/login",
@@ -26,12 +31,6 @@ export const authOptions: NextAuthOptions = {
 
         const identifier = String(credentials.email).trim();
         const pin = credentials.pin ? String(credentials.pin).trim() : "";
-
-        // Si la tabla de usuarios está vacía, sembramos automáticamente cuentas iniciales
-        const userCount = await prisma.user.count();
-        if (userCount === 0) {
-          await seedInitialUsers();
-        }
 
         let user = null;
 
@@ -82,17 +81,12 @@ export const authOptions: NextAuthOptions = {
             throw new Error("Código de Seguridad (PIN) requerido para Administrador");
           }
 
-          // Si el usuario admin en la base de datos no tiene PIN aún, lo inicializamos con "2828"
-          let storedPin = user.securityPin;
-          if (!storedPin) {
-            storedPin = await bcrypt.hash("2828", 10);
-            await prisma.user.update({
-              where: { id: user.id },
-              data: { securityPin: storedPin },
-            });
+          // Sin PIN configurado no hay acceso: nunca se asigna uno por defecto (C1).
+          if (!user.securityPin) {
+            throw new Error("Tu cuenta de administrador no tiene código de seguridad configurado. Contacta al soporte técnico");
           }
 
-          const isPinValid = await bcrypt.compare(pin, storedPin);
+          const isPinValid = await bcrypt.compare(pin, user.securityPin);
           if (!isPinValid) {
             throw new Error("PIN de seguridad incorrecto");
           }
@@ -117,7 +111,25 @@ export const authOptions: NextAuthOptions = {
         token.role = user.role;
         token.employeeId = user.employeeId;
         token.companyId = user.companyId ?? "default";
+        token.checkedAt = Date.now();
+        return token;
       }
+
+      // Revalidación periódica (C2): un error aquí hace que NextAuth borre la cookie de sesión.
+      const now = Date.now();
+      if (!needsRevalidation(token.checkedAt, now)) return token;
+
+      const account = await prisma.user.findUnique({
+        where: { id: token.id },
+        select: { role: true, status: true, employeeId: true, employee: { select: { isActive: true } } },
+      });
+      const check = checkAccount(account);
+      if (!check.ok) {
+        throw new Error(`Sesión revocada: ${check.reason}`);
+      }
+      token.role = check.role;
+      token.employeeId = check.employeeId;
+      token.checkedAt = now;
       return token;
     },
     async session({ session, token }) {
@@ -132,79 +144,3 @@ export const authOptions: NextAuthOptions = {
   },
   secret: process.env.NEXTAUTH_SECRET,
 };
-
-/**
- * Función para sembrar usuarios iniciales con contraseñas seguras hasheadas
- */
-export async function seedInitialUsers() {
-  try {
-    const adminPassword = await bcrypt.hash("admin123", 10);
-    const adminPin = await bcrypt.hash("2828", 10);
-    const employeePassword = await bcrypt.hash("empleado123", 10);
-
-    // 1. Crear o asegurar empleados existentes
-    let coach = await prisma.employee.findFirst({ where: { role: "COACH" } });
-    if (!coach) {
-      coach = await prisma.employee.create({
-        data: {
-          name: "Milton Daniel Escamilla",
-          documentNumber: "1127595941",
-          role: "COACH",
-          baseSalary: 1750905,
-        },
-      });
-    }
-
-    let aseador = await prisma.employee.findFirst({ where: { role: "ASEADOR" } });
-    if (!aseador) {
-      aseador = await prisma.employee.create({
-        data: {
-          name: "María Elena Gómez",
-          documentNumber: "1140892341",
-          role: "ASEADOR",
-          baseSalary: 1600000,
-        },
-      });
-    }
-
-    // 2. Crear o actualizar Administrador (Gerente) con PIN "2828" hasheado
-    await prisma.user.upsert({
-      where: { email: "admin@actionfitness.com" },
-      update: {
-        securityPin: adminPin,
-      },
-      create: {
-        email: "admin@actionfitness.com",
-        password: adminPassword,
-        securityPin: adminPin,
-        role: "ADMIN",
-      },
-    });
-
-    // 3. Crear Usuario Empleado Coach
-    await prisma.user.upsert({
-      where: { email: "coach.juan@actionfitness.com" },
-      update: {},
-      create: {
-        email: "coach.juan@actionfitness.com",
-        password: employeePassword,
-        role: "EMPLOYEE",
-        employeeId: coach.id,
-      },
-    });
-
-    // 4. Crear Usuario Empleada Aseadora
-    await prisma.user.upsert({
-      where: { email: "aseo.maria@actionfitness.com" },
-      update: {},
-      create: {
-        email: "aseo.maria@actionfitness.com",
-        password: employeePassword,
-        role: "EMPLOYEE",
-        employeeId: aseador.id,
-      },
-    });
-  } catch (error) {
-    console.error("Error al sembrar usuarios iniciales:", error);
-  }
-}

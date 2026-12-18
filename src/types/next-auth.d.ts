@@ -28,5 +28,7 @@ declare module "next-auth/jwt" {
     role: "ADMIN" | "EMPLOYEE" | "SUPER_ADMIN";
     employeeId?: string | null;
     companyId?: string | null;
+    // Última verificación del usuario en la base (ms); ver auth-revalidation.ts
+    checkedAt?: number;
   }
 }
