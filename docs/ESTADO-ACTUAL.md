@@ -38,3 +38,4 @@ Rama `frontend` (incluye `integration/locations-to-frontend`, que se conserva). 
 7. Emojis previos en `PeriodStatusBanner`, `PayrollPeriodControlBar`, `BulkEmployeeUploadModal` y `register` (Etapa 4).
 
 Detalle: `docs/baseline/2026-12-16-auditoria-baseline.md` y `docs/architecture/componentes.md`.
+Trello: cambios pendientes de aplicar en `docs/audits/frontend/2026-12-18-trello-sync.md` (el conector no estaba autorizado).

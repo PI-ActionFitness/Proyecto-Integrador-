@@ -18,18 +18,18 @@
 
 | Endpoint | Métodos | Acceso | Propósito |
 |---|---|---|---|
-| `/api/auth/[...nextauth]` | GET/POST | Público | NextAuth Credentials; sesión JWT (30 días). |
-| `/api/auth/change-password` | POST | Sesión | Cambia contraseña validando la actual (mín. 6 caracteres). |
+| `/api/auth/[...nextauth]` | GET/POST | Público | NextAuth Credentials; sesión JWT de 12 h revalidada contra la base cada 5 min (desde 2026-12-18). |
+| `/api/auth/change-password` | POST | Sesión | Cambia contraseña validando la actual (Zod; mín. 8 caracteres; distinta de la actual) y quita `mustChangePassword`. |
 | `/api/register` | POST | Público (rate limit) | Registro público: crea `Employee` + `User` `EMPLOYEE`/`PENDING` en transacción; asigna salario por rol (`COACH`/`COACH_PRO`) y sede por defecto. |
 | `/api/locations` | GET | Sesión (vía `src/proxy.ts`; el handler no revalida) | Lista sedes; ejecuta `ensureLocationsSeeded()` para sembrar las sedes oficiales. Defensa en profundidad pendiente. |
 | `/api/employees` | GET/POST | GET: sesión (empleado solo su perfil); POST: `ADMIN` | Lista/crea empleados; `POST` restringe roles en esta fase. |
 | `/api/work-logs` | GET/POST | Sesión | GET: `EMPLOYEE` forzado a su `employeeId`; ADMIN ve todo (sin paginar). POST: Zod `WorkLogSchema`, festivo en servidor, valida reglas/solapes/horas extra, calcula y persiste. |
-| `/api/work-logs/[id]` | PUT/DELETE | PUT: solo `ADMIN`; DELETE: `ADMIN` o dueño | Bloqueo `403` si la quincena está `CERRADA`/`PAGADA`; PUT recalcula (sin Zod ni todas las validaciones del POST: C4/E2.3); ambos auditan. |
+| `/api/work-logs/[id]` | PUT/DELETE | PUT: solo `ADMIN`; DELETE: `ADMIN` o dueño | Bloqueo `403` si la quincena está `CERRADA`/`PAGADA`; PUT con Zod y las mismas reglas que el POST (`isExtraDay`, `authorizedNovedad`); ambos auditan. |
 | `/api/export` | GET | Sesión | Exporta turnos a Excel (`.xlsx`); para `EMPLOYEE` ignora `employeeId` externo y exporta solo lo propio. |
 | `/api/admin/consolidated` | GET | `ADMIN` | Consolidado mensual/quincenal; filtros `year`, `month`, `period=ALL\|Q1\|Q2`, `locationId`, `role`. Devuelve empleados, métricas y turnos; métricas recalculadas desde turnos. |
 | `/api/admin/pending-users` | GET | `ADMIN` | Lista usuarios `PENDING` con su `Employee`. |
 | `/api/admin/approve-user` | POST | `ADMIN` | Pasa `User` a `ACTIVE` y asegura `baseSalary` (transacción); puede actualizar salario. |
-| `/api/admin/employees/[id]` | GET/PATCH | `ADMIN` | Perfil 360 + métricas; PATCH edita empleado/usuario, activa/desactiva o `resetPassword` (deja contraseña = cédula; deuda C6/E1.3). Registra auditoría. |
+| `/api/admin/employees/[id]` | GET/PATCH | `ADMIN` | Perfil 360 + métricas; PATCH edita empleado/usuario, activa/desactiva o `resetPassword` (cédula como temporal + `mustChangePassword`; solo el usuario vinculado; audita `RESET_PASSWORD`). |
 | `/api/admin/close-period` | GET/POST | `ADMIN` | GET estado/métricas de la quincena; POST acciones `CLOSE` (default), `REOPEN`, `PAY`. |
 | `/api/payroll-periods/[id]/pay` | POST | `ADMIN` | Marca `PAGADA` una quincena `CERRADA` (camino duplicado de pago: I1/E2.6). |
 | `/api/admin/bulk-import-employees` | POST | `ADMIN` | Importación masiva desde Excel: recibe archivo compatible, procesa primera hoja, crea/actualiza empleados y usuarios por fila y devuelve resumen de éxitos/errores. |
@@ -132,3 +132,12 @@ Consulta la [auditoría API y seguridad](../audits/backend/2026-12-17-api-securi
 - Las operaciones sensibles usan la sesión server-side y nunca confían en `employeeId`, `role` o estado de período enviados por el cliente.
 - La autorización actual no incluye multitenancy (single-tenant Action Fitness).
 - Extender Zod a todos los inputs y crear servicios/repositorios + `requireSession`/`requireRole` son deudas E3.1/E3.2.
+
+## Cambios verificados el 2026-12-18 (`frontend @ 11b1782`)
+
+- `GET/POST /api/locations` y `PATCH/DELETE /api/locations/[id]`: CRUD de sedes (HU-3.1). El GET valida sesión; reglas: nombre y código únicos, 409 al borrar una sede con empleados o turnos, no se desactiva ni borra la última sede activa.
+- `POST/PUT /api/work-logs`: aceptan `isExtraDay`. Los errores de validación devuelven el primer mensaje legible (antes, con Zod 4, se devolvía el JSON del error).
+- `GET /api/admin/consolidated`: cada turno incluye `supplementaryPayment` y cada empleado `metrics.supplementary` (lo que se paga encima del salario, de `src/lib/payroll`).
+- `GET /api/admin/export-quincena-excel`: resumen y hoja por empleado calculados con `settlePeriod`; columna nueva de auxilio de movilidad; el detalle diario muestra el valor bruto del turno, rotulado como tal.
+- `POST /api/ai/audit-period` y `POST /api/ai/explain-payslip`: integrados desde `develop`. Sin claves de proveedor usan respuestas simuladas, marcadas en la interfaz. La explicación usa `settlePeriod`.
+- **Bloqueo por contraseña temporal:** con `mustChangePassword`, toda API salvo `/api/auth/*` responde 403 (`src/proxy.ts`, `src/lib/password-gate.ts`).

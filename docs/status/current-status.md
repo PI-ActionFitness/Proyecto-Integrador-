@@ -90,3 +90,30 @@ Hallazgos priorizados registrados en [auditoría API y seguridad](../audits/back
 - 🟢 `GET /api/locations` depende del proxy para autenticación, sin comprobación dentro del handler.
 
 No se modificó código de aplicación ni se ejecutaron tests/lint/typecheck/build.
+
+## Actualización 2026-12-18 — verificación local
+
+**Referencia:** `frontend @ 11b1782` (local; 42 commits por delante de `origin/frontend`, push pendiente desde la terminal del equipo).
+**Ejecutado en esta sesión:** `npx tsc --noEmit` (0 errores), `npx eslint .` (0 errores, 22 avisos), `npx vitest run` (214 tests en 31 archivos), `next build` (correcto). Pruebas de punta a punta contra PostgreSQL en Docker con `curl` y navegador.
+
+### Integrado en `frontend`
+
+- `feature/locations-management` y, con ella, `develop`, `ai-integration-po`, `admin-shift-status-view` y `employee-dashboard-ux` (fast-forward; no se borró ninguna rama). Queda fuera `feature/login-super-admin-ui`.
+- Migraciones versionadas: `1_locations_and_ai_cache` (marcada como aplicada: la base real ya la tenía por `db push`), `2_worklog_extra_day` y `3_user_must_change_password` (aplicadas en la base real; `migrate diff` sin diferencias).
+
+### Resuelto
+
+- **E2.2 / C3 — liquidación única** en `src/lib/payroll`. Tabla quincenal, desprendible, PDF, Excel multihoja, explicación IA y tarjeta "Nómina estimada" usan el mismo cálculo. Verificado a mano y de punta a punta: neto del coach en la Q2 de diciembre 2026 = $1.205.341 en Excel, tabla y desprendible.
+- **E2.3 / C4 / SEC-06:** el PUT de turnos aplica las mismas reglas que el POST (`src/lib/worklog-rules.ts`).
+- **E1.1 / C1 / SEC-01:** sin autoseed ni PIN por defecto.
+- **E1.2 / C2 / SEC-03:** sesión de 12 h revalidada contra la base cada 5 min.
+- **E1.3 / C6:** reinicio con la cédula como contraseña temporal y cambio obligatorio (`/cambiar-contrasena`).
+- **HU-3.2:** `/admin/locations` integrada en el marco de la app; `GET /api/locations` valida sesión en el handler (SEC-08).
+- **Salarios:** los dos empleados bajo el mínimo 2026 subieron a $1.750.905 (auditado, `prisma/adjust-salaries.ts`).
+
+### Pendiente
+
+- Push de `frontend`.
+- 1 de enero de 2027: incremento anual de salarios (`npm run db:adjust-salaries -- --mode=annual --year=2027 --apply`).
+- SEC-02 parcial: la importación masiva aún crea usuarios con la cédula como contraseña **sin** marcar el cambio obligatorio.
+- SEC-04 (rate limit compartido), SEC-05 (cierre transaccional), E1.4–E1.6, E2.5 (foto de la liquidación al cerrar) y el ADR de multitenancy (E5.1; hoy `companyId = "default"` en todas las sesiones).

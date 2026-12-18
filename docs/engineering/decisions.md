@@ -58,7 +58,11 @@ Este documento contiene acuerdos aprobados que **no deben revertirse ni modifica
 - **Decisión:** Los componentes se organizan por carpeta funcional (`shell`, `payslip`, `payroll`, `worklog`, `admin`) con el patrón: lógica pura testeada → hook → subcomponentes → orquestador delgado + barril `index.ts`. Todo export con nombre salvo archivos de convención de Next y `src/proxy.ts`.
 - **Red de seguridad:** `src/components/__tests__/characterization.test.tsx` compara HTML con snapshot de `PaySlipModal`, `QuincenalPayrollView` y `WorkLogForm` (fecha congelada). Si un cambio de estilo/cálculo rompe el snapshot: revisar el diff y, si es intencional, regenerar con `npx vitest run -u src/components/__tests__`.
 
-## 11. Dos Liquidaciones Coexistentes (Decisión Temporal)
+## 11. Liquidación Única (2026-12-18; reemplaza la decisión temporal de dos liquidaciones)
+- **Decisión:** `src/lib/payroll` (`computeShiftPay`, `computePeriodSupplements`, `settlePeriod`) es la única fuente de cálculo de la liquidación para tabla, desprendible, PDF, Excel, IA y tarjeta "Nómina estimada". Con salario fijo, encima del básico solo se pagan recargos, horas extra y las horas ordinarias de los días extra. Reglas en [reglas de negocio §7](../product/business-rules.md).
+- **Verificación:** cálculo a mano y prueba de punta a punta (neto Q2 dic-2026 del coach $1.205.341 en todas las salidas).
+
+### Histórico: dos liquidaciones coexistentes (decisión temporal, superada)
 - **Decisión:** Mientras se define la fuente única de cálculo en servidor (E2.2), se mantienen separadas y aisladas:
   - `computeSettlement` (desprendible): básico + recargo nocturno + dominical/festivo + incapacidad, con mínimo legal; días de transporte editables.
   - `computePayrollRows` (tabla quincenal): básico + pago total de turnos + `calculateTransportAllowance` por 15 días.
@@ -73,3 +77,15 @@ Este documento contiene acuerdos aprobados que **no deben revertirse ni modifica
 ## 13. Accesibilidad de Interacción (Modales y Notificaciones)
 - **Decisión:** Todo modal usa `useModalA11y` (`role="dialog"`, `aria-modal`, `aria-labelledby`, foco atrapado, cierre con Escape y devolución del foco al cerrar). Las notificaciones (`ToastProvider`) se anuncian a lectores de pantalla con región `aria-live`. Los botones de solo icono deben tener `aria-label` y objetivo táctil mínimo de 24 px.
 - **Motivo:** Cumplir WCAG 2.2 (2.1.2, 2.4.3, 4.1.3, 2.5.8) tras la auditoría visual 2026-12-16 (V2, V3 y V4 parcial resueltos).
+
+## 14. Día Extra por Turno (2026-12-18)
+- **Decisión:** `WorkLog.isExtraDay` (selector en el registro y la edición de turnos). Falso: el salario cubre las horas ordinarias y se paga solo el recargo. Verdadero: también se pagan las horas ordinarias (1,00×). El cambio queda en la auditoría del PUT.
+
+## 15. Horas Extra (2026-12-18)
+- **Decisión:** cuentan desde la 8.ª hora después del inicio del turno. Diurna 1,25×, nocturna 1,75×; en domingo/festivo se suma el recargo dominical. Pendiente de confirmar con asesor el criterio de suma.
+
+## 16. Salarios 2027 (2026-12-18)
+- **Decisión:** dos pasos. Ya aplicado: salarios bajo el mínimo 2026 → $1.750.905. El 1 de enero de 2027: incremento con la variación del mínimo para todos (mínimo → $1.927.746; COACH_PRO $2.200.000 → $2.422.199). No se cambia antes porque `baseSalary` no tiene fecha de vigencia y diciembre se pagaría con el salario 2027.
+
+## 17. Contraseña Temporal y Sesiones (2026-12-18)
+- **Decisión:** el reinicio deja la cédula como contraseña temporal y marca `User.mustChangePassword`; hasta cambiarla, `proxy.ts` redirige las páginas a `/cambiar-contrasena` y responde 403 a las API. Mínimo 8 caracteres y distinta de la actual. Sesión JWT de 12 h revalidada contra la base cada 5 min. Sin autoseed ni PIN por defecto.

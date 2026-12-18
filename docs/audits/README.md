@@ -9,3 +9,7 @@ Las auditorías son registros fechados de una revisión concreta. Cada una debe 
 - `backend/`: revisiones estáticas de API, autorización y seguridad.
 
 No editar una auditoría antigua para hacerla coincidir con el estado actual. Crear una nueva revisión cuando cambie el código o el alcance.
+
+## Registro
+
+- 2026-12-18 — [Sincronización Trello ↔ código](./frontend/2026-12-18-trello-sync.md): estado por tarjeta tras E2.2, E2.3 y E1.1–E1.3.

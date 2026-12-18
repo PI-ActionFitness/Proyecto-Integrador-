@@ -63,21 +63,24 @@ El proxy es una defensa de navegación; toda API sensible vuelve a validar sesi�
 ## Manejo de credenciales
 
 - Contraseñas y PIN almacenados con `bcryptjs`.
-- Sesiones con JWT firmado con `NEXTAUTH_SECRET`, `maxAge` 30 días.
+- Sesiones con JWT firmado con `NEXTAUTH_SECRET`, `maxAge` 12 h. Cada 5 min (o al llamar `update()`) se releen rol, estado y `mustChangePassword`; una cuenta inactiva, pendiente o borrada pierde la sesión (desde 2026-12-18).
 - Identificador con `@` busca por `email`; sin `@` busca `Employee.documentNumber` (vía `findFirst`, deuda E1.5).
 - Cuentas `PENDING` (con mensaje "en revisión por la Gerencia"), `INACTIVE` y empleados con `isActive = false` quedan bloqueados.
+
+- Reinicio por la gerencia: la cédula queda como contraseña temporal y `mustChangePassword = true`. Hasta cambiarla, `proxy.ts` redirige las páginas a `/cambiar-contrasena` y responde 403 a las API.
+- Sin autoseed ni PIN por defecto: un ADMIN sin PIN no puede entrar.
 
 No incluir contraseñas, PIN reales ni valores de conexión en documentación, issues o capturas.
 
 ## Riesgos confirmados en la revalidación actual
 
-- 🔴 **SEC-01:** seed automático con credenciales demo (`admin123`, `empleado123`, PIN `2828`) y fallback del PIN a `2828`; posible ADMIN sembrado como `PENDING` e incapaz de iniciar sesión.
-- 🔴 **SEC-02:** importación masiva crea usuarios `ACTIVE` con contraseña igual a la cédula; `resetPassword` también usa la cédula.
-- 🟠 **SEC-03:** JWT de 30 días sin revalidar estado/rol en la base de datos.
+- ✅ *(Resuelto 2026-12-18)* 🔴 **SEC-01:** seed automático con credenciales demo (`admin123`, `empleado123`, PIN `2828`) y fallback del PIN a `2828`; posible ADMIN sembrado como `PENDING` e incapaz de iniciar sesión.
+- 🟡 *(Parcial 2026-12-18: el reinicio obliga a cambiarla; la importación masiva no)* 🔴 **SEC-02:** importación masiva crea usuarios `ACTIVE` con contraseña igual a la cédula; `resetPassword` también usa la cédula.
+- ✅ *(Resuelto 2026-12-18)* 🟠 **SEC-03:** JWT de 30 días sin revalidar estado/rol en la base de datos.
 - 🟠 **SEC-04:** rate limit en memoria no compartido entre instancias y confianza en `x-forwarded-for`.
 - 🟠 **SEC-05:** cierre/pago del período y bloqueo de turnos no están dentro de una misma transacción; hay lógica duplicada de pago.
-- 🟠 **SEC-06:** PUT de turnos no replica el esquema y validaciones del POST.
-- 🟢 **SEC-08:** `/api/locations` depende del proxy para autenticación; añadir defensa en profundidad dentro del handler.
+- ✅ *(Resuelto 2026-12-18)* 🟠 **SEC-06:** PUT de turnos no replica el esquema y validaciones del POST.
+- ✅ *(Resuelto 2026-12-18)* 🟢 **SEC-08:** `/api/locations` depende del proxy para autenticación; añadir defensa en profundidad dentro del handler.
 
 ## Riesgos heredados (requieren revalidación)
 
