@@ -1,7 +1,8 @@
 "use client";
 
+import { currentLegalYear, getLegalParameters } from "@/lib/legal-parameters";
 import React, { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { UserPlus, X, Users, CreditCard, MapPin } from "lucide-react";
 import { EmployeeSchema, EmployeeFormData } from "@/lib/validations";
@@ -30,22 +31,29 @@ export function NewEmployeeModal({
   const toast = useToast();
   const [activeLocations, setActiveLocations] = useState<ActiveLocation[]>([]);
 
+  // Salario por defecto: mínimo legal del año en curso (hora de Colombia), editable.
+  const legalYear = currentLegalYear();
+  const minimumSalary = getLegalParameters(legalYear).smmlv;
+
   const {
     register,
     handleSubmit,
     reset,
     setValue,
     formState: { errors, isSubmitting },
+    control,
   } = useForm<EmployeeFormData>({
     resolver: zodResolver(EmployeeSchema),
     defaultValues: {
       name: "",
       documentNumber: "",
       role: "COACH",
-      baseSalary: 1750000,
+      baseSalary: minimumSalary,
       locationId: "",
     },
   });
+
+  const watchedSalary = Number(useWatch({ control, name: "baseSalary" })) || 0;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -177,8 +185,14 @@ export function NewEmployeeModal({
                 errors.baseSalary ? "border-red-500 focus:ring-red-200" : "border-slate-300 focus:ring-blue-500"
               }`}
             />
-            {errors.baseSalary && (
+            {errors.baseSalary ? (
               <p className="text-red-500 text-[11px] mt-1 font-semibold">{errors.baseSalary.message}</p>
+            ) : (
+              <p className={`text-[11px] mt-1 ${watchedSalary < minimumSalary ? "text-alert font-semibold" : "text-ink-3"}`}>
+                {watchedSalary < minimumSalary
+                  ? `Por debajo del mínimo legal ${legalYear} ($${minimumSalary.toLocaleString("es-CO")}). Solo es válido para jornada parcial.`
+                  : `Mínimo legal ${legalYear}: $${minimumSalary.toLocaleString("es-CO")}. Puedes ajustarlo.`}
+              </p>
             )}
           </div>
 
