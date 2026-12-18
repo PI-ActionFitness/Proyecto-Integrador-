@@ -30,6 +30,24 @@ export function emptyShiftMinutes(): ShiftMinutes {
   };
 }
 
+// Horas extra: 1.25x diurna, 1.75x nocturna; en domingo/festivo se suma el recargo (no se multiplica).
+export function overtimePayFromMinutes(
+  hourlyRate: number,
+  m: Pick<ShiftMinutes, "overtimeDay" | "overtimeNight" | "overtimeDayHoliday" | "overtimeNightHoliday">,
+  holidayMultiplier: number,
+): number {
+  const holidaySurcharge = holidayMultiplier - PAYROLL_CONSTANTS.REGULAR_MULTIPLIER;
+  const day = PAYROLL_CONSTANTS.OVERTIME_DAY_MULTIPLIER;
+  const night = PAYROLL_CONSTANTS.OVERTIME_NIGHT_MULTIPLIER;
+  return (
+    (hourlyRate / 60) *
+    (m.overtimeDay * day +
+      m.overtimeNight * night +
+      m.overtimeDayHoliday * (day + holidaySurcharge) +
+      m.overtimeNightHoliday * (night + holidaySurcharge))
+  );
+}
+
 export interface ShiftCalculationResult {
   minutes: ShiftMinutes;
   hourlyRate: number;
@@ -376,16 +394,16 @@ export function calculateShiftWithTimes(
 
   const regularPayment = regularDayPayment + regularNightPayment;
 
-  // Horas extra: 1.25x diurna, 1.75x nocturna; en domingo/festivo se suma el recargo (no se multiplica).
-  const holidaySurchargeRate = holidayMultiplier - PAYROLL_CONSTANTS.REGULAR_MULTIPLIER;
-  const otDay = PAYROLL_CONSTANTS.OVERTIME_DAY_MULTIPLIER;
-  const otNight = PAYROLL_CONSTANTS.OVERTIME_NIGHT_MULTIPLIER;
-  const overtimePayment =
-    (hourlyRate / 60) *
-    (otDayMinutes * otDay +
-      otNightMinutes * otNight +
-      otDayHolidayMinutes * (otDay + holidaySurchargeRate) +
-      otNightHolidayMinutes * (otNight + holidaySurchargeRate));
+  const overtimePayment = overtimePayFromMinutes(
+    hourlyRate,
+    {
+      overtimeDay: otDayMinutes,
+      overtimeNight: otNightMinutes,
+      overtimeDayHoliday: otDayHolidayMinutes,
+      overtimeNightHoliday: otNightHolidayMinutes,
+    },
+    holidayMultiplier,
+  );
 
   const totalPayment = Math.round(regularPayment + overtimePayment);
 
