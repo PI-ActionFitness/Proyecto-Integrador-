@@ -214,7 +214,8 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
     const json = await response.json();
 
     expect(response.status).toBe(400);
-    expect(json.error).toBeDefined();
+    // Debe ser el mensaje legible de la primera regla, no el JSON del error de Zod.
+    expect(json.error).toBe("Debes seleccionar un colaborador");
   });
 
   it("5) Bloqueo de doble registro (Race Condition P2002): debe retornar HTTP 400 controlado", async () => {

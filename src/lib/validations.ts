@@ -34,6 +34,20 @@ export const WorkLogSchema = z.object({
 
 export type WorkLogFormData = z.infer<typeof WorkLogSchema>;
 
+// Edición de un turno (PUT): todo opcional; lo que no llega se toma del turno guardado.
+export const WorkLogUpdateSchema = WorkLogSchema.pick({
+  shiftType: true,
+  startTime1: true,
+  endTime1: true,
+  startTime2: true,
+  endTime2: true,
+  locationId: true,
+  authorizedNovedad: true,
+})
+  .partial()
+  // null en locationId quita la sede del turno (así lo envía EditWorkLogModal).
+  .extend({ locationId: z.string().nullable().optional() });
+
 export const LocationCreateSchema = z.object({
   name: z
     .string({ message: "El nombre de la sede es obligatorio" })

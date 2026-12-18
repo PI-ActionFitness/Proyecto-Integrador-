@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { calculateShiftWithTimes } from "@/lib/calculations";
 import { isPeriodClosedForDate } from "@/lib/payroll-period-utils";
 import { logAudit } from "@/lib/audit";
 import { isShiftType } from "@/lib/enum-guards";
+import { WorkLogUpdateSchema } from "@/lib/validations";
+import { evaluateWorkLog, firstZodMessage, workLogDayBounds } from "@/lib/worklog-rules";
 
 export async function DELETE(
   request: Request,
@@ -112,15 +113,11 @@ export async function PUT(
       );
     }
 
-    const body = await request.json();
-    const {
-      shiftType = workLog.shiftType,
-      startTime1 = workLog.startTime1,
-      endTime1 = workLog.endTime1,
-      startTime2 = workLog.startTime2,
-      endTime2 = workLog.endTime2,
-      locationId = workLog.locationId,
-    } = body;
+    const parsed = WorkLogUpdateSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: firstZodMessage(parsed.error) }, { status: 400 });
+    }
+    const input = parsed.data;
 
     const employee = await prisma.employee.findUnique({
       where: { id: workLog.employeeId },
@@ -130,35 +127,47 @@ export async function PUT(
       return NextResponse.json({ error: "Empleado no encontrado" }, { status: 404 });
     }
 
+    const shiftType = input.shiftType ?? workLog.shiftType;
     if (!isShiftType(shiftType)) {
       return NextResponse.json({ error: "Tipo de turno inválido" }, { status: 400 });
     }
 
-    const isDescanso = shiftType === "DESCANSO";
-    const s1 = isDescanso ? "00:00" : (startTime1 || "00:00");
-    const e1 = isDescanso ? "00:00" : (endTime1 || "00:00");
-    const s2 = isDescanso ? null : (shiftType === "PARTIDO" ? startTime2 : null);
-    const e2 = isDescanso ? null : (shiftType === "PARTIDO" ? endTime2 : null);
+    // Si cambia el tipo y no llegan horas, se usan las del tipo nuevo, no las guardadas.
+    const keepStoredTimes = input.shiftType === undefined || input.shiftType === workLog.shiftType;
+    const fromStored = <T,>(value: T) => (keepStoredTimes ? value : null);
 
-    const calculation = calculateShiftWithTimes(
-      employee.baseSalary,
-      s1,
-      e1,
-      s2,
-      e2,
-      workLog.isHoliday,
-      false, // Sin cruce de festivo al día siguiente (comportamiento previo; ver C4/E2.3)
-      workLog.date
+    const { startOfDay, endOfDay } = workLogDayBounds(workLog.date);
+    const sameDayShifts = (
+      await prisma.workLog.findMany({
+        where: { employeeId: workLog.employeeId, date: { gte: startOfDay, lte: endOfDay } },
+      })
+    ).filter((log) => log.id !== id);
+
+    const evaluation = evaluateWorkLog(
+      {
+        employee,
+        date: workLog.date,
+        shiftType,
+        startTime1: input.startTime1 ?? fromStored(workLog.startTime1),
+        endTime1: input.endTime1 ?? fromStored(workLog.endTime1),
+        startTime2: input.startTime2 ?? fromStored(workLog.startTime2),
+        endTime2: input.endTime2 ?? fromStored(workLog.endTime2),
+        authorizedNovedad: input.authorizedNovedad ?? workLog.authorizedBy?.includes("Novedad") ?? false,
+      },
+      sameDayShifts,
     );
+    if (!evaluation.ok) {
+      return NextResponse.json({ error: evaluation.error }, { status: 400 });
+    }
+    const { times, calculation, isHoliday } = evaluation;
+    const locationId = input.locationId !== undefined ? input.locationId : workLog.locationId;
 
     const updated = await prisma.workLog.update({
       where: { id },
       data: {
         shiftType,
-        startTime1: s1,
-        endTime1: e1,
-        startTime2: s2,
-        endTime2: e2,
+        ...times,
+        isHoliday,
         locationId: locationId || null,
         hoursWorked: calculation.hoursWorked,
         totalPayment: calculation.totalPayment,
