@@ -4,6 +4,8 @@ Más reciente arriba. Solo se añaden entradas; nunca se editan ni borran.
 Formato: `AAAA-MM-DD HH:MM (America/Bogota) — <Integrante> — <tipo> — <HU|—> — <descripción>`
 Tipos: `sesión`, `trello`, `análisis`, `diseño`, `implementación`, `revisión`, `pruebas`, `git`, `decisión`, `setup`.
 
+- 2026-12-18 — Santiago Otalora — decisión — — — El protocolo de inicio solo se activa si el usuario dice que es del backend; el resto del equipo (frontend) trabaja con normalidad. Actualizados `session-start.md`, README §2 y `AGENTS.md` §10.
+- 2026-12-18 — Santiago Otalora — sesión — — — Inicio de sesión (Santiago). Pull sin cambios. Inconsistencia: `santiago-progress.md` dice "Commits: ninguno" pero existe `bb22d39`. Trello MCP no conectado en esta sesión.
 - 2026-12-18 — Santiago Otalora — git — HU-01 — Commit de todo el trabajo del día en `feature/multi-tenant` y primer push a `origin` (autorizado por Santiago). Sin pull previo: la rama no existía en el remoto y `origin/develop` seguía en dd24524.
 - 2026-12-18 — Santiago Otalora — setup — — — Reporte diario de uso de IA creado en `backend/memory2.md` (plantilla del equipo).
 - 2026-12-18 — Santiago Otalora — revisión — HU-01 — Revisión 2: APROBADO (código). Pendiente para Done: test:int con BD local, commit/push, Trello. `AGENTS.md` §2 actualizado sin Docker.

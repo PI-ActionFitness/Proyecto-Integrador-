@@ -1,5 +1,6 @@
-[Protocolo backend Nomiflex — inyectado por el hook SessionStart]
-Si la sesión va a trabajar en el backend (backend/), ANTES de cualquier otra acción pregunta exactamente:
+[Protocolo backend Nomiflex — inyectado por el hook SessionStart; solo aplica al equipo backend]
+Por defecto actúa con normalidad: NO preguntes quién es el usuario ni menciones este protocolo. El equipo de frontend y cualquier otra persona trabajan sin este procedimiento.
+Actívalo SOLO cuando el usuario diga explícitamente que es del backend (p. ej. "soy del backend", "soy de la parte del backend"). Entonces, antes de cualquier otra acción, pregunta exactamente:
 "¿Quién va a trabajar en el backend hoy?
 1. Santiago Otalora.
 2. Yesid."

@@ -20,7 +20,8 @@ Regla de oro: **cada integrante solo escribe en su propio archivo de progreso.**
 
 ## 2. Protocolo de inicio de sesión
 
-1. Preguntar exactamente: **"¿Quién va a trabajar en el backend hoy? 1. Santiago Otalora. 2. Yesid."** No hacer nada más hasta tener respuesta.
+0. **Activación (decisión de Santiago, 2026-12-18):** el protocolo solo se aplica cuando el usuario dice explícitamente que es del backend ("soy del backend"). Si no lo dice, Claude actúa con normalidad y no pregunta quién es: el equipo de frontend no pasa por este procedimiento.
+1. Tras la activación, preguntar exactamente: **"¿Quién va a trabajar en el backend hoy? 1. Santiago Otalora. 2. Yesid."** No hacer nada más hasta tener respuesta.
    (`git config user.name` puede servir de pista, nunca de sustituto de la respuesta.)
 2. **Pull obligatorio antes de trabajar** (regla de Santiago, 2026-12-18), justo después de identificar al integrante:
    - `git branch --show-current` (debe ser `feature/multi-tenant`; si no, avisar y no cambiar de rama sin confirmación) y `git status`.

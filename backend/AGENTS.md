@@ -265,7 +265,7 @@ cierres no transaccionales, validaciones distintas entre crear y editar, búsque
 ## 10. Equipo y seguimiento (dos integrantes)
 
 - Integrantes: **Santiago Otalora** y **Yesid Palacio**. Comparten la rama `feature/multi-tenant`; nadie asigna historias salvo ellos.
-- Toda sesión empieza identificando al integrante y recuperando su contexto: procedimiento completo en `backend/docs/development/README.md` (inyectado al inicio por el hook `SessionStart` de `.claude/settings.json`).
+- Cuando el usuario dice que es del backend ("soy del backend"), la sesión empieza identificando al integrante y recuperando su contexto: procedimiento completo en `backend/docs/development/README.md` (inyectado al inicio por el hook `SessionStart` de `.claude/settings.json`).
 - Estado por HU y responsable: `backend/docs/development/team-progress.md` (única tabla de estado). Historial individual: `santiago-progress.md` / `yesid-progress.md`. Actividad: `history-log.md`.
 - Cada integrante solo escribe en su propio archivo de progreso. Los movimientos de Trello los hace el orquestador según el README §4; los agentes no escriben en Trello.
 
