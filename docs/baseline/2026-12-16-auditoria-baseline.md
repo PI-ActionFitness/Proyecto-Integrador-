@@ -169,7 +169,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 ### Etapa 1 — Seguridad crítica
 - [x] E1.1 Eliminar el autoseed y el PIN por defecto (C1). 2026-12-18: `authorize` ya no crea usuarios ni asigna PIN; un ADMIN sin PIN es rechazado. Verificado antes en la base real: 1 ADMIN, con PIN. El alta inicial queda en `prisma db seed` (con credenciales fijas: ver E1.6)
 - [x] E1.2 Revalidar estado y rol en el callback `jwt` y reducir `maxAge` (C2). 2026-12-18: `maxAge` 12 h; cada 5 min se relee rol y estado (`src/lib/auth-revalidation.ts`); cuenta inactiva, pendiente, borrada o con empleado inactivo → sesión revocada (NextAuth 4.24 borra la cookie si `jwt` lanza). El middleware (`proxy.ts`) solo decodifica el token: la página puede cargar, pero las API devuelven 401
-- [ ] E1.3 Restablecimiento con contraseña temporal y cambio obligatorio (C6)
+- [x] E1.3 Restablecimiento con contraseña temporal y cambio obligatorio (C6). 2026-12-18: la cédula queda como temporal (decisión del usuario) con `User.mustChangePassword`; `proxy.ts` redirige a `/cambiar-contrasena` y las API responden 403 hasta cambiarla; sin búsqueda por `email contains`; reinicio auditado; mínimo 8 caracteres. **C6 resuelto**
 - [ ] E1.4 Mensajes de login genéricos; rate limit persistente o bloqueo por cuenta (I4, I5)
 - [ ] E1.5 `documentNumber` único (limpiar duplicados antes)
 - [ ] E1.6 Quitar datos personales reales del seed (I9); revisar `.env` (I10)
@@ -179,7 +179,8 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
   - Pendiente fuera del código: subir en la base a $1.927.746 los salarios de quienes ganan el mínimo, desde el 01-01-2027
   - Decisión conservada: entre el 01-07-2025 y el 30-06-2026 la ley fijaba 1.80x, pero se mantiene 1.90x para no alterar lo ya liquidado
 - [ ] E2.1 Tabla de parámetros legales con fecha de vigencia (C5)
-- [ ] E2.2 Módulo de dominio `payroll` en el servidor como única fuente de cálculo, con tests de desprendibles de referencia (C3). Confirmado al dividir: `computeSettlement` (desprendible) y `computePayrollRows` (tabla) dan netos distintos para el mismo empleado (IBC, transporte y mínimo legal calculados distinto); ambas ya están aisladas y con tests
+- [x] E2.2 Módulo de dominio `payroll` en el servidor como única fuente de cálculo, con tests de desprendibles de referencia (C3). Confirmado al dividir: `computeSettlement` (desprendible) y `computePayrollRows` (tabla) dan netos distintos para el mismo empleado (IBC, transporte y mínimo legal calculados distinto); ambas ya están aisladas y con tests
+  - 2026-12-18: `src/lib/payroll` (`computeShiftPay`, `computePeriodSupplements`, `settlePeriod`). Salario fijo: encima del básico solo se pagan recargos, horas extra (desde la 8.ª hora del turno; nocturna 1,75×; en festivo se suman recargos) y las horas ordinarias de los turnos marcados como día extra (`WorkLog.isExtraDay`). La tabla, el desprendible, el PDF, el Excel, la explicación IA y la tarjeta "Nómina estimada" usan el mismo módulo. Verificado a mano y de punta a punta: neto Q2 dic-2026 del coach $1.205.341 en Excel, tabla y desprendible. Pendiente E2.5: persistir la liquidación al cerrar
   - Medido el 2026-12-17: la tabla cuenta dos veces las horas ordinarias de personal con salario fijo (+23 % en el caso de prueba) y el desprendible omite el pago de horas extra salvo ajuste manual. **Pendiente de decisión** de la gerencia o asesor laboral: fórmula correcta y tratamiento del dominical (1.90x completo o solo el recargo para salario fijo)
 - [x] E2.3 El PUT de turnos usa el mismo cálculo y validaciones que el POST (C4). 2026-12-18: reglas y cálculo en `src/lib/worklog-rules.ts`, compartido por POST y PUT; el PUT excluye el propio turno de solapes y acumulado diario, recalcula festivo y recargo del día siguiente. 9 tests nuevos del PUT. Corregido además el mensaje de error de Zod 4 (antes devolvía el JSON del error)
 - [x] E2.7 La fecha por defecto del formulario de turnos se calculaba en UTC: desde las 19:00 hora Colombia proponía el día siguiente. `src/lib/colombia-time.ts` (UTC−5) para el formulario, el año legal en curso y los valores por defecto de la exportación quincenal
@@ -220,6 +221,7 @@ Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 | Fecha | Cambio |
 |---|---|
 | 2026-12-16 | Baseline inicial |
+| 2026-12-18 | E2.2 cerrada (**C3 resuelto** salvo persistencia, E2.5) y E1.3 cerrada (**C6 resuelto**). Migraciones `2_worklog_extra_day` y `3_user_must_change_password`. Salarios bajo el mínimo 2026 ajustados en la base real con `prisma/adjust-salaries.ts` (auditado); el incremento 2027 queda listo para el 1 de enero |
 | 2026-12-18 | E1.1 y E1.2 cerradas (**C1 y C2 resueltos**): sin autoseed ni PIN por defecto; sesión de 12 h revalidada cada 5 min. Probado con `curl` contra Postgres en Docker |
 | 2026-12-18 | E2.3 cerrada (**C4 resuelto**). `useModalA11y` devuelve el foco a un respaldo si el disparador salió del DOM. Código integrado alineado con el sistema visual (tonos reasignados, sin emojis ni degradado en la IA, exportaciones con nombre) |
 | 2026-12-18 | E0.1 en curso: rama `integration/locations-to-frontend`. HU-3.1/HU-3.2 (sedes), HU-09/HU-11 (IA) y paneles de turnos integrados; migración `1_locations_and_ai_cache`. Hallazgo: la base real tenía esos cambios por `db push` sin migración |

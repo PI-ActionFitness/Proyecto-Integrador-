@@ -43,7 +43,15 @@ Cada carpeta de funcionalidad sigue el mismo patrón:
 | `lib/enum-guards.ts` | `isRole`, `isShiftType`: validan entrada externa contra los enums de Prisma |
 | `hooks/useModalA11y.ts` | Diálogo accesible: rol, título, Escape, foco atrapado y devuelto. Todo modal nuevo debe usarlo |
 
-## Cálculos de nómina: dos liquidaciones distintas (C3)
+## Cálculos de nómina: una sola liquidación (E2.2)
+
+Desde el 2026-12-18 todas las salidas usan `src/lib/payroll`:
+
+- `computeShiftPay(baseSalary, turno)`: lo que el turno paga **encima del salario fijo**. Incluye recargo nocturno (35 %), recargo dominical/festivo (multiplicador − 1), horas extra y, si `isExtraDay`, las horas ordinarias (1,00×).
+- `computePeriodSupplements`: suma exacta por concepto y redondeo a pesos una vez por concepto.
+- `settlePeriod`: básico, suplementarios, transporte, movilidad, ajustes manuales, IBC con mínimo proporcional, salud, pensión y neto. El desprendible pasa sus campos editables como `overrides`; la tabla y el Excel usan los valores por defecto, así que sin ajustes coinciden.
+
+### Histórico: dos liquidaciones distintas (C3, resuelto)
 
 | Función | Dónde se usa | IBC | Transporte |
 |---|---|---|---|

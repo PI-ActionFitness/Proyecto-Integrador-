@@ -21,15 +21,21 @@ Rama `frontend` (incluye `integration/locations-to-frontend`, que se conserva). 
   - Revisados los 25 avisos de lint: ninguno esconde un fallo funcional. Queda una carrera menor en `EmployeeProfile360Modal` (sin cancelar peticiones al cambiar de empleado).
   - Verificado: 171 tests, typecheck, lint 0 errores, build.
 
+- **2026-12-18 (tarde): fórmulas, salarios y contraseñas.**
+  - E2.2: una sola liquidación (`src/lib/payroll`) para tabla, desprendible, PDF, Excel, IA y tarjeta "Nómina estimada". Selector "Día extra" por turno. Horas extra desde la 8.ª hora del turno.
+  - Alta de empleado: salario por defecto = mínimo legal del año en curso, editable.
+  - Salarios: los 2 bajo el mínimo 2026 subieron a $1.750.905 en la base real (auditado). Script `npm run db:adjust-salaries`.
+  - E1.3: contraseña temporal = cédula con cambio obligatorio al entrar (`/cambiar-contrasena`).
+  - Verificado: 214 tests, build, y de punta a punta contra Docker.
+
 ## Pendiente (en orden)
-1. Push de `frontend` a `origin/frontend` y avisar a Milton Escamilla: su rama quedó absorbida.
-2. **E2.2 — decisión del usuario:** unificar la liquidación. La tabla quincenal paga dos veces las horas ordinarias del salario fijo y el desprendible omite las horas extra.
-3. Subir en la base los salarios del mínimo a $1.927.746 desde el 01-01-2027 (acción en la app).
-4. Push (usar `git push origin <rama>:<rama>`: el upstream local de `frontend` apunta a `origin/main`).
-5. 🔴 `companyId = "default"` en toda sesión: el aislamiento entre empresas de las rutas de sedes e IA no es real. Requiere ADR de multitenancy (E5.1) antes de HU-01/HU-2.2.
-6. Integrar `feature/login-super-admin-ui` (2 commits, solo interfaz), que depende de HU-2.2.
-7. Emojis previos a la integración en `PeriodStatusBanner`, `PayrollPeriodControlBar`, `BulkEmployeeUploadModal` y `register` (Etapa 4).
-8. Resto del roadmap: Etapa 1 (seguridad), E2.4–E2.6, Etapa 5.
+1. **Migraciones 2 y 3 en Supabase** (`npx prisma migrate deploy`): aditivas; el código actual las necesita.
+2. **1 de enero de 2027:** `npm run db:adjust-salaries -- --mode=annual --year=2027` (simular) y luego con `--apply`. Sube el mínimo a $1.927.746 y el COACH_PRO de $2.200.000 a $2.422.199. Está bloqueado antes de esa fecha y no se puede aplicar dos veces.
+3. Push de `frontend` (desde la terminal del usuario: `git push origin frontend:frontend`).
+4. Confirmar con el asesor laboral: auxilio de movilidad para todos ($119.278/quincena), recargos sumados en horas extra festivas, y si "completar turno" y "monta" son salariales.
+5. 🔴 `companyId = "default"`: ADR de multitenancy (E5.1) antes de HU-01/HU-2.2.
+6. E1.4 (mensajes de login genéricos, límite de intentos persistente), E1.5 (cédula única), E1.6 (seed sin datos reales).
+7. E2.5: guardar la liquidación al cerrar la quincena; los montos de turnos individuales que se muestran en otras vistas siguen siendo el valor bruto.
+8. Emojis previos en `PeriodStatusBanner`, `PayrollPeriodControlBar`, `BulkEmployeeUploadModal` y `register` (Etapa 4).
 
 Detalle: `docs/baseline/2026-12-16-auditoria-baseline.md` y `docs/architecture/componentes.md`.
-Estado de Trello frente al código: `docs/audits/2026-12-17-trello-vs-codigo.md` (anterior a esta integración).
