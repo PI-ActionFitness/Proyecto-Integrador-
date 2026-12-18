@@ -135,7 +135,9 @@ describe("salario por defecto de colaboradores nuevos", () => {
   it("SMMLV del año y COACH_PRO nunca por debajo del mínimo", () => {
     expect(getBaseSalaryByRole("COACH", 2026)).toBe(1_750_905);
     expect(getBaseSalaryByRole("ASESOR", 2027)).toBe(SMMLV_2027);
-    expect(getBaseSalaryByRole("COACH_PRO", 2027)).toBe(2_200_000);
+    // Decisión 2026-12-18: COACH_PRO sube cada año con la variación del mínimo.
+    expect(getBaseSalaryByRole("COACH_PRO", 2026)).toBe(2_200_000);
+    expect(getBaseSalaryByRole("COACH_PRO", 2027)).toBe(Math.round(2_200_000 * (SMMLV_2027 / 1_750_905)));
     expect(getBaseSalaryByRole("", 2027)).toBe(SMMLV_2027);
   });
 });

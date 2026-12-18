@@ -71,12 +71,18 @@ export const AUXILIO_TRANSPORTE_MENSUAL = 249_095;
 export const AUXILIO_TRANSPORTE_QUINCENAL = 124_548; // Math.round(249_095 / 2) = 124_548
 
 // Salario base por rol para colaboradores nuevos: el SMMLV del año, salvo COACH_PRO.
+// COACH_PRO: 2.200.000 en 2026, ajustado cada año con la variación del mínimo.
 export const COACH_PRO_BASE_SALARY = 2_200_000;
+const COACH_PRO_BASE_YEAR = 2026;
 
 export function getBaseSalaryByRole(role: string, year: number = currentLegalYear()): number {
   const clean = role ? (role.toUpperCase().trim() as RoleValue) : "COACH";
   const smmlv = getLegalParameters(year).smmlv;
-  return clean === "COACH_PRO" ? Math.max(COACH_PRO_BASE_SALARY, smmlv) : smmlv;
+  if (clean !== "COACH_PRO") return smmlv;
+  const scaled = Math.round(
+    COACH_PRO_BASE_SALARY * (smmlv / getLegalParameters(COACH_PRO_BASE_YEAR).smmlv),
+  );
+  return Math.max(scaled, smmlv);
 }
 
 // Sedes de Action Fitness Barranquilla y Centros de Costo

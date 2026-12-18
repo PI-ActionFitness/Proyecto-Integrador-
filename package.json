@@ -13,7 +13,8 @@
     "postinstall": "prisma generate",
     "db:reset-demo": "npx tsx prisma/reset-demo.ts",
     "backup": "bash scripts/backup-db.sh",
-    "restore": "bash scripts/restore-db.sh"
+    "restore": "bash scripts/restore-db.sh",
+    "db:adjust-salaries": "tsx prisma/adjust-salaries.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",
