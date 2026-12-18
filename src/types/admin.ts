@@ -23,6 +23,7 @@ export interface EmployeeMetric {
     totalHoursWorked: number;
     totalOvertimeHours: number;
     totalHolidayHours: number;
+    totalNightHours?: number;
     totalPayment: number;
     supplementary?: number;
     shiftsCount: number;

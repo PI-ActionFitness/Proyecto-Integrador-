@@ -2,14 +2,24 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { calculateDetailedShiftHours } from "@/lib/calculations";
-import { isNextDayHolidayOrSunday } from "@/lib/constants";
-import { computeShiftPay } from "@/lib/payroll";
+import { z } from "zod";
+import { computePeriodSupplements, computeShiftPay } from "@/lib/payroll";
+import { firstZodMessage } from "@/lib/worklog-rules";
 import type { Prisma } from "@/generated/prisma/client";
 import { isRole } from "@/lib/enum-guards";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+const ConsolidatedQuerySchema = z.object({
+  year: z.coerce.number().int("Año inválido").min(2020, "Año inválido").max(2100, "Año inválido"),
+  month: z.coerce.number().int("Mes inválido").min(1, "Mes inválido").max(12, "Mes inválido"),
+  period: z.enum(["ALL", "Q1", "Q2"], { error: "Periodo inválido" }),
+  locationId: z.string().optional(),
+  role: z.string().optional(),
+});
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export async function GET(request: Request) {
   try {
@@ -23,14 +33,20 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const now = new Date();
-    const year = parseInt(searchParams.get("year") || String(now.getFullYear()), 10);
-    const month = parseInt(searchParams.get("month") || String(now.getMonth() + 1), 10); // 1-12
-    const rawLocationId = searchParams.get("locationId");
-    const rawRole = searchParams.get("role");
-    const period = searchParams.get("period") || "ALL"; // "ALL" (mes completo), "Q1", "Q2"
-
-    const locationId = rawLocationId?.trim();
-    const role = rawRole?.trim();
+    // Parámetros ausentes toman el mes actual y periodo completo.
+    const parsed = ConsolidatedQuerySchema.safeParse({
+      year: searchParams.get("year") || String(now.getFullYear()),
+      month: searchParams.get("month") || String(now.getMonth() + 1),
+      period: searchParams.get("period") || "ALL",
+      locationId: searchParams.get("locationId") ?? undefined,
+      role: searchParams.get("role") ?? undefined,
+    });
+    if (!parsed.success) {
+      return NextResponse.json({ error: firstZodMessage(parsed.error) }, { status: 400 });
+    }
+    const { year, month, period } = parsed.data;
+    const locationId = parsed.data.locationId?.trim();
+    const role = parsed.data.role?.trim();
 
     // Rango de fechas según el período (Mes completo, Q1: 1-15, Q2: 16-fin)
     const isQ1 = period === "Q1";
@@ -120,43 +136,9 @@ export async function GET(request: Request) {
     const consolidated = employees.map((emp) => {
       const logs = emp.workLogs;
 
-      let totalHoursWorked = 0;
-      let totalOvertimeHours = 0;
-      let totalHolidayHours = 0;
       let totalPayment = 0;
-      let supplementary = 0;
-
-      for (const l of logs) {
-        totalHoursWorked += l.hoursWorked;
-        totalPayment += l.totalPayment;
-        supplementary += computeShiftPay(emp.baseSalary, l).supplementary;
-
-        const isNextDayHoliday = isNextDayHolidayOrSunday(l.date);
-        const breakdown = calculateDetailedShiftHours(
-          l.startTime1,
-          l.endTime1,
-          l.shiftType === "PARTIDO" ? l.startTime2 : null,
-          l.shiftType === "PARTIDO" ? l.endTime2 : null,
-          Boolean(l.isHoliday),
-          isNextDayHoliday
-        );
-
-        const shiftOvertime =
-          (breakdown.extraDayHours || 0) +
-          (breakdown.extraNightHours || 0) +
-          (breakdown.extraHolidayDayHours || 0) +
-          (breakdown.extraHolidayNightHours || 0);
-
-        totalOvertimeHours += shiftOvertime;
-
-        const shiftHoliday =
-          (breakdown.holidayDayHours || 0) +
-          (breakdown.holidayNightHours || 0) +
-          (breakdown.extraHolidayDayHours || 0) +
-          (breakdown.extraHolidayNightHours || 0);
-
-        totalHolidayHours += shiftHoliday;
-      }
+      for (const l of logs) totalPayment += l.totalPayment;
+      const sup = computePeriodSupplements(emp.baseSalary, logs);
 
       return {
         employee: {
@@ -172,12 +154,13 @@ export async function GET(request: Request) {
           user: emp.user,
         },
         metrics: {
-          totalHoursWorked: Math.round(totalHoursWorked * 100) / 100,
-          totalOvertimeHours: Math.round(totalOvertimeHours * 100) / 100,
-          totalHolidayHours: Math.round(totalHolidayHours * 100) / 100,
+          totalHoursWorked: round2(sup.hoursWorked),
+          totalOvertimeHours: round2(sup.overtimeHours),
+          totalHolidayHours: round2(sup.holidayHours),
+          totalNightHours: round2(sup.nightHours),
           totalPayment: Math.round(totalPayment),
           // Lo que se paga encima del salario fijo (recargos, extras, días extra).
-          supplementary: Math.round(supplementary),
+          supplementary: sup.supplementary,
           shiftsCount: logs.length,
         },
         workLogs: logs.map((l) => ({
