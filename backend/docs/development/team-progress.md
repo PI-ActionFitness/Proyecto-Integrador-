@@ -55,4 +55,5 @@ Fases: sin iniciar → análisis → diseño → implementación → revisión �
 ## Inconsistencias detectadas
 
 - Ninguna HU de backend está en `To Do`; todas están en `Sprint Backlog` o `Product Backlog`.
+- Trello: desde 2026-12-19 Santiago mueve sus tarjetas manualmente; este archivo registra la lista indicada por él.
 - La conexión MCP de Trello estaba autenticada como **Maryuris Aragón** (2026-12-18). Santiago conectó su cuenta (`santiagootalora5`) el 2026-12-18, pero esa conexión **no tiene acceso al tablero Nomiflex** (solo ve su tablero personal). HU-01 no se ha movido a In Progress: sincronización pendiente.

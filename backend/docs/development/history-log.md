@@ -4,6 +4,7 @@ Más reciente arriba. Solo se añaden entradas; nunca se editan ni borran.
 Formato: `AAAA-MM-DD HH:MM (America/Bogota) — <Integrante> — <tipo> — <HU|—> — <descripción>`
 Tipos: `sesión`, `trello`, `análisis`, `diseño`, `implementación`, `revisión`, `pruebas`, `git`, `decisión`, `setup`.
 
+- 2026-12-19 — Santiago Otalora — decisión — HU-2.2 — Jamh (HU-2.1) acepta integrar con la auth del backend tal como está en el contrato. Santiago moverá las tarjetas de Trello manualmente (HU-01 y HU-2.2). Confirmado B-15: no crear SUPER_ADMIN en la BD compartida hasta que el frontend regenere su cliente Prisma.
 - 2026-12-18 — Santiago Otalora — git — HU-2.2 — Commit y push de la implementación de HU-2.2 (autorizado por Santiago).
 - 2026-12-18 — Santiago Otalora — revisión — HU-2.2 — Revisión 2: APROBADO (test 195/195, test:int 96/96, lint, build ✅). Correcciones de los 3 menores verificadas.
 - 2026-12-18 — Santiago Otalora — revisión — HU-2.2 — Revisión 1: APROBADO (test 192/192, test:int 96/96, lint, build, db:check ✅). 3 hallazgos menores (secretos de ejemplo aceptados en producción; anti-replay en el mismo intervalo sin documentar para el frontend; §2 desactualizado sobre reuso). Guardada en §4.
