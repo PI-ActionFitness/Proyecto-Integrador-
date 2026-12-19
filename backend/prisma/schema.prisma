@@ -28,6 +28,7 @@ enum ShiftType {
 enum UserRole {
   ADMIN
   EMPLOYEE
+  SUPER_ADMIN // al final: coincide con ALTER TYPE ... ADD VALUE (HU-2.2)
 }
 
 enum UserStatus {
@@ -54,6 +55,14 @@ model User {
   closedPeriods PayrollPeriod[] @relation("UserClosedPeriods")
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
+
+  // HU-2.2: sesiones y 2FA TOTP. securityPin se conserva (nulo en usuarios nuevos, D-1).
+  tokenVersion        Int       @default(0) // sube al revocar sesiones o reinscribir 2FA
+  totpSecretEncrypted String? // AES-256-GCM "v<n>.<iv>.<tag>.<ct>"; pendiente o activo
+  totpEnabledAt       DateTime? // null = 2FA inactivo
+  totpLastUsedStep    Int? // último paso TOTP aceptado (anti-replay)
+  refreshTokens       RefreshToken[]
+  recoveryCodes       RecoveryCode[]
 
   companyId String?
   company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
@@ -214,4 +223,43 @@ model Company {
   payrollPeriods PayrollPeriod[]
   auditLogs      AuditLog[]
   aiAuditCaches  AiAuditCache[]
+}
+
+// Tablas de auth (HU-2.2): sin companyId por diseño (B-13), heredan la empresa por userId.
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId  String // una "sesión" = una familia de rotación
+  tokenHash String    @unique // SHA-256 hex del token opaco
+  expiresAt DateTime // absoluta por familia: la rotación no la extiende
+  rotatedAt DateTime?
+  revokedAt DateTime?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String // SHA-256 hex del código normalizado
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, codeHash])
+}
+
+model AuthRateLimit {
+  key             String    @id // "ip:<ip>" | "acct:<sha256(correo)>"
+  failures        Int       @default(0)
+  windowStartedAt DateTime
+  lockedUntil     DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  @@index([updatedAt])
 }

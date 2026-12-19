@@ -7,12 +7,18 @@
 ## Historia actual
 
 ### HU-2.2 — Autenticación y seguridad Super Admin
-- Estado Trello: Sprint Backlog (sin mover: sin acceso al tablero) · Fase: implementación (análisis y diseño aprobados; B-3 con 20 por IP)
+- Estado Trello: Sprint Backlog (sin mover: sin acceso al tablero) · Fase: lista para Done (Revisión 2 APROBADA; falta Trello)
 - Inicio: 2026-12-18 · Última actualización: 2026-12-18
-- Expediente: backend/docs/hu/HU-2.2.md
+- Expediente: backend/docs/hu/HU-2.2.md (§3 escrito)
 - Decisión previa: 2FA con Google Authenticator para SUPER_ADMIN y ADMIN, reemplaza al PIN en el login.
-- Pendientes: aprobar análisis; añadir 2FA a la tarjeta de Trello; avisar al frontend.
-- Próximo paso recomendado: seguir la implementación; compartir contrato auth/* con Jamh (HU-2.1) y avisar a Yesid (B-22).
+- Funcionalidades implementadas: módulo `auth` (login en dos pasos, enrolamiento TOTP con QR/clave manual, códigos de recuperación, refresh rotado en cookie httpOnly con detección de reuso, logout y logout-all, `me`, step-up, reset de 2FA propio y por SUPER_ADMIN), guard JWT global con `@Public()` y `RolesGuard`, bloqueo por cuenta (5) e IP (20) en PostgreSQL, auditoría, scripts `bootstrap:super-admin` y `reset-2fa:super-admin`; HU-01 sin PIN.
+- Archivos creados/modificados: ver §3 del expediente (`backend/src/modules/auth/**`, `common/`, `scripts/`, `prisma/`, `test/`).
+- Commits: ninguno todavía.
+- Pruebas: test 192/192 ✅ · test:int 96/96 ✅ (nomiflex_test) · lint ✅ · build ✅ · db:check ✅ — 2026-12-18. Migración 20261218150000 aplicada a nomiflex_dev.
+- Correcciones de la Revisión 1 (2026-12-18): 3 hallazgos menores resueltos (secretos de ejemplo rechazados en producción, anti-replay TOTP en el contrato, §2 de refresh); test 195/195 · lint ✅ · build ✅. Sin commit.
+- Problemas encontrados: ninguno bloqueante (8 desviaciones menores documentadas en el §3).
+- Pendientes: revisión; B-15 (no crear SUPER_ADMIN en la BD compartida); avisar a Yesid (B-22); RF-06 y decisions.md §4; tarjetas de Trello con el 2FA; secretos y `TRUST_PROXY` de producción; backfill de Action Fitness.
+- Próximo paso recomendado: lanzar backend-revisor sobre HU-2.2; después commit y push con confirmación (pull previo).
 
 ### HU-01 — Registro de empresa (lista para Done; solo falta Trello)
 - Estado Trello: Sprint Backlog (pendiente mover a In Progress: la conexión de Trello de Santiago no ve el tablero) · Fase: lista para Done (Revisión 3 APROBADA; falta Trello)

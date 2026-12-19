@@ -1,6 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  PASSWORD_MAX_BYTES,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_PATTERN,
+} from '../../../../common/domain/password-policy.js';
+import {
   IsDefined,
   IsEmail,
   IsIn,
@@ -21,7 +27,7 @@ import { TAX_REGIMES, type TaxRegime } from '../../domain/tax-regime.js';
 @ValidatorConstraint({ name: 'maxBytes72' })
 class MaxBytes72 implements ValidatorConstraintInterface {
   validate(value: unknown): boolean {
-    return typeof value === 'string' && Buffer.byteLength(value, 'utf8') <= 72;
+    return typeof value === 'string' && Buffer.byteLength(value, 'utf8') <= PASSWORD_MAX_BYTES;
   }
 }
 
@@ -82,17 +88,14 @@ export class AdminDataDto {
     description: '10 a 64 caracteres y máximo 72 bytes (UTF-8), con mayúscula, minúscula y número',
   })
   @IsString({ message: 'La contraseña es obligatoria' })
-  @Length(10, 64, { message: 'La contraseña debe tener entre 10 y 64 caracteres' })
+  @Length(PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH, {
+    message: `La contraseña debe tener entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres`,
+  })
   @Validate(MaxBytes72, { message: 'La contraseña no puede superar 72 bytes' })
-  @Matches(/(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])/, {
+  @Matches(PASSWORD_PATTERN, {
     message: 'La contraseña debe incluir mayúscula, minúscula y número',
   })
   password!: string;
-
-  @ApiProperty({ example: '4821', description: 'PIN de seguridad de 4 dígitos' })
-  @IsString({ message: 'El PIN es obligatorio' })
-  @Matches(/^[0-9]{4}$/, { message: 'El PIN debe tener exactamente 4 dígitos' })
-  pin!: string;
 }
 
 export class LocationDataDto {

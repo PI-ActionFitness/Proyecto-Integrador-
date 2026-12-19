@@ -57,7 +57,6 @@ export class PrismaCompanyRegistrationRepository extends CompanyRegistrationRepo
           data: {
             email: data.admin.email,
             password: data.admin.passwordHash,
-            securityPin: data.admin.pinHash,
             role: 'ADMIN',
             status: 'ACTIVE',
             companyId: company.id,

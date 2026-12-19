@@ -49,6 +49,8 @@ La tabla única de estado, responsable y dependencias está en `backend/docs/dev
 - **HU-01 — backfill de Action Fitness:** `src/scripts/backfill-default-company.ts` creado, no ejecutado; faltan NIT y razón social reales y aprobación para la BD compartida.
 - ~~**HU-01 — `AGENTS.md` §2** decía "BD de tests en Docker"~~ — corregido el 2026-12-18.
 
+- **HU-2.2 — implementación terminada, pendientes:** (1) B-15: no ejecutar `bootstrap:super-admin` ni crear filas `SUPER_ADMIN` en la BD compartida hasta que el frontend regenere su cliente Prisma con el enum; el bootstrap solo se probó en `nomiflex_test`. (2) Avisar a Yesid (B-22): `common/`, `schema.prisma`, `app.module.ts` y rutas protegidas por defecto. (3) Actualizar RF-06 y `decisions.md` §4 (PIN → 2FA). (4) Añadir el 2FA a las tarjetas de Trello (backend y frontend). (5) Valores de producción de los secretos, `AUTH_COOKIE_*` y `TRUST_PROXY` con el despliegue. (6) Backfill de Action Fitness: sin él los usuarios heredados sin `companyId` no pueden iniciar sesión (B-18).
+
 ## Fuera de alcance
 
 - Modificar la app Next.js de la raíz o el frontend.
@@ -60,6 +62,54 @@ La tabla única de estado, responsable y dependencias está en `backend/docs/dev
 (ninguno en el backend nuevo todavía; los de la implementación anterior están en `docs/audits/backend/2026-12-17-api-security-review.md`)
 
 ## Registro de cambios
+
+### 2026-12-18 — fix(HU-2.2): correcciones de la Revisión 1 (secretos de ejemplo en producción, contrato anti-replay)
+- **Archivos:** `backend/src/config/env.validation.ts`, `backend/src/config/env.validation.spec.ts`, `backend/docs/hu/HU-2.2.md`.
+- **Qué:** con `NODE_ENV=production` se rechazan los secretos JWT con prefijo `cambia-esto` y la clave TOTP de ceros (valores de `.env.example`); documentado el anti-replay TOTP (30 s) en el contrato; §2 de refresh alineado con la desviación 1.
+- **Por qué:** hallazgos menores 1-3 de la Revisión 1.
+- **Impacto:** solo arranque en producción con secretos de ejemplo falla; sin cambios de rutas ni respuestas; development/test sin cambios.
+- **Verificación:** test ✅ 195/195 · lint ✅ · build ✅ (test:int no ejecutado: no afectado).
+- **Pendiente derivado:** ninguno.
+
+### 2026-12-18 — feat(HU-2.2): módulo auth (login en dos pasos, 2FA TOTP, sesiones rotadas, guards globales)
+- **Archivos:** `backend/src/modules/auth/**`, `backend/src/common/{domain,application,infrastructure,presentation}/**` (role, actor, password-policy, `PasswordHasher.compare`, `PasswordHasherModule`, decoradores `@Public/@Roles/@CurrentActor`, errores y filtro con 401/403/404/429 y `Retry-After`), `backend/src/app.module.ts`, `backend/src/app.setup.ts`, `backend/src/scripts/{cli,bootstrap-super-admin,reset-super-admin-2fa}.ts`, `backend/test/**` (ver `backend/docs/hu/HU-2.2.md` §3).
+- **Qué:** `POST /auth/login`, `/auth/login/2fa`, `/auth/2fa/setup`, `/auth/2fa/verify-setup`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `GET /auth/me`, `/auth/2fa/recovery-codes`, `/auth/2fa/reset`, `/auth/users/:userId/2fa/reset`. ADMIN/SUPER_ADMIN con 2FA TOTP (Google Authenticator) obligatorio, secreto cifrado AES-256-GCM, anti-replay, 10 códigos de recuperación; access JWT 15 min, refresh opaco rotado con detección de reuso en cookie httpOnly; guard JWT global (todo protegido salvo `@Public()`) y `RolesGuard`; bloqueo de 15 min tras 5 fallos por cuenta o 20 por IP (tabla `AuthRateLimit`); bootstrap del SUPER_ADMIN y reset de su 2FA por CLI; auditoría de eventos de auth.
+- **Por qué:** HU-2.2 (criterios 1-30, D-1..D-13, B-1..B-22 con B-3 en 20 por IP); cierra SEC-01 y SEC-03 y parte de SEC-04.
+- **Impacto:** contrato HTTP publicado en el §2; todas las rutas pasan a estar protegidas por defecto (`/health` y `/companies/register` son `@Public()`); `main.ts`/`app.setup.ts` usan cookie-parser y `trust proxy`; usuarios heredados sin `companyId` no entran (B-18).
+- **Verificación:** test ✅ 192/192 · test:int ✅ 96/96 · lint ✅ · build ✅ · db:check ✅.
+- **Pendiente derivado:** B-15 (bootstrap no ejecutado en la BD compartida), avisar a Yesid (B-22), RF-06 y `decisions.md` §4, tarjetas de Trello, secretos de producción.
+
+### 2026-12-18 — feat(HU-2.2): migración aditiva 20261218150000_add_auth_two_factor
+- **Archivos:** `backend/prisma/schema.prisma`, `backend/prisma/migrations/20261218150000_add_auth_two_factor/migration.sql`.
+- **Qué:** `UserRole` + `SUPER_ADMIN`; `User` + `tokenVersion`, `totpSecretEncrypted`, `totpEnabledAt`, `totpLastUsedStep`; tablas `RefreshToken`, `RecoveryCode` (FK `ON DELETE CASCADE`) y `AuthRateLimit` (sin `companyId`, B-13). Sin `DROP`, sin `UPDATE` de datos, `securityPin` intacto.
+- **Por qué:** sesiones revocables, 2FA y bloqueo por intentos compartido entre instancias (ADR-003).
+- **Impacto:** aplicada a `nomiflex_dev` (`npm run db:migrate`) y a `nomiflex_test` (reset de `test:int`); `db:check` sin diferencias. `ALTER TYPE ... ADD VALUE` no es reversible. La app Next (BD compartida) no conoce `SUPER_ADMIN`: no crear filas con ese rol en la BD compartida hasta coordinar (B-15).
+- **Verificación:** test:int ✅ (`legacy-compat`: INSERT estilo Next y cascada) · db:check ✅.
+- **Pendiente derivado:** copiar la migración a la raíz cuando el equipo de frontend regenere su cliente (ADR-002 §3).
+
+### 2026-12-18 — build(HU-2.2): dependencias nuevas (versión exacta)
+- **Archivos:** `backend/package.json`, `backend/package-lock.json`.
+- **Qué:** `@nestjs/jwt` 12.0.5 (firmar y verificar JWT HS256), `otplib` 13.6.0 (TOTP RFC 6238, anti-replay con `afterTimeStep`), `cookie-parser` 1.4.7 (leer la cookie httpOnly del refresh), `@types/cookie-parser` 1.4.10 (dev). Scripts npm `bootstrap:super-admin` y `reset-2fa:super-admin`.
+- **Por qué:** ADR-003 / B-1.
+- **Impacto:** ninguna otra dependencia (el cifrado usa `node:crypto`; el almacén de intentos es PostgreSQL, no Redis).
+- **Verificación:** test ✅ · lint ✅ · build ✅.
+- **Pendiente derivado:** ninguno.
+
+### 2026-12-18 — chore(HU-2.2): variables de entorno de autenticación
+- **Archivos:** `backend/src/config/env.validation.ts` (+spec), `backend/.env.example`, `backend/test/setup-env.ts`, `backend/eslint.config.mjs`.
+- **Qué:** `JWT_ACCESS_SECRET`, `JWT_MFA_SECRET` (≥ 32 caracteres y distintos), `TOTP_ENCRYPTION_KEY` (base64 de 32 bytes), `TOTP_ENCRYPTION_KEY_VERSION` (1), `AUTH_COOKIE_SECURE` (true; false prohibido en producción), `AUTH_COOKIE_SAMESITE` (`lax`; `none` exige Secure), `TRUST_PROXY` (0-5). La app no arranca sin los tres secretos. ESLint prohíbe `@nestjs/jwt`, `otplib`, `cookie-parser` y `crypto` en `domain/` y `application/`.
+- **Por qué:** ADR-003; evitar secretos por defecto (SEC-01).
+- **Impacto:** `backend/.env` local ya tiene valores de desarrollo generados al azar; el despliegue debe definir los suyos. Perder `TOTP_ENCRYPTION_KEY` obliga a reinscribir el 2FA de todos.
+- **Verificación:** test ✅ (spec de entorno) · lint ✅.
+- **Pendiente derivado:** valores de producción y `TRUST_PROXY` con la decisión de despliegue (pendiente 8).
+
+### 2026-12-18 — refactor(HU-01): registro sin PIN y rutas públicas explícitas (D-1)
+- **Archivos:** `backend/src/modules/companies/**` (DTO, caso de uso, puerto, repositorio, módulo, controller), `backend/src/modules/health/presentation/health.controller.ts`, specs y `backend/test/{companies-register.int-spec,helpers/register-payload}.ts`.
+- **Qué:** `admin.pin` desaparece del registro (enviarlo → 400); no se hashea ni se guarda `securityPin` (queda NULL); `@Public()` en `POST /companies/register` y `GET /health`; `CompaniesModule` ya no declara `PasswordHasher` (lo da `PasswordHasherModule`); la política de contraseña pasa a `common/domain/password-policy.ts`.
+- **Por qué:** decisión D-1 de HU-2.2 y guard global.
+- **Impacto:** contrato de registro sin `pin` (publicado a HU-2.1); el hasher se llama una vez.
+- **Verificación:** test ✅ · test:int ✅ (`companies-register`, `rate-limit`).
+- **Pendiente derivado:** actualizar el ejemplo de HU-01 §2 si se reutiliza.
 
 ### 2026-12-18 — test(HU-01): rate-limit.int-spec fija RATE_LIMIT_ENABLED antes de importar AppModule
 - **Archivos:** `backend/test/rate-limit.int-spec.ts`.

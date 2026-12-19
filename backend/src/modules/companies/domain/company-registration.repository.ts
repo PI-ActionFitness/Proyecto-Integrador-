@@ -10,7 +10,7 @@ export interface NewCompanyRegistration {
     phone: string | null;
     taxRegime: TaxRegime | null;
   };
-  admin: { email: string; passwordHash: string; pinHash: string };
+  admin: { email: string; passwordHash: string };
   location: { name: string; costCenterCode: string };
 }
 

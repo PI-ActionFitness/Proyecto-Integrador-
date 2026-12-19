@@ -53,4 +53,27 @@ describe.skipIf(!hasTestDb)('Compatibilidad con la app Next (integración)', () 
     });
     await expect(prisma.company.delete({ where: { id: c.id } })).rejects.toThrow();
   });
+
+  it('HU-2.2: un INSERT en User al estilo Next obtiene tokenVersion 0 y 2FA nulo', async () => {
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "User"("id","email","password","updatedAt") VALUES ('u2','next@x.co','$2b$x',now())`,
+    );
+    const rows = await prisma.$queryRawUnsafe<
+      { tokenVersion: number; totpEnabledAt: Date | null; totpSecretEncrypted: string | null }[]
+    >(`SELECT "tokenVersion","totpEnabledAt","totpSecretEncrypted" FROM "User" WHERE "id" = 'u2'`);
+    expect(rows[0]).toEqual({ tokenVersion: 0, totpEnabledAt: null, totpSecretEncrypted: null });
+  });
+
+  it('HU-2.2: borrar un User borra en cascada sus refresh tokens y códigos de recuperación', async () => {
+    const user = await prisma.user.create({
+      data: { email: 'casc@x.co', password: 'h' },
+    });
+    await prisma.refreshToken.create({
+      data: { userId: user.id, familyId: 'f', tokenHash: 'h1', expiresAt: new Date() },
+    });
+    await prisma.recoveryCode.create({ data: { userId: user.id, codeHash: 'c1' } });
+    await prisma.user.delete({ where: { id: user.id } });
+    expect(await prisma.refreshToken.count()).toBe(0);
+    expect(await prisma.recoveryCode.count()).toBe(0);
+  });
 });

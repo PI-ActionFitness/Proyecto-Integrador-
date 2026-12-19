@@ -14,7 +14,7 @@ export interface RegisterCompanyCommand {
     phone?: string;
     taxRegime?: TaxRegime;
   };
-  admin: { email: string; password: string; pin: string };
+  admin: { email: string; password: string };
   location: { name: string; costCenterCode: string };
 }
 
@@ -29,10 +29,7 @@ export class RegisterCompanyUseCase {
     const nit = Nit.parse(command.company.nit);
     const email = command.admin.email.trim().toLowerCase();
     // bcrypt es lento: se hace antes de abrir la transacción para mantenerla corta.
-    const [passwordHash, pinHash] = await Promise.all([
-      this.hasher.hash(command.admin.password),
-      this.hasher.hash(command.admin.pin),
-    ]);
+    const passwordHash = await this.hasher.hash(command.admin.password);
     return this.repository.registerWithInitialAdmin({
       company: {
         name: command.company.name,
@@ -43,7 +40,7 @@ export class RegisterCompanyUseCase {
         phone: command.company.phone ?? null,
         taxRegime: command.company.taxRegime ?? null,
       },
-      admin: { email, passwordHash, pinHash },
+      admin: { email, passwordHash },
       location: command.location,
     });
   }

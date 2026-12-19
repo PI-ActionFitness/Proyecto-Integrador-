@@ -9,6 +9,6 @@ export function createTestPrisma(): PrismaClient {
 
 export async function resetDatabase(prisma: PrismaClient): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "WorkLog","PayrollPeriod","AuditLog","AiAuditCache","User","Employee","Location","Company" CASCADE',
+    'TRUNCATE "RefreshToken","RecoveryCode","AuthRateLimit","WorkLog","PayrollPeriod","AuditLog","AiAuditCache","User","Employee","Location","Company" CASCADE',
   );
 }

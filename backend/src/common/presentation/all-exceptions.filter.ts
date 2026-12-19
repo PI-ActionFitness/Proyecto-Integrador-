@@ -15,6 +15,10 @@ import { DomainError } from '../domain/domain-error.js';
 const DOMAIN_STATUS = {
   VALIDATION: HttpStatus.BAD_REQUEST,
   CONFLICT: HttpStatus.CONFLICT,
+  UNAUTHENTICATED: HttpStatus.UNAUTHORIZED,
+  FORBIDDEN: HttpStatus.FORBIDDEN,
+  NOT_FOUND: HttpStatus.NOT_FOUND,
+  TOO_MANY_REQUESTS: HttpStatus.TOO_MANY_REQUESTS,
 } as const;
 
 /** Toda respuesta de error sale como { success:false, data:null, error:<string en español> }. */
@@ -27,6 +31,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const res = http.getResponse<Response>();
     const req = http.getRequest<Request>();
     const { status, message } = this.translate(exception, req);
+    if (exception instanceof DomainError && exception.retryAfterSeconds !== undefined) {
+      res.setHeader('Retry-After', String(exception.retryAfterSeconds));
+    }
     res.status(status).json({ success: false, data: null, error: message });
   }
 

@@ -16,7 +16,7 @@ const run = (body: unknown) =>
 
 const valid = () => ({
   company: { name: 'Gimnasio Ejemplo', nit: '900.123.456-8' },
-  admin: { email: 'Dueno@Ejemplo.co', password: 'Clave-Segura1', pin: '4821' },
+  admin: { email: 'Dueno@Ejemplo.co', password: 'Clave-Segura1' },
   location: { name: 'Sede Norte', costCenterCode: '001' },
 });
 
@@ -50,6 +50,12 @@ describe('RegisterCompanyRequestDto + ValidationPipe', () => {
     expect(msg.startsWith('Datos inválidos: ')).toBe(true);
     // Ningún mensaje por defecto de class-validator (en inglés).
     expect(msg).not.toMatch(/must be|should not|nested property/i);
+  });
+
+  it('el campo admin.pin ya no se admite (D-1, HU-2.2) -> 400', async () => {
+    const body = valid();
+    (body.admin as Record<string, unknown>).pin = '4821';
+    expect((await messageOf(body)).startsWith('Datos inválidos: ')).toBe(true);
   });
 
   it('contraseña de más de 72 bytes (caracteres multibyte) -> 400', async () => {

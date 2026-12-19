@@ -1,6 +1,7 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { Public } from '../../../common/presentation/public.decorator.js';
 import {
   ApiEnvelopeResponse,
   ApiErrorResponseDto,
@@ -14,6 +15,7 @@ import { RegisterCompanyResponseDto } from './dto/register-company.response.dto.
 export class CompaniesController {
   constructor(private readonly registerCompany: RegisterCompanyUseCase) {}
 
+  @Public()
   @Post('register')
   @HttpCode(201)
   @Throttle({ default: { limit: 5, ttl: 900_000 } })

@@ -6,8 +6,8 @@
 - Análisis: APROBADO por Santiago Otalora (2026-12-18), D-1..D-13 con la opción recomendada
 - Diseño técnico: APROBADO por Santiago Otalora (2026-12-18): B-1..B-22 y ADR-003 como se proponen, salvo **B-3 → umbral por IP 20 fallos/15 min** (por cuenta se mantiene 5)
 - Contrato HTTP de auth/* (§2 «Contrato HTTP») publicado en `origin/feature/multi-tenant` para HU-2.1 (B-20)
-- Implementación: en curso (backend-implementador lanzado 2026-12-18)
-- Revisión: pendiente
+- Implementación: terminada (2026-12-18): test 192/192, test:int 96/96, lint, build, db:check ✅; 8 desviaciones menores en §3
+- Revisión: 2 — APROBADO (2026-12-18); hallazgos menores de la Revisión 1 corregidos
 - Bloqueada por: nada (HU-01 cumple Done salvo el movimiento en Trello)
 - Decisión previa (Santiago, 2026-12-18): 2FA TOTP con Google Authenticator, obligatorio para SUPER_ADMIN y ADMIN, reemplaza al PIN en el login. No está en la tarjeta de Trello.
 
@@ -377,7 +377,7 @@ Casos de uso (entrada → salida; errores):
 | `complete-mfa-login.use-case.ts` | `{ challengeToken, totpCode? , recoveryCode?, ip, userAgent }` | `IssuedSession` | `blockedForSeconds({ip, email:null})`; `verifyMfa('mfa-challenge')` ⇒ null ⇒ `recordFailure({ip})` + 401; cargar candidato; `tv` distinto, `!canLogIn` o 2FA inactivo ⇒ 401; `blockedForSeconds({ip, email})`; TOTP con `TotpChecker` o código con `consumeRecoveryCode(sha256(normalize))`; fallo ⇒ `recordFailure({ip, email})` + 401; éxito ⇒ `clearAccount`, `issue`, audit (`AUTH_RECOVERY_CODE_USED` si aplica). | `TooManyAttemptsError`, `InvalidMfaStepError` |
 | `start-totp-enrollment.use-case.ts` | `{ enrollmentToken, ip }` | `{ otpauthUri, manualEntryKey }` | `verifyMfa('mfa-enrollment')`; candidato con `tv` igual, `canLogIn`, `requiresTwoFactor`, 2FA inactivo (si activo ⇒ 409); `generateSecret`; `savePendingTotpSecret(encrypt)` (sobrescribe un secreto pendiente anterior). | `InvalidMfaStepError`, `TwoFactorAlreadyEnabledError` |
 | `confirm-totp-enrollment.use-case.ts` | `{ enrollmentToken, totpCode, ip, userAgent }` | `{ session: IssuedSession, recoveryCodes: string[] }` | como arriba + `blockedForSeconds`; sin secreto pendiente ⇒ `TwoFactorSetupMissingError`; `totp.verify(secret, code, null)` falla ⇒ `recordFailure` + 401; `newRecoveryCodes(10)`; `enableTotp(userId, step, hashes)` (tv++); recargar `ActorState`; `clearAccount`; `issue`; audit `AUTH_2FA_ENABLED`. Los códigos en claro solo existen en esta respuesta (criterio 15). | `InvalidMfaStepError`, `TwoFactorSetupMissingError`, `TwoFactorAlreadyEnabledError`, `TooManyAttemptsError` |
-| `refresh-session.use-case.ts` | `{ refreshToken, ip, userAgent }` | `IssuedSession` (refresh nuevo, mismo `refreshExpiresAt`) | `findByHash(sha256)`; inexistente o expirado ⇒ 401; `rotatedAt`/`revokedAt` presentes ⇒ **reuso**: `revokeAllSessions(userId)` + audit `AUTH_REFRESH_REUSE` ⇒ 401; `findActorState` + `canLogIn` falla ⇒ `revokeFamily` ⇒ 401; `rotate` false ⇒ trato de reuso; firmar access. | `InvalidSessionError` |
+| `refresh-session.use-case.ts` | `{ refreshToken, ip, userAgent }` | `IssuedSession` (refresh nuevo, mismo `refreshExpiresAt`) | `findByHash(sha256)`; inexistente o expirado ⇒ 401; `rotatedAt` presente ⇒ **reuso**: `revokeAllSessions(userId)` + audit `AUTH_REFRESH_REUSE` ⇒ 401; `revokedAt` sin `rotatedAt` (logout, reset) ⇒ 401 sin afectar otras sesiones (desviación 1 aceptada); `findActorState` + `canLogIn` falla ⇒ `revokeFamily` ⇒ 401; `rotate` false ⇒ trato de reuso; firmar access. | `InvalidSessionError` |
 | `logout.use-case.ts` | `{ refreshToken \| null }` | `void` | si existe la fila ⇒ `revokeFamily`. Idempotente. | — |
 | `logout-all.use-case.ts` | `Actor`, ip | `void` | `revokeAllSessions` (tv++) + audit. | — |
 | `get-current-user.use-case.ts` | `Actor` | `{ id, email, role, companyId, employeeId, twoFactorEnabled, recoveryCodesRemaining }` | `findActorState` + `countUnusedRecoveryCodes`. | `InvalidSessionError` si desapareció |
@@ -584,6 +584,7 @@ Reglas para el cliente:
 4. El PIN desaparece del login y del registro (D-1). El modal del frontend pide el código de 6 dígitos de Google Authenticator o un código de recuperación.
 5. NextAuth como BFF (D-08): el provider llama a `login`/`login/2fa`, lee `Set-Cookie: nomiflex_rt` de la respuesta y la reenvía en `refresh`; sin cabecera `Origin` el backend lo admite.
 6. Roles en el JWT: `SUPER_ADMIN` (`companyId: null`), `ADMIN`, `EMPLOYEE`.
+7. Anti-replay TOTP: un mismo intervalo de 30 s no admite dos operaciones con código TOTP (p. ej. `login/2fa` seguido de `2fa/reset` o `2fa/recovery-codes`): la segunda responde 401. El cliente debe pedir al usuario que espere al siguiente código de Google Authenticator antes de reintentar.
 
 ### Seguridad y multitenancy
 - **Origen de `companyId`/actor:** solo del access token verificado y confirmado contra la BD (`tv`, estado, empresa activa) en cada petición (B-5). Ningún DTO acepta `companyId`, `role` ni `userId` del actor (`forbidNonWhitelisted`). `SUPER_ADMIN` ⇒ `companyId = null` por invariante de `canLogIn`.
@@ -696,3 +697,64 @@ Scripts (prueba manual registrada en §3, contra `nomiflex_dev`): bootstrap sin 
 | B-22 | **Impacto en Yesid:** cambian `common/` (`DomainError`, filtro, `PasswordHasher`, decoradores, `Actor`, `Role`), `schema.prisma`, `app.setup.ts` y **todas las rutas pasan a estar protegidas por defecto** (las suyas necesitarán `@Public()` o `@Roles()`). Hoy no tiene HU en curso (`team-progress.md`); avisarle antes de que empiece HU-3.1 u otra | Avisarle | — |
 
 ## 3. Implementación
+
+Implementado por: backend-implementador · Integrante: Santiago Otalora · Fecha: 2026-12-18 · Sin commit (lo decide el responsable).
+
+### 3. Implementación — HU-2.2
+- **Archivos (por capa):**
+  - `common/`: `domain/role.ts`, `domain/password-policy.ts` (+spec), `domain/domain-error.ts` (kinds nuevos + `retryAfterSeconds`), `application/actor.ts`, `application/password-hasher.ts` (+`compare`), `infrastructure/bcrypt-password-hasher.ts` (+spec), `infrastructure/password-hasher.module.ts` (global), `presentation/all-exceptions.filter.ts` (+spec; 401/403/404/429 y `Retry-After`), `public.decorator.ts`, `roles.decorator.ts`, `current-actor.decorator.ts`.
+  - `modules/auth/domain/`: `auth-user.ts` (`LoginCandidate`, `ActorState`, `toActorState`), `login-policy.ts` (+spec), `auth-limits.ts` (D-6 con 20 por IP y 5 por cuenta, D-7), `recovery-code.ts` (+spec), `auth-errors.ts`, puertos `auth-user.repository.ts`, `refresh-token.repository.ts`, `login-attempts.repository.ts`, `auth-audit-log.ts`.
+  - `modules/auth/application/`: puertos `auth-tokens.ts`, `totp.ts`, `totp-secret-cipher.ts`, `opaque-tokens.ts`; servicios `session-issuer.service.ts`, `totp-checker.service.ts`; casos de uso `login`, `complete-mfa-login`, `start-totp-enrollment`, `confirm-totp-enrollment`, `refresh-session`, `logout`, `logout-all`, `get-current-user`, `regenerate-recovery-codes`, `reset-own-two-factor`, `reset-admin-two-factor`, `authenticate-access-token` (con specs: `login`, `complete-mfa-login`, `enrollment.use-cases`, `refresh-session`, `two-factor-management.use-cases`).
+  - `modules/auth/infrastructure/`: `prisma-auth-user.repository.ts` (+spec), `prisma-refresh-token.repository.ts`, `prisma-login-attempts.repository.ts` (SQL atómico `INSERT … ON CONFLICT`), `prisma-auth-audit-log.ts`, `jwt-auth-tokens.ts` (+spec), `otplib-totp.ts` (+spec), `aes-gcm-totp-secret-cipher.ts` (+spec), `node-opaque-tokens.ts` (+spec).
+  - `modules/auth/presentation/`: `auth.controller.ts`, `two-factor.controller.ts`, `refresh-cookie.ts` (+spec), `guards/jwt-auth.guard.ts` y `guards/roles.guard.ts` (+`guards.spec.ts`), `dto/requests.dto.ts`, `dto/responses.dto.ts`; `auth.module.ts`.
+  - HU-01 sin PIN: `companies/presentation/dto/register-company.request.dto.ts`, `companies/application/register-company.use-case.ts`, `companies/domain/company-registration.repository.ts`, `companies/infrastructure/prisma-company-registration.repository.ts`, `companies.module.ts`, `companies.controller.ts` (`@Public()`), `health.controller.ts` (`@Public()`) y sus specs.
+  - Transversal: `app.module.ts` (`PasswordHasherModule`, `AuthModule`), `app.setup.ts` (cookie-parser, `trust proxy`, `addBearerAuth`), `config/env.validation.ts` (+spec), `eslint.config.mjs`, `.env.example`, `prisma/schema.prisma`.
+  - Scripts: `scripts/cli.ts`, `scripts/bootstrap-super-admin.ts`, `scripts/reset-super-admin-2fa.ts`, `scripts/backfill-default-company.ts` (usa `cli.ts`, mismo comportamiento); scripts npm `bootstrap:super-admin` y `reset-2fa:super-admin`.
+  - Pruebas: `test/setup-env.ts`, `test/helpers/{test-prisma,auth-flow,auth-fakes,super-admin,register-payload}.ts`, `auth-login`, `auth-two-factor`, `auth-session`, `auth-guards`, `auth-tenancy`, `auth-rate-limit`, `scripts`, `legacy-compat` y `companies-register` (`*.int-spec.ts`).
+- **Migraciones:** `20261218150000_add_auth_two_factor` (generada con `prisma migrate dev --create-only` y renombrada a la marca de tiempo del diseño). Contiene solo lo permitido: `ALTER TYPE "UserRole" ADD VALUE 'SUPER_ADMIN'`, 4 columnas nuevas en `User` y las tablas `RefreshToken`, `RecoveryCode`, `AuthRateLimit` con sus índices y FK en cascada. Aplicada a `nomiflex_dev` con `npm run db:migrate`; `db:check` sin diferencias. **No se ejecutó el bootstrap contra ninguna BD** (B-15); el SUPER_ADMIN solo se crea en `nomiflex_test` desde las pruebas.
+- **Dependencias añadidas (versión exacta, B-1):** `@nestjs/jwt` 12.0.5 (JWT HS256 con Nest), `otplib` 13.6.0 (TOTP RFC 6238), `cookie-parser` 1.4.7 (lee la cookie httpOnly del refresh) y `@types/cookie-parser` 1.4.10 (dev).
+- **API real de otplib 13.6.0:** la API funcional de nivel superior (`generateSecret({ length })`, `generateURI`, `verify`) acepta `epochTolerance` y `afterTimeStep` y devuelve `timeStep`; **no hizo falta `@otplib/totp`**. `generateURI` omite `algorithm/digits/period` cuando son los valores por defecto, así que `keyUri` los añade explícitos para cumplir el contrato.
+- **Variables de entorno nuevas:** `JWT_ACCESS_SECRET`, `JWT_MFA_SECRET`, `TOTP_ENCRYPTION_KEY`, `TOTP_ENCRYPTION_KEY_VERSION`, `AUTH_COOKIE_SECURE`, `AUTH_COOKIE_SAMESITE`, `TRUST_PROXY` (esquema, `.env.example` con valores ficticios y `backend/.env` local con valores de desarrollo generados al azar, sin mostrarlos).
+- **Tests:**
+  - Unitarios: 192 (antes 61). Dominio (`login-policy`, `recovery-code`, `password-policy`), adaptadores (AES-GCM: ida y vuelta, IV distinto, etiqueta/AAD/clave/versión; otplib: ±1 paso, replay, formato, URI; JWT: expirado, secreto cruzado, `alg: none`, propósito cruzado; tokens opacos), casos de uso con puertos simulados, guards, cookie y repositorio de usuarios (búsqueda insensible con `take: 2`).
+  - Integración: 96 (antes 37), 11 archivos. `auth-login`, `auth-two-factor`, `auth-session`, `auth-guards`, `auth-rate-limit` (con `RATE_LIMIT_ENABLED=true` y `TRUST_PROXY=1`), `scripts` (bootstrap y reset CLI sobre `nomiflex_test`), `legacy-compat` (INSERT estilo Next y cascada) y `companies-register` (sin PIN; `admin.pin` → 400).
+  - **Aislamiento entre dos empresas** (`auth-tenancy.int-spec.ts`): `me` de A y de B sin cruzar empresas, JWT solo con su `companyId`, `companyId`/`role` en el cuerpo → 400, ADMIN de A sobre el reset de B → 403 y B conserva su 2FA, `logout-all` de A no afecta a B, la cookie de A en `refresh` devuelve solo a A, empresa A inactiva → ADMIN/EMPLOYEE de A 401 y B sigue entrando, SUPER_ADMIN con `companyId: null`; en `auth-rate-limit`: cuenta A bloqueada y cuenta B entra desde otra IP.
+  - Las pruebas de TOTP adelantan el reloj falso (solo `Date`) 30 s por código para obtener un paso nuevo y respetar el anti-replay sin esperas reales.
+- **Verificación (2026-12-18):** test ✅ 192/192 · test:int ✅ 96/96 (`nomiflex_test`, con `migrate reset` por consentimiento de Santiago) · lint ✅ · build ✅ · db:check ✅ sin diferencias. Prueba manual de los scripts: `bootstrap:super-admin` sin datos o sin TTY, sin contraseña y en producción sin `--confirm` salen con código 1 sin tocar la BD; `reset-2fa:super-admin` sin `--confirm` o sin `--email` igual. La parte con BD (crea SUPER_ADMIN, segunda ejecución falla, login → enrolamiento, reset CLI → vuelve a enrolamiento) se probó con las mismas funciones en `scripts.int-spec.ts` sobre `nomiflex_test`.
+- **memory.md:** entradas feat(HU-2.2) auth, build (dependencias), chore (variables), feat (migración) y refactor/test de HU-01 sin PIN; pendientes actualizados.
+- **Desviaciones del diseño (ninguna cambia el contrato HTTP ni la seguridad):**
+  1. **Reuso de refresh:** solo `rotatedAt` presente dispara el cierre de todas las sesiones (reuso). Un token con `revokedAt` pero sin `rotatedAt` (logout, reset) responde 401 sin tocar las otras sesiones. El §2 decía "`rotatedAt`/`revokedAt` ⇒ reuso", pero su propia prueba exige que tras `logout` la otra sesión siga viva.
+  2. DTOs agrupados en `dto/requests.dto.ts` y `dto/responses.dto.ts` en lugar de un archivo por DTO.
+  3. `OpaqueTokens` gana `newFamilyId()` (el servicio de aplicación no puede importar `node:crypto`; lo exige la regla de capas).
+  4. `start-totp-enrollment` también consulta el bloqueo por IP (el §2 solo lo pedía en el resto), para que `setup` no sea una vía sin límite por IP.
+  5. `PrismaLoginAttemptsRepository.recordFailure` usa `$queryRaw … RETURNING "lockedUntil"` (en vez de `$executeRaw`) para saber si el fallo provocó un bloqueo nuevo y poder auditar `AUTH_LOCKED`.
+  6. `password-policy.ts` exporta además `PASSWORD_MAX_BYTES = 72`; ESLint prohíbe también `crypto` (sin `node:`) en `domain/` y `application/`.
+  7. Se añadió `test/helpers/auth-fakes.ts` (dobles de los puertos) para las specs unitarias de auth.
+  8. `admin.pin` en el registro devuelve 400 con el mensaje que ya producía la fábrica para campos no permitidos (en inglés: `property pin should not exist`, igual que `companyId`); no se tradujo para no cambiar HU-01 más de lo pedido.
+- **Pendientes derivados:** B-15 (no crear SUPER_ADMIN en la BD compartida hasta que el frontend regenere su cliente Prisma con el enum); avisar a Yesid (B-22) antes de su próxima HU: todas las rutas nuevas llevan `@Public()` o `@Roles()` implícito (autenticadas por defecto); actualizar RF-06 y `decisions.md` §4 (PIN → 2FA); `TRUST_PROXY` y `AUTH_COOKIE_*` según el despliegue; backfill de Action Fitness (B-18: usuarios heredados sin `companyId` no entran); añadir el 2FA a las tarjetas de Trello; generar y guardar los secretos de producción (perder `TOTP_ENCRYPTION_KEY` obliga a reinscribir el 2FA).
+
+### Correcciones de la Revisión 1 (2026-12-18)
+1. `config/env.validation.ts` (+spec): con `NODE_ENV=production` se rechazan `JWT_ACCESS_SECRET`/`JWT_MFA_SECRET` con prefijo `cambia-esto` y la clave TOTP de 32 bytes en cero (los valores de `.env.example`), con mensaje claro. Sin cambios en development/test.
+2. §2 Contrato HTTP, "Reglas para el cliente" regla 7: anti-replay TOTP en el mismo intervalo de 30 s (rutas y respuestas sin cambios).
+3. §2 `refresh-session.use-case.ts`: solo `rotatedAt` ⇒ reuso; `revokedAt` sin `rotatedAt` ⇒ 401 sin afectar otras sesiones.
+
+## 4. Revisión 1
+
+Revisión de: HU-2.2 · Implementado por: Santiago Otalora · Fecha: 2026-12-18 — **APROBADO**
+
+- Verificación: test 192/192 ✅ · test:int 96/96 ✅ (nomiflex_test, 4 migraciones) · lint ✅ · build ✅ · db:check ✅. Scripts no ejecutados contra BD real (B-15). `.env` ignorado; `.env.example` con valores ficticios.
+- Seguridad verificada: JWT HS256 fijado con issuer/audience y confirmación en BD (`tv`, estado, empresa); refresh opaco SHA-256 con rotación condicional y cierre total ante reuso; cookie httpOnly/Secure/SameSite/Path + Origin; TOTP ±1 paso y anti-replay; AES-256-GCM con AAD=userId; 10 códigos de 80 bits; 401 genérico y hash ficticio; rate limit 5/cuenta y 20/IP con 429 + Retry-After; guards globales y @Public justificado; política de empresa inactiva/sin companyId; scripts sin valores por defecto; migración aditiva; logs sin secretos; HU-01 sin PIN; prueba de dos empresas.
+- Desviaciones 1–8 del §3: aceptables (la 8 con nota cosmética).
+- Hallazgos (ninguno bloqueante ni importante):
+  1. [menor] `.env.example` / `env.validation.ts`: los secretos de ejemplo pasan la validación; en producción rechazar los valores de ejemplo.
+  2. [menor] Dos operaciones TOTP en el mismo intervalo de 30 s fallan por anti-replay: documentarlo en el contrato para HU-2.1.
+  3. [menor] §2 dice "rotatedAt/revokedAt ⇒ reuso"; actualizar según la desviación 1.
+- Mejoras opcionales: 400 de `admin.pin` en español; `challengeToken` no es de un solo uso (aceptado B-9); bloqueo de cuenta por terceros (aceptado D-6).
+- Pendientes del responsable: B-15, B-22 (aviso a Yesid ya en team-progress), RF-06/decisions.md §4, Trello, secretos/TRUST_PROXY/AUTH_COOKIE_* del despliegue, backfill (B-18).
+
+## 4. Revisión 2
+
+Revisión de: HU-2.2 (verificación de correcciones) · Implementado por: Santiago Otalora · Fecha: 2026-12-18 — **APROBADO**
+
+- Verificación: test 195/195 ✅ · test:int 96/96 ✅ · lint ✅ · build ✅.
+- Corrección 1 (secretos de ejemplo rechazados en producción, con spec), 2 (regla 7 de anti-replay en el contrato) y 3 (§2 refresh-session) verificadas. Sin hallazgos ni sobreingeniería.

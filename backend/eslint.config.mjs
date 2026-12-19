@@ -6,6 +6,8 @@ const infra = ['**/infrastructure/**', '**/infrastructure'];
 const pres = ['**/presentation/**', '**/presentation'];
 const app = ['**/application/**', '**/application'];
 const prisma = ['@prisma/*', '**/generated/**'];
+// Librerías de auth y criptografía: solo en infrastructure/presentation (ADR-003).
+const authLibs = ['@nestjs/jwt', 'otplib', 'cookie-parser', 'node:crypto', 'crypto'];
 
 const restrict = (patterns) => ({
   'no-restricted-imports': ['error', { patterns: patterns.map((group) => ({ group: [group] })) }],
@@ -21,12 +23,21 @@ export default tseslint.config(
   {
     files: ['src/**/domain/**/*.ts'],
     ignores: ['**/*.spec.ts'],
-    rules: restrict(['@nestjs/*', ...prisma, 'express', 'bcryptjs', ...app, ...infra, ...pres]),
+    rules: restrict([
+      '@nestjs/*',
+      ...prisma,
+      'express',
+      'bcryptjs',
+      ...authLibs,
+      ...app,
+      ...infra,
+      ...pres,
+    ]),
   },
   {
     files: ['src/**/application/**/*.ts'],
     ignores: ['**/*.spec.ts'],
-    rules: restrict([...prisma, 'express', 'bcryptjs', ...infra, ...pres]),
+    rules: restrict([...prisma, 'express', 'bcryptjs', ...authLibs, ...infra, ...pres]),
   },
   {
     files: ['src/**/presentation/**/*.ts'],

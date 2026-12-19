@@ -19,7 +19,7 @@ const data: NewCompanyRegistration = {
     phone: null,
     taxRegime: null,
   },
-  admin: { email: 'a@x.co', passwordHash: 'h1', pinHash: 'h2' },
+  admin: { email: 'a@x.co', passwordHash: 'h1' },
   location: { name: 'Sede', costCenterCode: '001' },
 };
 
@@ -57,8 +57,9 @@ describe('PrismaCompanyRegistrationRepository', () => {
       role: 'ADMIN',
       status: 'ACTIVE',
       password: 'h1',
-      securityPin: 'h2',
     });
+    // D-1 (HU-2.2): el PIN ya no se escribe
+    expect(tx.user.create.mock.calls[0]![0].data).not.toHaveProperty('securityPin');
     expect(tx.location.create.mock.calls[0]![0].data).toMatchObject({ companyId: 'c1' });
     expect(result.company.id).toBe('c1');
     // select explícito: nunca se leen hashes de vuelta

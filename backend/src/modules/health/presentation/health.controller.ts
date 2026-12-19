@@ -1,6 +1,7 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOperation, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
+import { Public } from '../../../common/presentation/public.decorator.js';
 import {
   ApiEnvelopeResponse,
   ApiErrorResponseDto,
@@ -17,6 +18,7 @@ export class HealthResponseDto {
 export class HealthController {
   constructor(private readonly db: DatabaseHealth) {}
 
+  @Public()
   @Get()
   @SkipThrottle()
   @ApiOperation({ summary: 'Fundación HU-01: estado del servicio y de la base de datos' })

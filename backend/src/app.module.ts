@@ -3,7 +3,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { validateEnv } from './config/env.validation.js';
+import { PasswordHasherModule } from './common/infrastructure/password-hasher.module.js';
 import { PrismaModule } from './common/infrastructure/prisma/prisma.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { CompaniesModule } from './modules/companies/companies.module.js';
 
@@ -18,8 +20,10 @@ import { CompaniesModule } from './modules/companies/companies.module.js';
       }),
     }),
     PrismaModule,
+    PasswordHasherModule,
     HealthModule,
     CompaniesModule,
+    AuthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

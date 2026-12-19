@@ -22,7 +22,7 @@ export function validPayload(over: Partial<Payload> = {}): Payload {
       phone: '+573001234567',
       taxRegime: 'RESPONSABLE_IVA',
     },
-    admin: { email: `dueno${counter}@ejemplo.co`, password: 'Clave-Segura1', pin: '4821' },
+    admin: { email: `dueno${counter}@ejemplo.co`, password: 'Clave-Segura1' },
     location: { name: `Sede ${counter}`, costCenterCode: '001' },
     ...over,
   };

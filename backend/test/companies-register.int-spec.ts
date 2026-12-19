@@ -49,7 +49,7 @@ describe.skipIf(!hasTestDb)('POST /companies/register (integración)', () => {
   it('CA-1/CA-4/CA-5: 201 y datos persistidos con companyId', async () => {
     const payload = validPayload({
       company: { ...validPayload().company, nit: '900.123.456-8' },
-      admin: { email: 'Dueno@Ejemplo.co', password: 'Clave-Segura1', pin: '4821' },
+      admin: { email: 'Dueno@Ejemplo.co', password: 'Clave-Segura1' },
     });
     const res = await post(payload).expect(201);
     expect(res.body.success).toBe(true);
@@ -64,9 +64,9 @@ describe.skipIf(!hasTestDb)('POST /companies/register (integración)', () => {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: admin.id } });
     expect(user).toMatchObject({ companyId: company.id, role: 'ADMIN', status: 'ACTIVE' });
     expect(user.password.startsWith('$2')).toBe(true);
-    expect(user.securityPin?.startsWith('$2')).toBe(true);
+    // D-1 (HU-2.2): sin PIN
+    expect(user.securityPin).toBeNull();
     expect(await bcrypt.compare('Clave-Segura1', user.password)).toBe(true);
-    expect(await bcrypt.compare('4821', user.securityPin ?? '')).toBe(true);
     const loc = await prisma.location.findUniqueOrThrow({ where: { id: location.id } });
     expect(loc.companyId).toBe(company.id);
   });
@@ -86,9 +86,7 @@ describe.skipIf(!hasTestDb)('POST /companies/register (integración)', () => {
     ['contraseña sin mayúscula', (p) => (p.admin.password = 'clave-segura1')],
     ['contraseña corta', (p) => (p.admin.password = 'Abc123xyz')],
     ['contraseña > 64', (p) => (p.admin.password = 'Aa1' + 'x'.repeat(62))],
-    ['PIN de 3', (p) => (p.admin.pin = '123')],
-    ['PIN de 5', (p) => (p.admin.pin = '12345')],
-    ['PIN con letras', (p) => (p.admin.pin = '12a4')],
+    ['campo pin ya no permitido (D-1)', (p) => (p.admin.pin = '4821')],
     ['taxRegime desconocido', (p) => (p.company.taxRegime = 'OTRO')],
     ['campo extra companyId', (p) => (p.companyId = 'x')],
     ['campo extra role', (p) => (p.admin.role = 'SUPER_ADMIN')],
@@ -145,14 +143,12 @@ describe.skipIf(!hasTestDb)('POST /companies/register (integración)', () => {
   });
 
   it('decisión 8: correo repetido (y con mayúsculas) -> 409 y no persiste empresa', async () => {
-    await post(
-      validPayload({ admin: { email: 'a@x.co', password: 'Clave-Segura1', pin: '4821' } }),
-    ).expect(201);
+    await post(validPayload({ admin: { email: 'a@x.co', password: 'Clave-Segura1' } })).expect(201);
     const before = await counts();
     for (const email of ['a@x.co', 'A@X.CO']) {
-      const res = await post(
-        validPayload({ admin: { email, password: 'Clave-Segura1', pin: '4821' } }),
-      ).expect(409);
+      const res = await post(validPayload({ admin: { email, password: 'Clave-Segura1' } })).expect(
+        409,
+      );
       expect(res.body.error).toBe('El correo ya está registrado');
     }
     expect(await counts()).toEqual(before);

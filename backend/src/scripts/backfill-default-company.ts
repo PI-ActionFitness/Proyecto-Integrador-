@@ -7,10 +7,8 @@
  *   node dist/scripts/backfill-default-company.js --nit=... --name="..." --confirm                  (aplica)
  * Lee DATABASE_URL del entorno. Nunca lo apuntes a la BD compartida sin aprobación explícita.
  */
-import 'dotenv/config';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client.js';
 import { Nit } from '../modules/companies/domain/nit.js';
+import { arg, createPrisma } from './cli.js';
 
 const TABLES = [
   'User',
@@ -22,21 +20,15 @@ const TABLES = [
   'AiAuditCache',
 ] as const;
 
-function arg(name: string): string | undefined {
-  const prefix = `--${name}=`;
-  return process.argv.find((a) => a.startsWith(prefix))?.slice(prefix.length);
-}
-
 async function main(): Promise<void> {
   const rawNit = arg('nit');
   const name = arg('name');
   const confirm = process.argv.includes('--confirm');
-  const url = process.env.DATABASE_URL;
-  if (!rawNit || !name || !url) {
+  if (!rawNit || !name || !process.env.DATABASE_URL) {
     throw new Error('Faltan --nit, --name o DATABASE_URL');
   }
   const nit = Nit.parse(rawNit);
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+  const prisma = createPrisma();
   try {
     if (!confirm) {
       for (const t of TABLES) {

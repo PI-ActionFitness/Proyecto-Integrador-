@@ -19,7 +19,7 @@ const command = (
   over: Partial<RegisterCompanyCommand['company']> = {},
 ): RegisterCompanyCommand => ({
   company: { name: 'Gimnasio Ejemplo', nit: '900.123.456-8', ...over },
-  admin: { email: 'Dueno@Ejemplo.co', password: 'Clave-Segura1', pin: '4821' },
+  admin: { email: 'Dueno@Ejemplo.co', password: 'Clave-Segura1' },
   location: { name: 'Sede Norte', costCenterCode: '001' },
 });
 
@@ -61,12 +61,11 @@ describe('RegisterCompanyUseCase', () => {
   it('normaliza correo y NIT, y entrega hashes (nunca texto plano) al repositorio', async () => {
     const { repo, hasher, useCase } = setup();
     const result = await useCase.execute(command());
-    expect(hasher.hash).toHaveBeenCalledTimes(2);
+    expect(hasher.hash).toHaveBeenCalledTimes(1);
     const arg = repo.registerWithInitialAdmin.mock.calls[0]![0];
     expect(arg.admin).toEqual({
       email: 'dueno@ejemplo.co',
       passwordHash: 'hash(Clave-Segura1)',
-      pinHash: 'hash(4821)',
     });
     expect(arg.company).toMatchObject({ nit: '900123456', verificationDigit: 8, address: null });
     expect(JSON.stringify(arg)).not.toContain('"Clave-Segura1"');

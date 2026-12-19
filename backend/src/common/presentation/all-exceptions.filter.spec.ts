@@ -20,17 +20,44 @@ class ConfErr extends DomainError {
   readonly code = 'C';
 }
 
-function run(exception: unknown) {
+class TooMany extends DomainError {
+  readonly kind = 'TOO_MANY_REQUESTS';
+  readonly code = 'T';
+  constructor(override readonly retryAfterSeconds: number) {
+    super('Demasiados');
+  }
+}
+class OtherKind extends DomainError {
+  constructor(
+    readonly kind: 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND',
+    message: string,
+  ) {
+    super(message);
+  }
+  readonly code = 'O';
+}
+
+function runFull(exception: unknown) {
+  const setHeader = vi.fn();
   const json = vi.fn();
   const status = vi.fn<(code: number) => { json: typeof json }>(() => ({ json }));
   const host = {
     switchToHttp: () => ({
-      getResponse: () => ({ status }),
+      getResponse: () => ({ status, setHeader }),
       getRequest: () => ({ method: 'POST', url: '/x' }),
     }),
   } as unknown as ArgumentsHost;
   new AllExceptionsFilter().catch(exception, host);
-  return { status: status.mock.calls[0]![0] as number, body: json.mock.calls[0]![0] as unknown };
+  return {
+    status: status.mock.calls[0]![0] as number,
+    body: json.mock.calls[0]![0] as unknown,
+    setHeader,
+  };
+}
+
+function run(exception: unknown) {
+  const { status, body } = runFull(exception);
+  return { status, body };
 }
 
 const err = (s: number, m: string) => ({
@@ -40,6 +67,19 @@ const err = (s: number, m: string) => ({
 
 describe('AllExceptionsFilter', () => {
   it('VALIDATION -> 400', () => expect(run(new ValErr('malo'))).toEqual(err(400, 'malo')));
+  it('kinds de autenticación -> 401/403/404', () => {
+    expect(run(new OtherKind('UNAUTHENTICATED', 'u'))).toEqual(err(401, 'u'));
+    expect(run(new OtherKind('FORBIDDEN', 'f'))).toEqual(err(403, 'f'));
+    expect(run(new OtherKind('NOT_FOUND', 'n'))).toEqual(err(404, 'n'));
+  });
+  it('TOO_MANY_REQUESTS -> 429 con Retry-After', () => {
+    const r = runFull(new TooMany(900));
+    expect(r.status).toBe(429);
+    expect(r.setHeader).toHaveBeenCalledWith('Retry-After', '900');
+  });
+  it('sin retryAfterSeconds no envía Retry-After', () => {
+    expect(runFull(new ConfErr('dup')).setHeader).not.toHaveBeenCalled();
+  });
   it('CONFLICT -> 409', () => expect(run(new ConfErr('dup'))).toEqual(err(409, 'dup')));
   it('HttpException conserva estado y mensaje', () => {
     expect(run(new ConflictException('x'))).toEqual(err(409, 'x'));
