@@ -18,7 +18,7 @@ Verificado en Trello el 2026-12-18. En Trello ambos integrantes figuran como mie
 | HU | Lista Trello | Responsable | Fase del flujo | Inicio | Última actualización |
 |---|---|---|---|---|---|
 | HU-01 Registro de empresa | Sprint Backlog (sin mover: falta acceso Trello) | Santiago Otalora | Revisión 3 APROBADA; test 61/61, test:int 37/37 (BD local), lint y build ✅; cumple Done salvo NIT real del backfill y mover en Trello | 2026-12-18 | 2026-12-18 |
-| HU-2.2 Auth y seguridad Super Admin | Sprint Backlog | — | sin iniciar | — | — |
+| HU-2.2 Auth y seguridad Super Admin | Sprint Backlog (sin mover: falta acceso Trello) | Santiago Otalora | implementación | 2026-12-18 | 2026-12-18 |
 | HU-3.1 Sedes y centros de costos | Sprint Backlog | — | sin iniciar | — | — |
 | HU-05 Gestión de colaboradores | Sprint Backlog | — | sin iniciar | — | — |
 | HU-06 Registro y validación de turnos | Sprint Backlog | — | sin iniciar | — | — |
@@ -47,6 +47,7 @@ Fases: sin iniciar → análisis → diseño → implementación → revisión �
 
 ## Trabajo sin integrar / riesgo de conflictos
 
+- **Aviso para Yesid (B-22, HU-2.2, 2026-12-18):** Santiago implementa auth: cambian `common/` (errores, guards, decoradores, `PasswordHasher.compare`), `schema.prisma` (SUPER_ADMIN, tokenVersion, TOTP, RefreshToken, RecoveryCode, AuthRateLimit), `app.module.ts` y **todas las rutas pasan a estar protegidas por defecto** (`@Public()` para las públicas). Coordinar antes de tocar esos archivos.
 - **Aviso para Yesid (A-17):** no empezar a implementar ninguna HU hasta que la base técnica de HU-01 (Santiago) esté commiteada y publicada en `origin/feature/multi-tenant`; crea `package.json`, `schema.prisma`, `app.module.ts` y `common/`.
 
 - Santiago: todo commiteado y publicado en `origin/feature/multi-tenant` (2026-12-18). Yesid ya puede hacer pull.

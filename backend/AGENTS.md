@@ -98,7 +98,7 @@ Solo se implementa una HU cuando su expediente `backend/docs/hu/<HU>.md` tiene *
 | ORM | Prisma 7 + `@prisma/adapter-pg` | Cerrado |
 | Validación HTTP | `class-validator` + `class-transformer`, `ValidationPipe` global (`whitelist`, `forbidNonWhitelisted`, `transform`) | Propuesto |
 | Config | `@nestjs/config` con validación de esquema al arrancar (falla si falta una variable) | Propuesto |
-| Auth | `@nestjs/jwt`; contraseñas y PIN con `bcryptjs` (compatibles con los hashes existentes), coste ≥ 12 | Propuesto |
+| Auth | `@nestjs/jwt`; contraseñas con `bcryptjs` (compatibles con los hashes existentes), coste ≥ 12; 2FA TOTP (Google Authenticator) con `otplib` y secreto cifrado AES-256-GCM (ADR-003) | Propuesto (ADR-003) |
 | Seguridad HTTP | `helmet`, CORS con lista blanca, `@nestjs/throttler` | Propuesto |
 | Docs API | `@nestjs/swagger` en `/api/docs` (deshabilitable en producción) | Propuesto |
 | Logs | `Logger` de Nest con request-id; logger estructurado (pino) si se aprueba | Propuesto |
@@ -200,24 +200,25 @@ Antes de crear algo, responde. Si alguna respuesta es "no", no lo hagas:
 ## 6. Seguridad, autenticación y multitenancy
 
 ### 6.1 Autenticación
-- **Access token** JWT corto (15 min propuesto) en `Authorization: Bearer`. Claims: `sub`, `role`, `companyId` (null para `SUPER_ADMIN`), `employeeId`, `tv` (token version).
-- **Refresh token** opaco, rotado en cada uso, guardado **hasheado (SHA-256)** en tabla de sesiones; enviado en cookie `httpOnly`, `Secure`, `SameSite` acorde al despliegue, `path=/api/v1/auth`. Reutilización de un refresh ya rotado ⇒ revocar todas las sesiones del usuario.
+- **Login solo por correo** + contraseña (HU-2.2 D-9). **Access token** JWT de 15 min (HU-2.2 D-7) en `Authorization: Bearer`, guardado en memoria por el cliente (D-11). Claims: `sub`, `role`, `companyId` (null para `SUPER_ADMIN`), `employeeId`, `tv` (token version).
+- **Refresh token** opaco, rotado en cada uso, guardado **hasheado (SHA-256)** en tabla de sesiones; enviado en cookie `httpOnly`, `Secure`, `SameSite` acorde al despliegue, `path=/api/v1/auth`. Vida: 7 días; 1 día para `SUPER_ADMIN` (HU-2.2 D-7). Reutilización de un refresh ya rotado ⇒ revocar todas las sesiones del usuario.
 - `User.tokenVersion`: se incrementa al desactivar, cambiar rol o restablecer contraseña ⇒ revoca JWT vivos (resuelve SEC-03). El guard compara `tv` contra la BD en operaciones sensibles.
-- PIN obligatorio para `SUPER_ADMIN` y `ADMIN` (RF-06), hasheado con bcrypt. **Sin PIN por defecto** (SEC-01).
+- **2FA TOTP (Google Authenticator) obligatorio para `SUPER_ADMIN` y `ADMIN`**; reemplaza al PIN, que ya no se pide en registro ni login (HU-2.2 D-1, aprobado 2026-12-18; `securityPin` queda en BD por compatibilidad con la app Next). Login en dos pasos con `challengeToken`; enrolamiento con token de 10 min; 10 códigos de recuperación (HU-2.2 D-2, D-3, D-5). **Sin PIN ni credenciales por defecto** (SEC-01). Pendiente del equipo: actualizar RF-06 y `decisions.md` §4.
 - **Sin autoseed en login.** El primer `SUPER_ADMIN` se crea con un script de bootstrap explícito (SEC-01).
 - **Contraseña ≠ cédula** jamás (SEC-02): invitación con token de un solo uso o contraseña temporal aleatoria con expiración y cambio obligatorio.
 - Errores de login genéricos (no revelar si el usuario existe ni si es admin).
-- Rate limit en `auth/*` y registro (`@nestjs/throttler`; almacén compartido si hay varias instancias, SEC-04).
+- Rate limit en `auth/*` y registro (`@nestjs/throttler`; almacén compartido si hay varias instancias, SEC-04). Login: 5 fallos / 15 min por IP y por cuenta ⇒ bloqueo de 15 min, 429 con `Retry-After` (HU-2.2 D-6; almacén propuesto en ADR-003).
 
 ### 6.2 Autorización
 - Guard global JWT: **todo protegido por defecto**; lo público lleva `@Public()`.
-- `@Roles(Role.ADMIN, ...)` + `RolesGuard`. Roles: `SUPER_ADMIN`, `ADMIN`, `EMPLOYEE` (Coordinador: decisión pendiente).
+- `@Roles(Role.ADMIN, ...)` + `RolesGuard`. Roles: `SUPER_ADMIN`, `ADMIN`, `EMPLOYEE`; Coordinador se decide en HU-04 y `@Roles()` debe admitirlo sin cambios de diseño (HU-2.2 D-13).
+- Empresa inactiva (`Company.isActive=false`): sus usuarios no inician sesión; `SUPER_ADMIN` sí (HU-2.2 D-8).
 - El rol, el `companyId` y el `employeeId` **nunca** vienen del cliente; salen del JWT. Un `EMPLOYEE` solo opera sobre su propio `employeeId` (decisión vigente §4 de decisions.md).
 
 ### 6.3 Aislamiento entre empresas
 - Toda tabla operativa tiene `companyId` NOT NULL con FK a `Company`; las unicidades son por empresa (`(companyId, documentNumber)`, `(companyId, name)`, `(companyId, periodCode)`...).
 - Los casos de uso reciben un `Actor { userId, role, companyId, employeeId }` construido en presentation desde el JWT.
-- **Todo método de repositorio de datos de empresa exige `companyId` como parámetro obligatorio** y lo aplica en el `where` (y en `create`). No hay métodos "sin tenant" salvo en `companies` para `SUPER_ADMIN`.
+- **Todo método de repositorio de datos de empresa exige `companyId` como parámetro obligatorio** y lo aplica en el `where` (y en `create`). No hay métodos "sin tenant" salvo en `companies` para `SUPER_ADMIN` y en `auth` (búsqueda por correo, id/hash de token, contadores de intentos; tablas `RefreshToken`, `RecoveryCode`, `AuthRateLimit` sin `companyId`; B-13 de HU-2.2, ADR-003).
 - Las relaciones referenciadas en una petición (`locationId`, `employeeId`) se validan como pertenecientes al mismo `companyId`.
 - Cada HU con datos de empresa incluye **test de integración con dos empresas** que demuestra que A no lee ni modifica datos de B.
 

@@ -16,21 +16,24 @@ La tabla única de estado, responsable y dependencias está en `backend/docs/dev
 - **2026-12-18 — Frontend:** ningún agente modifica el frontend; el responsable del backend no tiene permitido tocarlo.
 - **2026-12-18 — HU-01 (análisis aprobado, 8 decisiones; detalle en `backend/docs/hu/HU-01.md` §1):** registro público con límite por IP; Company + ADMIN + sede en una transacción; contraseña ≥10 y PIN de 4 dígitos con bcrypt ≥12; NIT con DV módulo 11 obligatorio; `companyId` NULLABLE + FK en las 7 tablas; `SUPER_ADMIN` en HU-2.2; PostgreSQL local en Docker y Santiago decide las migraciones de HU-01; `/api/v1` + envelope `{ success, data, error }` + Vitest; correo duplicado → 409 específico (riesgo de enumeración aceptado).
 
+- **2026-12-18 — HU-2.2 (análisis aprobado, D-1..D-13 en la opción recomendada; detalle en `backend/docs/hu/HU-2.2.md` §1):** 2FA TOTP (Google Authenticator) obligatorio para SUPER_ADMIN y ADMIN, reemplaza al PIN en registro y login (`securityPin` queda en BD, nulo en nuevos; actualizar RF-06 y `decisions.md` §4 es pendiente de documentación del equipo); login en dos pasos con `challengeToken` de 5 min y `POST /auth/login/2fa`; enrolamiento con token de 10 min; bootstrap del SUPER_ADMIN por CLI sin valores por defecto; 10 códigos de recuperación + reset de 2FA de ADMIN por SUPER_ADMIN (SUPER_ADMIN solo por CLI); 5 fallos/15 min por IP y cuenta con bloqueo de 15 min; access 15 min, refresh 7 días rotado (1 día SUPER_ADMIN); empresa inactiva sin login salvo SUPER_ADMIN; solo correo como identificador; contrato de `auth/*` publicado a HU-2.1 antes de implementar; refresh en cookie httpOnly y access en memoria; Trello pendiente; Coordinador en HU-04. `AGENTS.md` §2 y §6 actualizados.
+
 ## Decisiones pendientes (requieren aprobación del responsable)
 
 1. ~~HU-00 con tarjeta~~ (resuelto: sin tarjeta).
-2. Estrategia de tokens con el frontend: (a) frontend propio con access en memoria + refresh en cookie httpOnly, o (b) mantener NextAuth en el frontend como BFF que llama al backend. Lo decide/implementa el equipo de frontend; el backend sirve ambas. Ver `backend/docs/integracion-frontend.md`.
+2. *(Parcialmente resuelto por HU-2.2 D-11: refresh en cookie httpOnly y access en memoria; el backend sigue admitiendo NextAuth como BFF, ver HU-2.2 §2 B-17.)* Estrategia de tokens con el frontend: (a) frontend propio con access en memoria + refresh en cookie httpOnly, o (b) mantener NextAuth en el frontend como BFF que llama al backend. Lo decide/implementa el equipo de frontend; el backend sirve ambas. Ver `backend/docs/integracion-frontend.md`.
 3. ~~Prefijo `/api/v1` y contrato `{ success, data, error }`~~ (resuelto en HU-01, decisión 7). Sigue pendiente: `meta` en listas paginadas.
 4. Recurso de otra empresa: 404 (recomendado, no revela existencia) vs 403 (lo que dice `DOCS.md`).
-5. Roles: ¿se añade "Coordinador" (Trello HU-04) o solo `SUPER_ADMIN`/`ADMIN`/`EMPLOYEE`?
+5. Roles: ¿se añade "Coordinador" (Trello HU-04) o solo `SUPER_ADMIN`/`ADMIN`/`EMPLOYEE`? *(HU-2.2 D-13: se decide en HU-04; `@Roles()` extensible.)*
 6. Tipo monetario en BD: `Decimal` vs enteros en pesos.
 7. ~~Base de datos~~ (resuelto: BD actual). BD de desarrollo: Docker local (HU-01 decisión 6). Dueño de las migraciones sobre la BD compartida: propuesto en ADR-002 (pendiente de aprobación y de acuerdo con el equipo de frontend).
-8. Despliegue del backend (Vercel serverless vs contenedor en Render/Railway/Fly): **aún sin decidir**. El diseño no debe depender de él (rate limit y cron detrás de un puerto).
+8. Despliegue del backend (Vercel serverless vs contenedor en Render/Railway/Fly): **aún sin decidir**. El diseño no debe depender de él (rate limit y cron detrás de un puerto). HU-2.2 propone `TRUST_PROXY` y el almacén de intentos de login en PostgreSQL (B-2, B-16).
 9. Fórmula oficial de liquidación (E2.2, `docs/status/open-questions.md`) y dominical para salario fijo.
 10. HU-11: asistente de chat (Trello) vs explicador de desprendibles (`develop`). HU-9.1: alertas persistentes (Trello) vs caché TTL (`develop`).
 11. ~~Vitest vs Jest~~ (resuelto: Vitest, HU-01 decisión 7). Logger: propuesto `Logger` de Nest sin pino (HU-01 §2, A-4).
 12. **Diseño técnico de HU-01** (`backend/docs/hu/HU-01.md` §2, decisiones A-1..A-17) y **ADR-001** (NestJS 12.7.2 ESM, TS 6.0.3, Prisma 7.10.1, versiones exactas) y **ADR-002** (migraciones sobre la BD compartida) en estado "Propuesta". Incluye: sede inicial con nombre y centro de costo del dueño (409 si el nombre ya existe por el único global de `Location.name`), NIT de persona natural admitido, `taxRegime` como enum, backfill de Action Fitness diferido hasta conocer el NIT real.
 13. `.gitignore` raíz: el diseño de HU-01 propone **no** modificarlo y usar `backend/.gitignore` con negaciones (probado). Además el `.gitignore` raíz ignora `*.sql` y no ignora `backend/node_modules`; ambos quedan cubiertos por `backend/.gitignore` (A-12).
+14. **Diseño técnico de HU-2.2** (`backend/docs/hu/HU-2.2.md` §2, decisiones **B-1..B-22**) y **ADR-003** (`@nestjs/jwt` 12.0.5, `otplib` 13.6.0, `cookie-parser` 1.4.7, AES-256-GCM, intentos en PostgreSQL) en estado "Propuesta". Puntos que afectan a terceros: B-15 (no crear SUPER_ADMIN en la BD compartida hasta que el frontend regenere su cliente Prisma con el enum), B-20 (compartir el contrato con HU-2.1 antes de implementar), B-22 (cambios en `common/`, schema y rutas protegidas por defecto: avisar a Yesid). B-13 añadiría a AGENTS §6.3 la excepción de tablas/métodos de auth sin `companyId`.
 
 ## Pendientes
 

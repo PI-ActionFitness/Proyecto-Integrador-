@@ -6,7 +6,15 @@
 
 ## Historia actual
 
-### HU-01 — Registro de empresa
+### HU-2.2 — Autenticación y seguridad Super Admin
+- Estado Trello: Sprint Backlog (sin mover: sin acceso al tablero) · Fase: implementación (análisis y diseño aprobados; B-3 con 20 por IP)
+- Inicio: 2026-12-18 · Última actualización: 2026-12-18
+- Expediente: backend/docs/hu/HU-2.2.md
+- Decisión previa: 2FA con Google Authenticator para SUPER_ADMIN y ADMIN, reemplaza al PIN en el login.
+- Pendientes: aprobar análisis; añadir 2FA a la tarjeta de Trello; avisar al frontend.
+- Próximo paso recomendado: seguir la implementación; compartir contrato auth/* con Jamh (HU-2.1) y avisar a Yesid (B-22).
+
+### HU-01 — Registro de empresa (lista para Done; solo falta Trello)
 - Estado Trello: Sprint Backlog (pendiente mover a In Progress: la conexión de Trello de Santiago no ve el tablero) · Fase: lista para Done (Revisión 3 APROBADA; falta Trello)
 - Inicio: 2026-12-18 · Última actualización: 2026-12-18
 - Expediente: backend/docs/hu/HU-01.md
