@@ -5,6 +5,62 @@ Un reporte por día y por integrante, el más reciente arriba, con la estructura
 ---
 
 # Reporte Diario de Uso de IA — Santiago Otalora (Backend)
+**Fecha:** 2026-12-19 (sesión iniciada el 2026-12-18 por la noche)
+**Herramienta:** Claude Code (CLI) con agentes propios (`.claude/agents/`)
+**Modelo usado:** Claude Opus 5.5 (sesión principal / orquestador) y agentes analista, arquitecto, implementador y revisor
+
+---
+
+## 1. Tareas del día (Scrum)
+- [x] Protocolo de inicio de sesión solo para el equipo backend (el frontend trabaja con normalidad)
+- [x] HU-01: PostgreSQL local configurado, migraciones aplicadas, test:int 37/37 (corregida una prueba de rate limit) → revisión 3 APROBADA
+- [x] HU-2.2 Autenticación: decisión de 2FA con Google Authenticator (reemplaza al PIN) → análisis (D-1..D-13) → diseño (B-1..B-22, ADR-003) → implementación → revisión 1 y 2 **APROBADO** (195 unitarias, 96 de integración)
+- [x] Contrato de `auth/*` compartido con Jamh (HU-2.1, frontend)
+- [x] Regla nueva en `AGENTS.md` §3.4: código entendible para un equipo junior
+- [x] Guía de estudio de HU-2.2 (`backend/docs/guias/HU-2.2-guia-estudio.md`)
+- [x] Refactor: contador de intentos de login con Prisma en vez de SQL crudo → revisión 3 APROBADA
+- [ ] HU-3.1 Sedes: análisis hecho pero **cancelada** por no poder leer la tarjeta de Trello
+- [ ] Mover HU-01 y HU-2.2 en Trello (lo hago a mano)
+
+## 2. Uso de IA — ¿Para qué la usé?
+| # | Prompt / Consulta | Objetivo | Resultado | ¿Verifiqué? |
+|---|-------------------|----------|-----------|-------------|
+| 1 | "Que el protocolo de inicio solo aplique a backend" | No molestar al equipo de frontend | `session-start.md`, README y AGENTS ajustados | ✅ |
+| 2 | Configurar BD local y correr test:int de HU-01 | Cerrar HU-01 | 36/37 → bug de la prueba → 37/37 | ✅ Autoricé el reset de la BD de pruebas |
+| 3 | "Verificación por Google" en el login | Definir el mecanismo | Elegí Google Authenticator (2FA), obligatorio para ADMIN/SUPER_ADMIN, reemplaza al PIN | ✅ Decisión mía |
+| 4 | Agentes analista → arquitecto → implementador → revisor en HU-2.2 | Auth completa | Login en dos pasos, refresh rotado, 2FA, guards, rate limit, scripts | ✅ Aprobé análisis y diseño (B-3 cambiado a 20 por IP) |
+| 5 | Mensaje para Jamh | Coordinar con frontend | Texto listo con los cambios del login | ✅ Lo envié |
+| 6 | Agente analista en HU-3.1 | Sedes | Análisis desde documentación | ❌ Cancelé: no se pudo leer la tarjeta |
+| 7 | "Soy junior, quiero entender el código" | Código mantenible | Regla AGENTS §3.4 + guía de estudio + refactor del SQL crudo | ✅ |
+
+## 3. Archivos modificados
+- `backend/src/modules/auth/**` (nuevo), `backend/src/common/**`, `companies` y `health` (sin PIN, `@Public`), `prisma/` (migración `20261218150000_add_auth_two_factor`), `test/**`, scripts de SUPER_ADMIN
+- `backend/AGENTS.md`, `backend/memory.md`, `backend/docs/hu/HU-01.md`, `HU-2.2.md`, `HU-3.1.md` (borrador), `docs/adr/ADR-003-autenticacion-2fa.md`, `docs/guias/HU-2.2-guia-estudio.md`, `docs/development/*`
+- Commits: bcd72e3, 2c8a9ca, fe2f97e, 58f6d72, 0d094fd, bfcc1d1, b8bd233, 6468a67 (+ cierre) · Rama: `feature/multi-tenant` (publicada)
+
+## 4. ¿Qué NO usé de la IA y por qué?
+- Decisiones: el tipo de 2FA, quitar el PIN, los límites de intentos y cancelar HU-3.1 las tomé yo.
+- Contraseña de PostgreSQL: la elegí yo; la IA restauró la seguridad de `pg_hba.conf` y verificó que pide contraseña.
+- No se creó SUPER_ADMIN en la BD compartida (espera a que el frontend actualice su Prisma).
+- Trello: lo muevo yo a mano.
+
+## 5. Tiempo ahorrado (estimado)
+- (a completar por Santiago)
+
+## 6. Bloqueadores / pendientes
+- Sin acceso a Trello desde Claude: no se pueden leer las tarjetas (HU-3.1 cancelada por eso).
+- Frontend: integrar el contrato de `auth/*` (Jamh) y actualizar su Prisma antes de crear el SUPER_ADMIN.
+- Actualizar RF-06 y `decisions.md` (PIN → Google Authenticator).
+- NIT real de Action Fitness para el backfill (sin él, los usuarios antiguos no pueden entrar).
+
+## 7. Próximos pasos
+- Estudiar HU-2.2 con la guía.
+- Mover HU-01 y HU-2.2 en Trello.
+- Pasar a Claude el contenido de la tarjeta de HU-3.1 para retomarla.
+
+---
+
+# Reporte Diario de Uso de IA — Santiago Otalora (Backend)
 **Fecha:** 2026-12-18
 **Herramienta:** Claude Code (CLI) con agentes propios (`.claude/agents/`)
 **Modelo usado:** Claude Opus 5.5 (sesión principal / orquestador); los agentes analista, implementador y revisor usan Sonnet según su definición

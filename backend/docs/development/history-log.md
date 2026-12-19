@@ -4,6 +4,7 @@ Más reciente arriba. Solo se añaden entradas; nunca se editan ni borran.
 Formato: `AAAA-MM-DD HH:MM (America/Bogota) — <Integrante> — <tipo> — <HU|—> — <descripción>`
 Tipos: `sesión`, `trello`, `análisis`, `diseño`, `implementación`, `revisión`, `pruebas`, `git`, `decisión`, `setup`.
 
+- 2026-12-19 — Santiago Otalora — sesión — — — Fin de sesión. HU-01 y HU-2.2 listas para Done (Trello a mano por Santiago); HU-3.1 cancelada; reporte diario en memory2.md. Commit y push de cierre.
 - 2026-12-19 — Santiago Otalora — revisión — HU-2.2 — Revisión 3 (refactor contador de intentos con Prisma): APROBADO (test 202/202, test:int 96/96, lint, build ✅). Orquestador precisa el texto de la carrera residual (comentario, guía, expediente, memory).
 - 2026-12-19 — Santiago Otalora — decisión — — — Regla nueva AGENTS.md §3.4 «Código para un equipo junior»: solo lo definido en AGENTS/agentes o aprobado, opción simple primero (Prisma antes que SQL crudo), lo avanzado comentado en español, diseños en lenguaje claro y guía de estudio para HU complejas.
 - 2026-12-19 — Santiago Otalora — setup — HU-2.2 — Guía de estudio creada: backend/docs/guias/HU-2.2-guia-estudio.md.

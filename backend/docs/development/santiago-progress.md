@@ -2,7 +2,7 @@
 
 - Trello: `santiagootalora5` · Git: `Otalora010`
 - Primera sesión registrada: 2026-12-18
-- Última sesión: 2026-12-19 (HU-01 y HU-2.2 listas para Done salvo Trello; HU-3.1 iniciada y cancelada por falta de acceso a la tarjeta)
+- Última sesión: 2026-12-19 (cerrada: HU-01 y HU-2.2 listas para Done salvo Trello; HU-3.1 cancelada; refactor del contador; regla AGENTS §3.4 y guía de estudio). Próximo: estudiar HU-2.2, mover Trello, traer la tarjeta de HU-3.1
 
 ## Historia actual
 
