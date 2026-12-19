@@ -69,30 +69,51 @@ export class PrismaLoginAttemptsRepository extends LoginAttemptsRepository {
     });
   }
 
-  /** Upsert atómico: suma 1 en la ventana vigente y, al llegar al máximo, bloquea y reinicia. Devuelve true si bloqueó ahora. */
+  /**
+   * Suma un fallo a la clave y, si llega al máximo, la bloquea. Devuelve true si bloqueó ahora.
+   * Pasos: 1) si ya está bloqueada no se toca; 2) si no hay fila o la ventana de 15 min venció,
+   * se empieza de nuevo en 1; 3) si no, se suma 1; 4) si se alcanza el máximo, se bloquea.
+   *
+   * Única carrera que queda: si dos peticiones llegan a la vez justo cuando se crea la fila o vence
+   * la ventana, ambas pueden dejar el contador en 1. El efecto es como mucho un fallo menos contado; se acepta por simple.
+   */
   private async bump(key: string, max: number, now: Date): Promise<boolean> {
-    const nowIso = now.toISOString();
-    const cutoff = new Date(now.getTime() - FAILURE_WINDOW_S * 1000).toISOString();
-    const until = new Date(now.getTime() + LOCK_S * 1000);
-    // Fechas como texto ISO con cast a timestamp (UTC): sin depender de la zona horaria de la sesión.
-    const rows = await this.prisma.$queryRaw<{ lockedUntil: Date | null }[]>`
-      INSERT INTO "AuthRateLimit" AS t ("key", "failures", "windowStartedAt", "lockedUntil", "updatedAt")
-      VALUES (${key}, 1, ${nowIso}::timestamp, NULL, ${nowIso}::timestamp)
-      ON CONFLICT ("key") DO UPDATE SET
-        "failures" = CASE
-          WHEN (CASE WHEN t."windowStartedAt" < ${cutoff}::timestamp THEN 1 ELSE t."failures" + 1 END) >= ${max}::int THEN 0
-          WHEN t."windowStartedAt" < ${cutoff}::timestamp THEN 1
-          ELSE t."failures" + 1 END,
-        "windowStartedAt" = CASE
-          WHEN t."windowStartedAt" < ${cutoff}::timestamp THEN ${nowIso}::timestamp
-          ELSE t."windowStartedAt" END,
-        "lockedUntil" = CASE
-          WHEN (CASE WHEN t."windowStartedAt" < ${cutoff}::timestamp THEN 1 ELSE t."failures" + 1 END) >= ${max}::int THEN ${until.toISOString()}::timestamp
-          ELSE t."lockedUntil" END,
-        "updatedAt" = ${nowIso}::timestamp
-      WHERE t."lockedUntil" IS NULL OR t."lockedUntil" <= ${nowIso}::timestamp
-      RETURNING "lockedUntil"`;
-    const locked = rows[0]?.lockedUntil;
-    return locked instanceof Date && locked.getTime() === until.getTime();
+    const row = await this.prisma.authRateLimit.findUnique({ where: { key } });
+
+    // 1) Bloqueo vigente: no se cuenta nada más.
+    if (row?.lockedUntil && row.lockedUntil > now) return false;
+
+    const windowLimit = new Date(now.getTime() - FAILURE_WINDOW_S * 1000);
+    const windowExpired = !row || row.windowStartedAt < windowLimit;
+
+    let failures: number;
+    if (windowExpired) {
+      // 2) Primera vez o ventana vencida: contador nuevo en 1.
+      const fresh = { failures: 1, windowStartedAt: now };
+      const saved = await this.prisma.authRateLimit.upsert({
+        where: { key },
+        create: { key, ...fresh },
+        update: fresh,
+      });
+      failures = saved.failures;
+    } else {
+      // 3) Ventana vigente: `increment` hace "failures = failures + 1" dentro de la BD, de forma
+      // atómica; así dos fallos simultáneos no se pisan ni se pierden.
+      const saved = await this.prisma.authRateLimit.update({
+        where: { key },
+        data: { failures: { increment: 1 } },
+      });
+      failures = saved.failures;
+    }
+
+    // 4) Llegó al máximo: se bloquea 15 min y el contador vuelve a 0.
+    if (failures >= max) {
+      await this.prisma.authRateLimit.update({
+        where: { key },
+        data: { lockedUntil: new Date(now.getTime() + LOCK_S * 1000), failures: 0 },
+      });
+      return true;
+    }
+    return false;
   }
 }

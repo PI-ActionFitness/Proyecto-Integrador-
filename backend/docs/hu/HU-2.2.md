@@ -738,6 +738,14 @@ Implementado por: backend-implementador · Integrante: Santiago Otalora · Fecha
 2. §2 Contrato HTTP, "Reglas para el cliente" regla 7: anti-replay TOTP en el mismo intervalo de 30 s (rutas y respuestas sin cambios).
 3. §2 `refresh-session.use-case.ts`: solo `rotatedAt` ⇒ reuso; `revokedAt` sin `rotatedAt` ⇒ 401 sin afectar otras sesiones.
 
+### Refactor 2026-12-19: contador de intentos con Prisma
+- **Pedido por:** Santiago Otalora, aplicando `AGENTS.md` §3.4 (opción simple primero, Prisma normal antes que SQL crudo).
+- **Cambio:** `PrismaLoginAttemptsRepository.bump` ya no usa `$queryRaw` (`INSERT … ON CONFLICT`). Ahora: `findUnique` -> si bloqueo vigente no toca -> `upsert` a 1 (sin fila o ventana de 15 min vencida) o `update` con `failures: { increment: 1 }` (atómico en la BD) -> si llega al máximo, `update` con `lockedUntil = now + LOCK_S` y `failures: 0`.
+- **Sin cambios:** puerto `LoginAttemptsRepository`, límites (5 cuenta / 20 IP), ventana y bloqueo de 15 min, claves `ip:`/`acct:`, `RATE_LIMIT_ENABLED=false`, `recordFailure` devuelve true si bloqueó ahora. Esto sustituye el punto 5 de las desviaciones anteriores (`$queryRaw … RETURNING`).
+- **Carrera residual aceptada:** dos peticiones simultáneas justo al crear la fila o al vencer la ventana pueden dejar el contador en 1; como mucho se cuenta un fallo menos. Los fallos simultáneos dentro de la ventana no se pierden (incremento atómico).
+- **Tests:** nuevo `prisma-login-attempts.repository.spec.ts` (primer fallo, bloqueo al 5.º, bloqueo vigente sin tocar, ventana vencida, tras bloqueo, solo IP, desactivado); `test/auth-rate-limit.int-spec.ts` sin cambios.
+- **Guía:** `docs/guias/HU-2.2-guia-estudio.md` §6 actualizada.
+
 ## 4. Revisión 1
 
 Revisión de: HU-2.2 · Implementado por: Santiago Otalora · Fecha: 2026-12-18 — **APROBADO**
@@ -758,3 +766,12 @@ Revisión de: HU-2.2 (verificación de correcciones) · Implementado por: Santia
 
 - Verificación: test 195/195 ✅ · test:int 96/96 ✅ · lint ✅ · build ✅.
 - Corrección 1 (secretos de ejemplo rechazados en producción, con spec), 2 (regla 7 de anti-replay en el contrato) y 3 (§2 refresh-session) verificadas. Sin hallazgos ni sobreingeniería.
+
+## 4. Revisión 3
+
+Revisión de: HU-2.2 (refactor del contador de intentos) · Implementado por: Santiago Otalora · Fecha: 2026-12-19 — **APROBADO**
+
+- Verificación: test 202/202 ✅ · test:int 96/96 ✅ · lint ✅ · build ✅.
+- Misma semántica que el SQL anterior; sin `$queryRaw` en auth; cumple AGENTS §3.4; la guía §6 coincide con el código.
+- Concurrencia: `upsert` por `@id` se traduce a INSERT … ON CONFLICT nativo (sin riesgo de 500 por P2002, según documentación de Prisma); el bloqueo no se puede eludir. Carrera residual: como mucho un fallo menos al crear la fila o al vencer la ventana.
+- Hallazgos menores: precisar el texto de la carrera (aplicado por el orquestador en el comentario de `bump`, la guía §6, §3 y memory.md); peticiones en vuelo y tests con BD simulada sin cambios (no son regresión).

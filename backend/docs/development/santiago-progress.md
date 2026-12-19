@@ -16,6 +16,7 @@
 - Commits: ninguno todavía.
 - Pruebas: test 192/192 ✅ · test:int 96/96 ✅ (nomiflex_test) · lint ✅ · build ✅ · db:check ✅ — 2026-12-18. Migración 20261218150000 aplicada a nomiflex_dev.
 - Correcciones de la Revisión 1 (2026-12-18): 3 hallazgos menores resueltos (secretos de ejemplo rechazados en producción, anti-replay TOTP en el contrato, §2 de refresh); test 195/195 · lint ✅ · build ✅. Sin commit.
+- Refactor 2026-12-19 (pedido por Santiago, AGENTS §3.4): contador de intentos con Prisma normal en vez de SQL crudo; spec unitario nuevo; test 202/202 · test:int 96/96 · lint ✅ · build ✅. Sin commit.
 - Problemas encontrados: ninguno bloqueante (8 desviaciones menores documentadas en el §3).
 - Pendientes: revisión; B-15 (no crear SUPER_ADMIN en la BD compartida); avisar a Yesid (B-22); RF-06 y decisions.md §4; tarjetas de Trello con el 2FA; secretos y `TRUST_PROXY` de producción; backfill de Action Fitness.
 - Próximo paso recomendado: lanzar backend-revisor sobre HU-2.2; después commit y push con confirmación (pull previo).

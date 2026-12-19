@@ -4,6 +4,7 @@ Más reciente arriba. Solo se añaden entradas; nunca se editan ni borran.
 Formato: `AAAA-MM-DD HH:MM (America/Bogota) — <Integrante> — <tipo> — <HU|—> — <descripción>`
 Tipos: `sesión`, `trello`, `análisis`, `diseño`, `implementación`, `revisión`, `pruebas`, `git`, `decisión`, `setup`.
 
+- 2026-12-19 — Santiago Otalora — revisión — HU-2.2 — Revisión 3 (refactor contador de intentos con Prisma): APROBADO (test 202/202, test:int 96/96, lint, build ✅). Orquestador precisa el texto de la carrera residual (comentario, guía, expediente, memory).
 - 2026-12-19 — Santiago Otalora — decisión — — — Regla nueva AGENTS.md §3.4 «Código para un equipo junior»: solo lo definido en AGENTS/agentes o aprobado, opción simple primero (Prisma antes que SQL crudo), lo avanzado comentado en español, diseños en lenguaje claro y guía de estudio para HU complejas.
 - 2026-12-19 — Santiago Otalora — setup — HU-2.2 — Guía de estudio creada: backend/docs/guias/HU-2.2-guia-estudio.md.
 - 2026-12-19 — Santiago Otalora — decisión — HU-3.1 — Cancelada por Santiago porque no se puede leer la tarjeta de Trello. HU liberada; el análisis queda como borrador no aprobado en el expediente.
@@ -60,3 +61,5 @@ Tipos: `sesión`, `trello`, `análisis`, `diseño`, `implementación`, `revisió
 - 2026-12-18 — Santiago Otalora — pruebas — HU-01 — test:int ejecutado contra BD local: corregido rate-limit.int-spec (RATE_LIMIT_ENABLED con vi.hoisted). test 61/61, test:int 37/37, lint y build OK. Sin commit.
 
 - 2026-12-18 — Santiago Otalora — implementación — HU-2.2 — Correcciones de la Revisión 1: secretos de ejemplo rechazados en producción (env.validation), anti-replay TOTP documentado en el contrato, §2 de refresh alineado. test 195/195, lint y build OK. Sin commit.
+
+- 2026-12-19 — Santiago Otalora — implementación — HU-2.2 — Refactor del contador de intentos de login: `bump` con Prisma normal (increment atómico) en vez de SQL crudo; spec unitario nuevo y guía §6 actualizada. test 202/202, test:int 96/96, lint y build OK. Sin commit.

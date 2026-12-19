@@ -79,7 +79,7 @@ Cada etapa dice qué archivo abrir y qué buscar. Lee primero los archivos corto
 ### Etapa 6 — Lo demás (cuando ya entiendas lo anterior)
 - `regenerate-recovery-codes`, `reset-own-two-factor`, `reset-admin-two-factor` — gestión del 2FA.
 - `infrastructure/prisma-*.repository.ts` — las consultas a la BD.
-- `infrastructure/prisma-login-attempts.repository.ts` — el contador de intentos. **Ojo:** usa SQL crudo (`$queryRaw`), la parte más difícil del módulo (sección 6).
+- `infrastructure/prisma-login-attempts.repository.ts` — el contador de intentos. **Ojo:** es la parte con más lógica del módulo; usa Prisma normal (sección 6).
 - `src/scripts/bootstrap-super-admin.ts` y `reset-super-admin-2fa.ts` — scripts de consola.
 - `prisma/migrations/20261218150000_add_auth_two_factor/migration.sql` — qué se agregó a la BD.
 
@@ -149,16 +149,20 @@ Formato guardado: `v1.<iv>.<tag>.<texto cifrado>`
 
 ---
 
-## 6. La parte difícil: el contador de intentos con SQL crudo
+## 6. El contador de intentos (Prisma normal)
 
-`prisma-login-attempts.repository.ts`, método `bump`. Qué hace, en simple:
-1. Busca la fila del contador (`ip:<ip>` o `acct:<hash del correo>`). Si no existe, la crea con 1 fallo.
-2. Si la ventana de 15 min ya pasó, reinicia el contador a 1.
-3. Si no, suma 1.
-4. Si llega al máximo (5 por cuenta, 20 por IP), pone `lockedUntil` = ahora + 15 min.
+`prisma-login-attempts.repository.ts`, método privado `bump`. Se llama una vez por la IP y otra por la cuenta (si hay correo). Lee el código con estos pasos al lado:
+1. `findUnique` trae la fila del contador (`ip:<ip>` o `acct:<hash del correo>`), o nada si es la primera vez.
+2. Si la fila está **bloqueada y vigente** (`lockedUntil` es futuro), no se hace nada y se devuelve `false`.
+3. Si no hay fila, o su ventana (`windowStartedAt`) tiene más de 15 min, se usa `upsert` para dejarla en **1 fallo** con ventana nueva (`upsert` = crear si no existe, actualizar si existe).
+4. Si la ventana sigue vigente, se hace `update` con `failures: { increment: 1 }`. Eso le dice a la base de datos "suma 1 al valor que tengas", así que si llegan dos fallos a la vez ambos se suman (no leemos el número en Node para sumarlo nosotros).
+5. Si el número resultante llega al máximo (5 por cuenta, 20 por IP), otro `update` pone `lockedUntil` = ahora + 15 min y el contador a 0. Se devuelve `true` (así se audita `AUTH_LOCKED`).
 
-Se escribió en una sola sentencia SQL (`INSERT … ON CONFLICT DO UPDATE`) para que **dos peticiones al mismo tiempo** no lean el mismo número y ambas sumen sobre él (condición de carrera).
-Es correcto pero difícil de leer. Con la nueva regla de `AGENTS.md` §3.4 ("Prisma normal antes que SQL crudo"), es candidato a simplificarse con una transacción de Prisma si el equipo lo decide.
+**Antes** esto era una sola sentencia SQL crudo (`INSERT … ON CONFLICT`). Se cambió (refactor del 2026-12-19, regla `AGENTS.md` §3.4) porque es más fácil de leer y se comporta igual.
+
+**Único caso raro que queda:** si dos peticiones llegan a la vez justo cuando se crea la fila o vence la ventana, las dos pueden dejar el contador en 1. El efecto es como mucho un fallo menos contado; se aceptó por simplicidad.
+
+Pruebas: `prisma-login-attempts.repository.spec.ts` (unitaria, con una tabla simulada en memoria) y `test/auth-rate-limit.int-spec.ts` (con BD real).
 
 ---
 

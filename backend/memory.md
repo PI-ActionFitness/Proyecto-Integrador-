@@ -63,6 +63,14 @@ La tabla única de estado, responsable y dependencias está en `backend/docs/dev
 
 ## Registro de cambios
 
+### 2026-12-19 — refactor(HU-2.2): contador de intentos con Prisma normal (sin SQL crudo)
+- **Archivos:** `backend/src/modules/auth/infrastructure/prisma-login-attempts.repository.ts`, `backend/src/modules/auth/infrastructure/prisma-login-attempts.repository.spec.ts` (nuevo), `backend/docs/guias/HU-2.2-guia-estudio.md`, `backend/docs/hu/HU-2.2.md`.
+- **Qué:** `bump` pasa de `$queryRaw` (INSERT ... ON CONFLICT) a `findUnique` + `upsert`/`update` con `failures: { increment: 1 }` y un `update` final que bloquea y reinicia a 0. Mismo comportamiento y contrato.
+- **Por qué:** `AGENTS.md` §3.4 (código legible para equipo junior; Prisma normal antes que SQL crudo).
+- **Impacto:** ninguno en endpoints, BD ni variables. Carrera residual aceptada: dos peticiones justo al crear la fila o al vencer la ventana pueden dejar el contador en 1 (como mucho un fallo menos contado).
+- **Verificación:** test ✅ (202/202) · test:int ✅ (96/96) · lint ✅ · build ✅.
+- **Pendiente derivado:** ninguno.
+
 ### 2026-12-18 — fix(HU-2.2): correcciones de la Revisión 1 (secretos de ejemplo en producción, contrato anti-replay)
 - **Archivos:** `backend/src/config/env.validation.ts`, `backend/src/config/env.validation.spec.ts`, `backend/docs/hu/HU-2.2.md`.
 - **Qué:** con `NODE_ENV=production` se rechazan los secretos JWT con prefijo `cambia-esto` y la clave TOTP de ceros (valores de `.env.example`); documentado el anti-replay TOTP (30 s) en el contrato; §2 de refresh alineado con la desviación 1.
