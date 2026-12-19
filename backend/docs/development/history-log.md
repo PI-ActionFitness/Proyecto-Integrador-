@@ -4,6 +4,7 @@ Más reciente arriba. Solo se añaden entradas; nunca se editan ni borran.
 Formato: `AAAA-MM-DD HH:MM (America/Bogota) — <Integrante> — <tipo> — <HU|—> — <descripción>`
 Tipos: `sesión`, `trello`, `análisis`, `diseño`, `implementación`, `revisión`, `pruebas`, `git`, `decisión`, `setup`.
 
+- 2026-12-18 — Santiago Otalora — decisión — HU-2.2 — La verificación "con Google" será 2FA con Google Authenticator (TOTP), obligatoria para SUPER_ADMIN y ADMIN, y reemplaza al PIN en el login. Choque con RF-06 y con el PIN de HU-01 queda para el análisis. No está aún en Trello.
 - 2026-12-18 — Santiago Otalora — revisión — HU-01 — Revisión 3: APROBADO (corrección rate-limit int-spec; test 61/61, test:int 37/37, lint y build ✅). HU-01 cumple Done salvo Trello; pendiente derivado: NIT real del backfill.
 - 2026-12-18 — Santiago Otalora — pruebas — HU-01 — BD local (PostgreSQL 17): creadas nomiflex_dev y nomiflex_test; db:migrate aplicó 3 migraciones (incl. add_company_tenancy) en dev; db:check sin diferencias. test:int (reset de nomiflex_test autorizado por Santiago): 36/37 ✅, falla rate-limit.int-spec (6.º registro → 201 en vez de 429). Causa: ConfigModule.forRoot toma process.env al importar AppModule, antes de que el beforeAll ponga RATE_LIMIT_ENABLED=true (setup-env lo deja en false). Bug de la prueba, no del código de producción.
 - 2026-12-18 — Santiago Otalora — setup — — — PostgreSQL local: contraseña de `postgres` restablecida y pg_hba.conf devuelto a scram-sha-256 (la copia .bak había quedado en trust). backend/.env creado (ignorado por git).
