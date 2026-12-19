@@ -167,6 +167,16 @@ Antes de crear algo, responde. Si alguna respuesta es "no", no lo hagas:
 **Prohibido sin aprobación:** CQRS, event sourcing, colas, microservicios, caché distribuida, request-scoped providers para el tenant, feature flags, preparar terreno para HU no aprobadas.
 **No es sobreingeniería:** transacciones en cierre/pago, aislamiento por tenant, auditoría, validación de entradas, hashing, revocación de sesiones, tests.
 
+### 3.4 Código para un equipo junior (decisión de Santiago, 2026-12-19)
+
+El equipo backend es **junior** y cada integrante estudia y mantiene el código que se genera. El mejor plan es el que el equipo puede entender:
+
+1. **Solo lo definido.** No se introducen patrones, librerías, capas, técnicas ni funcionalidades que no estén ya en este `AGENTS.md` o en los agentes (`.claude/agents/backend-*.md`), o aprobados explícitamente en el expediente de la HU. Si algo parece necesario, se **propone como decisión** (con la alternativa simple) y se espera aprobación; nunca se añade "porque es buena práctica".
+2. **La opción simple primero.** Entre dos soluciones que cumplen el criterio, se elige la más fácil de leer, aunque sea un poco más larga. Se prefiere Prisma normal a SQL crudo (`$queryRaw`), código directo a trucos del lenguaje, y nombres descriptivos a abreviaturas.
+3. **Lo avanzado se explica.** Cuando la seguridad o un criterio obligan a algo avanzado (cifrado, transacciones con condición, rotación de tokens...), el código lleva un comentario corto en español que explica **qué hace y por qué**, y el diseño (§2 del expediente) lo explica en lenguaje sencillo.
+4. **Diseños e informes en lenguaje claro.** El arquitecto y el implementador explican sus decisiones en español simple, no solo con siglas o jerga; cada término técnico nuevo se define la primera vez que aparece.
+5. **Guía de estudio.** Una HU con código complejo (más de un flujo o conceptos de seguridad nuevos) incluye una guía de estudio en `backend/docs/guias/<HU>-guia-estudio.md`: orden de lectura de archivos, flujo de principio a fin y glosario.
+
 ---
 
 ## 4. Convenciones de código

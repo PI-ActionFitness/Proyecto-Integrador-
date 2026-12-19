@@ -19,7 +19,7 @@ Verificado en Trello el 2026-12-18. En Trello ambos integrantes figuran como mie
 |---|---|---|---|---|---|
 | HU-01 Registro de empresa | Sprint Backlog (sin mover: falta acceso Trello) | Santiago Otalora | Revisión 3 APROBADA; test 61/61, test:int 37/37 (BD local), lint y build ✅; cumple Done salvo NIT real del backfill y mover en Trello | 2026-12-18 | 2026-12-18 |
 | HU-2.2 Auth y seguridad Super Admin | Sprint Backlog (sin mover: falta acceso Trello) | Santiago Otalora | revisión 2 APROBADA; publicada; falta Trello y pendientes de equipo (B-15, RF-06, backfill) | 2026-12-18 | 2026-12-18 |
-| HU-3.1 Sedes y centros de costos | Sprint Backlog | — | sin iniciar | — | — |
+| HU-3.1 Sedes y centros de costos | Sprint Backlog | — | sin iniciar (cancelada 2026-12-19 por Santiago: falta leer la tarjeta de Trello; análisis previo en el expediente) | — | 2026-12-19 |
 | HU-05 Gestión de colaboradores | Sprint Backlog | — | sin iniciar | — | — |
 | HU-06 Registro y validación de turnos | Sprint Backlog | — | sin iniciar | — | — |
 | HU-07 Motor de cálculo CST | Sprint Backlog | — | sin iniciar | — | — |

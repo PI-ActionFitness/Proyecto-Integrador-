@@ -4,6 +4,11 @@ Más reciente arriba. Solo se añaden entradas; nunca se editan ni borran.
 Formato: `AAAA-MM-DD HH:MM (America/Bogota) — <Integrante> — <tipo> — <HU|—> — <descripción>`
 Tipos: `sesión`, `trello`, `análisis`, `diseño`, `implementación`, `revisión`, `pruebas`, `git`, `decisión`, `setup`.
 
+- 2026-12-19 — Santiago Otalora — decisión — — — Regla nueva AGENTS.md §3.4 «Código para un equipo junior»: solo lo definido en AGENTS/agentes o aprobado, opción simple primero (Prisma antes que SQL crudo), lo avanzado comentado en español, diseños en lenguaje claro y guía de estudio para HU complejas.
+- 2026-12-19 — Santiago Otalora — setup — HU-2.2 — Guía de estudio creada: backend/docs/guias/HU-2.2-guia-estudio.md.
+- 2026-12-19 — Santiago Otalora — decisión — HU-3.1 — Cancelada por Santiago porque no se puede leer la tarjeta de Trello. HU liberada; el análisis queda como borrador no aprobado en el expediente.
+- 2026-12-19 — Santiago Otalora — análisis — HU-3.1 — backend-analista entregó el análisis (Trello no leído; fuentes documentales y rama feature/locations-management). 22 criterios y 11 decisiones abiertas. Guardado en §1; pendiente de aprobación.
+- 2026-12-19 — Santiago Otalora — análisis — HU-3.1 — Inicio de HU-3.1 por decisión de Santiago (dependencia HU-2.2 con código aprobado y publicado; solo falta Trello). Expediente creado; se lanza backend-analista.
 - 2026-12-19 — Santiago Otalora — decisión — HU-2.2 — Jamh (HU-2.1) acepta integrar con la auth del backend tal como está en el contrato. Santiago moverá las tarjetas de Trello manualmente (HU-01 y HU-2.2). Confirmado B-15: no crear SUPER_ADMIN en la BD compartida hasta que el frontend regenere su cliente Prisma.
 - 2026-12-18 — Santiago Otalora — git — HU-2.2 — Commit y push de la implementación de HU-2.2 (autorizado por Santiago).
 - 2026-12-18 — Santiago Otalora — revisión — HU-2.2 — Revisión 2: APROBADO (test 195/195, test:int 96/96, lint, build ✅). Correcciones de los 3 menores verificadas.

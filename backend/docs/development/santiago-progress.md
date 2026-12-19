@@ -2,7 +2,7 @@
 
 - Trello: `santiagootalora5` · Git: `Otalora010`
 - Primera sesión registrada: 2026-12-18
-- Última sesión: 2026-12-18 (HU-01: revisión 2 aprobada, commit publicado; sigue integración con BD local)
+- Última sesión: 2026-12-19 (HU-01 y HU-2.2 listas para Done salvo Trello; HU-3.1 iniciada y cancelada por falta de acceso a la tarjeta)
 
 ## Historia actual
 
