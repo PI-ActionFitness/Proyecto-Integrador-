@@ -5,6 +5,60 @@ Un reporte por día y por integrante, el más reciente arriba, con la estructura
 ---
 
 # Reporte Diario de Uso de IA — Santiago Otalora (Backend)
+**Fecha:** 2026-12-20
+**Herramienta:** Claude Code (CLI) con agentes propios (`.claude/agents/`)
+**Modelo usado:** Claude Opus 5.5 (sesión principal / orquestador) y agentes analista, arquitecto, implementador y revisor
+
+---
+
+## 1. Tareas del día (Scrum)
+- [x] Inicio de sesión: pull, lectura de Trello (solo lectura, cuenta de Maryuris) y registros; HU-01 y HU-2.2 ya están en Done en Trello
+- [x] HU-3.1 retomada con la tarjeta de Trello leída → análisis nuevo (decisiones 1–8) aprobado
+- [x] Conflicto de migraciones backend ↔ base real (frontend) detectado y resuelto: ADR-004 (R-1..R-9) → implementación → revisión → commit `bf9c861`
+- [x] HU-3.1 Sedes y centros de costos: diseño (C-2..C-9) → implementación → revisión 1 (1 bloqueante) → corrección → revisión 2 **APROBADO** (test 266/266, test:int 115/115) → commit `8b59e88`
+- [x] Guía de estudio de HU-3.1 y aviso a Yesid en `team-progress.md`
+- [ ] Mover HU-3.1 en Trello (lo hago a mano)
+- [ ] Enviar WhatsApp al frontend (migraciones) y contrato de sedes (HU-3.2)
+
+## 2. Uso de IA — ¿Para qué la usé?
+| # | Prompt / Consulta | Objetivo | Resultado | ¿Verifiqué? |
+|---|-------------------|----------|-----------|-------------|
+| 1 | "Soy del backend, quiero continuar" | Retomar el trabajo | Estado del equipo e inconsistencias con Trello | ✅ |
+| 2 | "Lee la tarjeta de HU-3.1" | Retomar sedes con la fuente real | Tarjeta leída; análisis rehecho con 8 decisiones | ✅ Aprobé las recomendadas |
+| 3 | Revisar la tabla `Location` en la BD | Saber si había conflicto | La BD local tenía la versión del backend; la migración del frontend chocaba con la nuestra | ✅ Solo lectura |
+| 4 | Mensaje para el frontend por WhatsApp | Coordinar | Texto breve sobre el conflicto | ✅ Lo envío yo |
+| 5 | "Haz lo necesario para que no haya conflictos con la base real, sin tocar su rama" | Evitar romper la base compartida | ADR-004: copiar sus migraciones, renombrar las nuestras, alinear schema; simulación de la base real OK | ✅ Aprobé R-1..R-9 y el reset de mis BD locales |
+| 6 | Agentes arquitecto → implementador → revisor en HU-3.1 | Sedes | Módulo `locations` con aislamiento, bloqueo, auditoría y paginación | ✅ Aprobé diseño; revisor encontró un 500 con `null`, corregido |
+| 7 | Correr test:int | Probar contra BD | Prisma exige mi consentimiento escrito para resetear; lo di | ✅ 97/97 y 115/115 |
+
+## 3. Archivos modificados
+- `backend/prisma/migrations/` (copia de `1_`–`3_` del frontend, `4_…` renombradas, borrada la duplicada de AiAuditCache), `backend/prisma/schema.prisma`
+- `backend/src/modules/locations/**` (nuevo), `backend/src/common/**` (location-policy, paginated, interceptor, api-envelope), `companies` (sin LocationNameTakenError, reglas de sede), `scripts/backfill-default-company.ts`, `test/**`
+- `backend/AGENTS.md`, `backend/memory.md`, `docs/adr/ADR-004-…md`, `docs/adr/ADR-002-…md`, `docs/hu/HU-3.1.md`, `docs/hu/HU-01.md` (nota), `docs/guias/HU-3.1-guia-estudio.md`, `docs/development/*`
+- Commits: bf9c861, 8b59e88 (+ cierre) · Rama: `feature/multi-tenant` (publicada)
+
+## 4. ¿Qué NO usé de la IA y por qué?
+- Decisiones: retomar HU-3.1, el centro de costos como campo, no tocar la rama del frontend y los resets de mis BD locales los decidí yo.
+- No se tocó la base real ni la rama `frontend`: la coordinación es por WhatsApp.
+- Trello: lo muevo yo a mano (la cuenta conectada no es la mía).
+
+## 5. Tiempo ahorrado (estimado)
+- (a completar por Santiago)
+
+## 6. Bloqueadores / pendientes
+- Confirmar con el frontend qué migraciones tiene la base real (`SELECT migration_name FROM _prisma_migrations`) antes de desplegar el backend.
+- Yesid debe resetear sus BD locales al hacer pull (migraciones renombradas) y conocer los cambios en `common/`.
+- Contrato de sedes y `meta` por confirmar con el frontend (HU-3.2); revisar Swagger a mano.
+- Backfill de Action Fitness (NIT real) pendiente; `Location` sin FK hasta entonces.
+
+## 7. Próximos pasos
+- Mover HU-3.1 en Trello y enviar los mensajes al frontend.
+- Estudiar HU-3.1 con la guía.
+- Elegir la siguiente HU (HU-05 Colaboradores depende de HU-3.1, ya lista).
+
+---
+
+# Reporte Diario de Uso de IA — Santiago Otalora (Backend)
 **Fecha:** 2026-12-19 (sesión iniciada el 2026-12-18 por la noche)
 **Herramienta:** Claude Code (CLI) con agentes propios (`.claude/agents/`)
 **Modelo usado:** Claude Opus 5.5 (sesión principal / orquestador) y agentes analista, arquitecto, implementador y revisor

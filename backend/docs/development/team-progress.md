@@ -1,6 +1,6 @@
 # Progreso del equipo backend
 
-Última actualización: 2026-12-20 · Rama: `feature/multi-tenant` (publicada en `origin` el 2026-12-18)
+Última actualización: 2026-12-20 (cierre) · Rama: `feature/multi-tenant` (publicada en `origin` el 2026-12-18)
 
 ## Integrantes
 

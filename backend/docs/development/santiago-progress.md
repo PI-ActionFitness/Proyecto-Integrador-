@@ -2,7 +2,7 @@
 
 - Trello: `santiagootalora5` · Git: `Otalora010`
 - Primera sesión registrada: 2026-12-18
-- Última sesión: 2026-12-20 (en curso)
+- Última sesión: 2026-12-20 (cerrada: ADR-004 migraciones compatibles con la base real; HU-3.1 lista para Done salvo Trello; commits bf9c861 y 8b59e88). Próximo: mover HU-3.1 en Trello, mensajes al frontend, elegir siguiente HU
 
 ## Historia actual
 
@@ -22,7 +22,7 @@
 - Pruebas: test 266/266 ✅ · lint ✅ · build ✅ · prisma validate ✅ · db:check ✅ · test:int 115/115 ✅ (13 archivos) — 2026-12-20.
 - Revisiones: 1 — CAMBIOS NECESARIOS (null en PATCH → 500) · 2 — APROBADO — 2026-12-20
 - Pendiente: revisar Swagger a mano; confirmar `meta` y contrato con frontend (HU-3.2); mover la tarjeta en Trello (Review → Done con tu confirmación).
-- Commits: ninguno.
+- Commits: `8b59e88` — feat(HU-3.1): gestión de sedes y centros de costos (publicado 2026-12-20).
 - Próximo paso recomendado: commit y push; mover Trello a mano.
 
 ### HU-2.2 — Autenticación y seguridad Super Admin

@@ -4,6 +4,8 @@ Más reciente arriba. Solo se añaden entradas; nunca se editan ni borran.
 Formato: `AAAA-MM-DD HH:MM (America/Bogota) — <Integrante> — <tipo> — <HU|—> — <descripción>`
 Tipos: `sesión`, `trello`, `análisis`, `diseño`, `implementación`, `revisión`, `pruebas`, `git`, `decisión`, `setup`.
 
+- 2026-12-20 — Santiago Otalora — sesión — — — Fin de sesión. ADR-004 publicado (bf9c861); HU-3.1 lista para Done salvo mover Trello (8b59e88); reporte diario en memory2.md. Commit y push de cierre.
+- 2026-12-20 — Santiago Otalora — git — HU-3.1 — Commit 8b59e88 feat(HU-3.1) y push a origin/feature/multi-tenant (autorizado por Santiago).
 - 2026-12-20 — Santiago Otalora — pruebas — HU-3.1 — Con el consentimiento escrito de Santiago, el orquestador ejecutó test:int: 115/115 ✅ (13 archivos, incluidos locations y locations-tenancy). HU-3.1 lista para Done salvo mover la tarjeta de Trello (a mano).
 - 2026-12-20 — Santiago Otalora — revisión — HU-3.1 — Revisión 2: APROBADO (corrección del null verificada; test 266/266, lint, build ✅). Guardada en §4.
 - 2026-12-20 — Santiago Otalora — revisión — HU-3.1 — Revisión 1: CAMBIOS NECESARIOS. 1 bloqueante: PATCH con name/costCenterCode null da 500 (@IsOptional deja pasar null). test 265/265, lint, build, validate, db:check ✅; test:int pendiente de consentimiento. Guardada en §4; se devuelve al implementador solo con ese hallazgo.
