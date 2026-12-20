@@ -1,6 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  COST_CENTER_CODE_PATTERN,
+  LOCATION_NAME_MAX_LENGTH,
+  LOCATION_NAME_MIN_LENGTH,
+} from '../../../../common/domain/location-policy.js';
+import {
   PASSWORD_MAX_BYTES,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -102,13 +107,15 @@ export class LocationDataDto {
   @ApiProperty({ example: 'Sede Norte' })
   @Transform(trim)
   @IsString({ message: 'El nombre de la sede es obligatorio' })
-  @Length(2, 100, { message: 'El nombre de la sede debe tener entre 2 y 100 caracteres' })
+  @Length(LOCATION_NAME_MIN_LENGTH, LOCATION_NAME_MAX_LENGTH, {
+    message: `El nombre de la sede debe tener entre ${LOCATION_NAME_MIN_LENGTH} y ${LOCATION_NAME_MAX_LENGTH} caracteres`,
+  })
   name!: string;
 
   @ApiProperty({ example: '001' })
   @Transform(trim)
   @IsString({ message: 'El código de centro de costos es obligatorio' })
-  @Matches(/^[A-Za-z0-9-]{1,20}$/, { message: 'El código de centro de costos no es válido' })
+  @Matches(COST_CENTER_CODE_PATTERN, { message: 'El código de centro de costos no es válido' })
   costCenterCode!: string;
 }
 

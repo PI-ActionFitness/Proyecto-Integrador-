@@ -52,6 +52,18 @@ describe('RegisterCompanyRequestDto + ValidationPipe', () => {
     expect(msg).not.toMatch(/must be|should not|nested property/i);
   });
 
+  it('la sede sigue las reglas de location-policy (C-2): nombre de 80 sí, de 81 no', async () => {
+    const ok = { ...valid(), location: { name: 'a'.repeat(80), costCenterCode: '001' } };
+    await expect(run(ok)).resolves.toBeDefined();
+    const long = { ...valid(), location: { name: 'a'.repeat(81), costCenterCode: '001' } };
+    expect((await messageOf(long)).startsWith('Datos inválidos: ')).toBe(true);
+  });
+
+  it('el código de centro de costos admite guion bajo (C-2)', async () => {
+    const body = { ...valid(), location: { name: 'Sede Norte', costCenterCode: 'CC_01' } };
+    await expect(run(body)).resolves.toBeDefined();
+  });
+
   it('el campo admin.pin ya no se admite (D-1, HU-2.2) -> 400', async () => {
     const body = valid();
     (body.admin as Record<string, unknown>).pin = '4821';

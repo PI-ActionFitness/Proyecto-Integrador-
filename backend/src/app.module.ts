@@ -8,6 +8,7 @@ import { PrismaModule } from './common/infrastructure/prisma/prisma.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { CompaniesModule } from './modules/companies/companies.module.js';
+import { LocationsModule } from './modules/locations/locations.module.js';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { CompaniesModule } from './modules/companies/companies.module.js';
     PasswordHasherModule,
     HealthModule,
     CompaniesModule,
+    LocationsModule,
     AuthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

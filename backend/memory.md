@@ -23,7 +23,7 @@ La tabla única de estado, responsable y dependencias está en `backend/docs/dev
 
 1. ~~HU-00 con tarjeta~~ (resuelto: sin tarjeta).
 2. *(Parcialmente resuelto por HU-2.2 D-11: refresh en cookie httpOnly y access en memoria; el backend sigue admitiendo NextAuth como BFF, ver HU-2.2 §2 B-17.)* Estrategia de tokens con el frontend: (a) frontend propio con access en memoria + refresh en cookie httpOnly, o (b) mantener NextAuth en el frontend como BFF que llama al backend. Lo decide/implementa el equipo de frontend; el backend sirve ambas. Ver `backend/docs/integracion-frontend.md`.
-3. ~~Prefijo `/api/v1` y contrato `{ success, data, error }`~~ (resuelto en HU-01, decisión 7). Sigue pendiente: `meta` en listas paginadas.
+3. ~~Prefijo `/api/v1` y contrato `{ success, data, error }`~~ (resuelto en HU-01, decisión 7). ~~Pendiente `meta` en listas paginadas~~ (cerrado en HU-3.1, C-6: `meta` al lado de `data`; falta confirmarlo con el frontend).
 4. Recurso de otra empresa: 404 (recomendado, no revela existencia) vs 403 (lo que dice `DOCS.md`).
 5. Roles: ¿se añade "Coordinador" (Trello HU-04) o solo `SUPER_ADMIN`/`ADMIN`/`EMPLOYEE`? *(HU-2.2 D-13: se decide en HU-04; `@Roles()` extensible.)*
 6. Tipo monetario en BD: `Decimal` vs enteros en pesos.
@@ -65,6 +65,16 @@ La tabla única de estado, responsable y dependencias está en `backend/docs/dev
 (ninguno en el backend nuevo todavía; los de la implementación anterior están en `docs/audits/backend/2026-12-17-api-security-review.md`)
 
 ## Registro de cambios
+
+### 2026-12-20 — feat(HU-3.1): sedes y centros de costos (módulo `locations`)
+- **Archivos:** `backend/src/modules/locations/**` (domain, application con 6 casos de uso, repositorio Prisma, DTOs, controller, módulo + specs); `backend/src/common/domain/location-policy.ts`, `common/presentation/paginated.ts`, `response-envelope.interceptor.ts` (+spec), `api-envelope.ts` (`ApiPaginatedResponse`); `backend/src/app.module.ts`; DTO del registro y su spec (`modules/companies/presentation/dto/`); `backend/test/locations.int-spec.ts`, `locations-tenancy.int-spec.ts`; `backend/docs/guias/HU-3.1-guia-estudio.md`.
+- **Qué:** rutas `/api/v1/locations` (POST, GET lista paginada, GET `active` para ADMIN y EMPLOYEE, GET `:id`, PATCH `:id`, PATCH `:id/status`). `companyId` siempre del JWT; sede de otra empresa = 404; nombre y código únicos por empresa sin distinguir mayúsculas (409 `LOCATION_NAME_TAKEN` / `LOCATION_COST_CENTER_TAKEN`); no se puede desactivar la última sede activa (409 `LAST_ACTIVE_LOCATION`, con bloqueo de la fila de `Company` dentro de la transacción); `AuditLog` (`CREATE_/UPDATE_/ACTIVATE_/DEACTIVATE_LOCATION`) en la misma transacción. Sin DELETE. Listas paginadas devuelven `meta: { page, pageSize, total }` al lado de `data` (clase `Paginated` + interceptor). Registro de empresa: sede con `name` 2–80 y código con `_` permitido (C-2).
+- **Por qué:** HU-3.1 (criterios 1–16), decisiones 1–8 y C-2..C-9 aprobadas el 2026-12-20; AGENTS §5 y §6.3.
+- **Impacto:** endpoints nuevos y contrato `meta` (cierra el pendiente 3 de "Decisiones pendientes": `meta` en listas paginadas); cambio de contrato de HU-01 (nombre de sede de 81–100 caracteres pasa a 400). Sin migración, sin dependencias, sin variables de entorno. `common/` cambia: aviso a Yesid en `team-progress.md`.
+- **Verificación:** test ✅ (265/265) · lint ✅ · build ✅ · `prisma validate` ✅ · `test:int` no ejecutado por el implementador (resetea la BD local): lo ejecuta el orquestador. Swagger sin revisar a mano.
+- **Corrección Revisión 1:** `PATCH /locations/:id` con `name`/`costCenterCode` en `null` ahora da 400 (antes 500): `@ValidateIf` en vez de `@IsOptional` en `UpdateLocationRequestDto`; test 266/266 · lint ✅ · build ✅.
+- **Pendiente derivado:** ejecutar `test:int` (incluye los 2 archivos nuevos); confirmar `meta` con el frontend (HU-3.2); revisar Swagger en `/api/docs`.
+- **Verificación final (orquestador, 2026-12-20):** test 266/266 ✅ · lint ✅ · build ✅ · test:int ✅ 115/115 (13 archivos, ejecutado por el orquestador el 2026-12-20 con el consentimiento escrito de Santiago). Revisión 2: APROBADO.
 
 ### 2026-12-20 — refactor(ADR-004): reconciliación de migraciones con la base compartida
 - **Archivos:** `backend/prisma/migrations/1_locations_and_ai_cache/`, `2_worklog_extra_day/`, `3_user_must_change_password/` (nuevas, copia byte a byte de `origin/frontend`); `4_20261218120000_add_company_tenancy/` (renombrada y reescrita sin `Location`); `4_20261218150000_add_auth_two_factor/` (renombrada); `20261217170000_add_ai_audit_cache/` (borrada); `backend/prisma/schema.prisma`; `backend/src/modules/companies/domain/company-errors.ts`, `.../domain/company-registration.repository.ts`, `.../infrastructure/prisma-company-registration.repository.ts` y su `.spec.ts`, `.../application/register-company.use-case.spec.ts`, `.../presentation/companies.controller.ts`; `backend/src/scripts/backfill-default-company.ts`; `backend/test/companies-register.int-spec.ts`, `backend/test/legacy-compat.int-spec.ts`; `backend/AGENTS.md` (§1.2 D-07, §4 conv. 12, §6.3); `backend/memory.md`; `backend/docs/development/history-log.md`, `santiago-progress.md`.

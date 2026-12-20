@@ -25,3 +25,30 @@ export function ApiEnvelopeResponse(status: number, dataDto: Type<unknown>, desc
     }),
   );
 }
+
+/** Igual que ApiEnvelopeResponse, pero `data` es una lista del DTO y se añade `meta` (listas paginadas). */
+export function ApiPaginatedResponse(status: number, itemDto: Type<unknown>, description: string) {
+  return applyDecorators(
+    ApiExtraModels(itemDto),
+    ApiResponse({
+      status,
+      description,
+      schema: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', example: true },
+          data: { type: 'array', items: { $ref: getSchemaPath(itemDto) } },
+          error: { type: 'string', nullable: true, example: null },
+          meta: {
+            type: 'object',
+            properties: {
+              page: { type: 'integer', example: 1 },
+              pageSize: { type: 'integer', example: 20 },
+              total: { type: 'integer', example: 4 },
+            },
+          },
+        },
+      },
+    }),
+  );
+}

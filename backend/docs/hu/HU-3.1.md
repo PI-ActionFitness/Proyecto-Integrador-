@@ -5,9 +5,9 @@
 - Cancelada el 2026-12-19 (no se podía leer la tarjeta). **Retomada el 2026-12-20 por Santiago Otalora** tras leer la tarjeta.
 - Responsable: Santiago Otalora
 - Análisis: **aprobado 2026-12-20** por Santiago Otalora (decisiones 1–8 con la opción recomendada: a)
-- Diseño técnico: pendiente
-- Implementación: pendiente
-- Revisión: pendiente
+- Diseño técnico: **aprobado 2026-12-20** por Santiago Otalora (C-2..C-9 con la opción a; C-1 resuelta por ADR-004)
+- Implementación: terminada 2026-12-20 · test:int ✅ 115/115 (13 archivos, ejecutado por el orquestador el 2026-12-20 con el consentimiento escrito de Santiago)
+- Revisión: 2 — APROBADO (2026-12-20)
 - Bloqueada por: nada. Decisión 4 resuelta con la opción a) el 2026-12-20: BD local verificada (versión backend); migración aditiva y tolerante; conflicto con la migración del frontend en la base compartida = pendiente de equipo
 
 ## 1. Análisis
@@ -446,4 +446,49 @@ Verificación manual (se registra en §3): la verificación de migraciones (rese
 
 (ADR-004) El conflicto de `20261218120000_add_company_tenancy` con la base compartida lo resuelve ADR-004 (propuesta). Hasta que se apruebe y se verifique la base real (ADR-004 §2.6 punto 6), ninguna migración del backend se aplica en la base compartida.
 
-## 3. Implementación
+## 3. Implementación — HU-3.1
+- Archivos:
+  - Común: `src/common/domain/location-policy.ts`, `src/common/presentation/paginated.ts`, `response-envelope.interceptor.ts` (+spec), `api-envelope.ts` (`ApiPaginatedResponse`).
+  - HU-01 (C-2): `src/modules/companies/presentation/dto/register-company.request.dto.ts` (+spec con 2 casos nuevos).
+  - Domain: `modules/locations/domain/{location,location-errors,location.repository}.ts`.
+  - Application: `require-company-id.ts`, `create-`, `list-`, `list-active-`, `get-`, `update-`, `change-location-status.use-case.ts`; specs `create-location`, `update-location`, `change-location-status`, `list-and-get-location.use-cases`; `location-test-helpers.ts` (repositorio simulado compartido por los specs).
+  - Infrastructure: `prisma-location.repository.ts` (+spec).
+  - Presentation: `locations.controller.ts`, `dto/location-requests.dto.ts` (+spec), `dto/location-responses.dto.ts`; `locations.module.ts`; `src/app.module.ts` (importa `LocationsModule`).
+  - Integración: `test/locations.int-spec.ts`, `test/locations-tenancy.int-spec.ts` (dos empresas).
+  - Docs: `docs/guias/HU-3.1-guia-estudio.md`, `memory.md`, progreso de Santiago, `history-log.md`, aviso a Yesid en `team-progress.md`.
+- Migraciones: ninguna (ADR-004 paso 0 ya hecho).
+- Dependencias añadidas: ninguna.
+- Tests: unitarios de los 6 casos de uso, del repositorio (todos los `where` con `companyId`, `mode: 'insensitive'`, bloqueo antes de contar, `P2002`, AuditLog), de los DTO y del interceptor. Integración escrita: CRUD, roles (ADMIN / EMPLOYEE / SUPER_ADMIN / sin token), AuditLog, desactivación simultánea con `Promise.all`, y `locations-tenancy` con dos empresas (lista, 404 idéntico a id inventado, PATCH sin efecto ni AuditLog, mismo nombre y código en A y B, regla de última activa por empresa, EMPLOYEE).
+- Verificación (dentro de `backend/`): `npm run test` ✅ 265/265 (32 archivos) · `npm run lint` ✅ · `npm run build` ✅ · `npx prisma validate` ✅ · `npm run test:int` NO ejecutado por el implementador (resetea la BD local y requiere consentimiento escrito): lo ejecuta el orquestador. Swagger `/api/docs` sin revisar a mano.
+- memory.md: entrada `feat(HU-3.1)` en Registro de cambios; pendiente 3 (`meta`) tachado.
+- Desviaciones del diseño: ninguna de comportamiento. Detalles menores: (1) se añadió `location-test-helpers.ts` (archivo auxiliar de tests no listado en el diseño) para no repetir el repositorio simulado en 4 specs; (2) los cuatro specs de casos de uso de lectura/estado se agruparon así: `list-locations`, `list-active-locations` y `get-location` comparten `list-and-get-location.use-cases.spec.ts`; (3) `requireCompanyId` se usa en todos los casos de uso; (4) `costCenterCodeExists` también compara sin distinguir mayúsculas (igual que el nombre), lo que el diseño no especificaba. Nota: `tsc --noEmit` sobre todo el proyecto muestra 2 errores ya existentes en `auth/infrastructure/prisma-login-attempts.repository.spec.ts` (no tocado; no afectan a `build` ni `lint`).
+
+### Correcciones de la Revisión 1
+- Hallazgo 1 (500 con `{ "name": null }` o `{ "costCenterCode": null }` en `PATCH /locations/:id`): en `UpdateLocationRequestDto` se sustituyó `@IsOptional()` por `@ValidateIf((_, v) => v !== undefined)` en `name` y `costCenterCode`; ahora `null` se valida y da 400. Tests: 1 caso nuevo en `location-requests.dto.spec.ts` y PATCH con `name: null` => 400 en `test/locations.int-spec.ts` (sin ejecutar).
+- Verificación: `npm run test` ✅ 266/266 · `npm run lint` ✅ · `npm run build` ✅ · test:int ✅ 115/115 (13 archivos, ejecutado por el orquestador el 2026-12-20 con el consentimiento escrito de Santiago).
+
+## 4. Revisión 1
+
+Revisor: backend-revisor · Fecha: 2026-12-20 · Dictamen: **CAMBIOS NECESARIOS**
+
+- Verificación del revisor: test ✅ 265/265 · lint ✅ · build ✅ · prisma validate ✅ · db:check ✅. test:int no ejecutado (requiere consentimiento de Santiago; lo corre el orquestador).
+- Criterios 1–16, decisiones 7/8 y C-2..C-8: cumplidos con evidencia en código y tests, salvo el criterio 7 (hallazgo 1). El bloqueo de C-4 es correcto en READ COMMITTED; el int-spec de desactivación simultánea prueba la carrera de verdad.
+- Sobreingeniería: ninguna. `location-test-helpers.ts` y `costCenterCodeExists` insensible: desviaciones declaradas y aprobadas por el revisor.
+
+Hallazgos:
+1. **[bloqueante]** `src/modules/locations/presentation/dto/location-requests.dto.ts:35-49` — `PATCH /locations/:id` con `{ "name": null }` o `{ "costCenterCode": null }` da 500: `@IsOptional()` también deja pasar `null` y el caso de uso solo descarta `undefined`. Corrección: `@ValidateIf((_, v) => v !== undefined)` en lugar de `@IsOptional()` en esos dos campos, y casos `null` en `location-requests.dto.spec.ts` (y opcionalmente en el int-spec).
+2. [menor] Expediente: encabezado `## 3. Implementación` duplicado; anotar la verificación de test:int cuando se ejecute (§3, memory.md, santiago-progress).
+3. [menor] `prisma-location.repository.ts:184` — `company.update` daría P2025 si la empresa no existe; el guard ya lo impide. Sin cambio.
+4. [nit] `prisma-location.repository.ts:98-101, 128` — se pasan instancias del DTO a Prisma; cubierto al arreglar el hallazgo 1.
+5. [nit] DTOs de estado y lista: correctos, sin cambios.
+
+Pendiente fuera de código: revisar Swagger en `/api/docs` a mano.
+
+## 4. Revisión 2
+
+Revisor: backend-revisor · Fecha: 2026-12-20 · Dictamen: **APROBADO**
+
+- Corrección del bloqueante verificada: `@ValidateIf((_, v) => v !== undefined)` en `location-requests.dto.ts:48,56`; `null` ⇒ 400 (spec `:77-84`, int-spec `:154-158`); `undefined` sigue opcional; `{}` sigue dando `LOCATION_UPDATE_EMPTY`. El diff no toca nada fuera de lo pedido.
+- Verificación: test ✅ 266/266 · lint ✅ · build ✅. test:int: lo ejecuta el orquestador con el consentimiento de Santiago.
+- Hallazgos: ninguno. Sobreingeniería: ninguna.
+

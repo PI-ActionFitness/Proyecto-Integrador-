@@ -10,16 +10,20 @@
 - Fecha: 2026-12-20 · Fase: implementación hecha, verificación local pendiente de un paso.
 - Hecho: copiadas `1_`, `2_`, `3_` del frontend (checksums OK); borrada `20261217170000_add_ai_audit_cache`; propias renombradas a `4_…`; `add_company_tenancy` reescrita sin Location; schema alineado; ajustes de HU-01, legacy-compat y backfill; notas en AGENTS.md y memory.md.
 - Pruebas: test 201/201 ✅ · lint ✅ · build ✅ · simulación nomiflex_sim ✅ · integración 97/97 en BD desechable ✅.
-- Pendiente: Prisma bloquea `migrate reset` a agentes IA; Santiago debe confirmar el reset de nomiflex_dev (y `test:int`, que resetea nomiflex_test) en su propio mensaje; luego `db:check`, `migrate status`, `test:int`.
+- Verificación final: reset de nomiflex_dev confirmado por Santiago; migrate status al día, db:check sin diferencias, test:int 97/97. Revisión APROBADA (correcciones de documentación). Commit bf9c861 publicado.
 - Commits: ninguno.
 
 ### HU-3.1 — Sedes y centros de costos
-- Estado Trello: In Progress · Fase: análisis
+- Estado Trello: In Progress (mover a mano: la cuenta MCP es de Maryuris) · Fase: lista para Done (Revisión 2 APROBADA)
 - Inicio: 2026-12-19 (cancelada ese día) · Retomada: 2026-12-20 · Última actualización: 2026-12-20
-- Expediente: backend/docs/hu/HU-3.1.md
-- Tarjeta leída el 2026-12-20: crear, consultar y editar sedes (sin eliminar) + centros de costos asociados, aislamiento por empresa.
+- Expediente: backend/docs/hu/HU-3.1.md (§3 escrito) · Guía: backend/docs/guias/HU-3.1-guia-estudio.md
+- Funcionalidades: módulo `locations` (crear, listar paginado, listar activas para EMPLOYEE, detalle, editar, activar/desactivar con regla de última sede activa y bloqueo de fila), AuditLog atómico, `Paginated`/`meta`, reglas de sede unificadas (`location-policy`).
+- Archivos: ver §3 del expediente.
+- Pruebas: test 266/266 ✅ · lint ✅ · build ✅ · prisma validate ✅ · db:check ✅ · test:int 115/115 ✅ (13 archivos) — 2026-12-20.
+- Revisiones: 1 — CAMBIOS NECESARIOS (null en PATCH → 500) · 2 — APROBADO — 2026-12-20
+- Pendiente: revisar Swagger a mano; confirmar `meta` y contrato con frontend (HU-3.2); mover la tarjeta en Trello (Review → Done con tu confirmación).
 - Commits: ninguno.
-- Próximo paso recomendado: aprobar el análisis rehecho con la tarjeta real.
+- Próximo paso recomendado: commit y push; mover Trello a mano.
 
 ### HU-2.2 — Autenticación y seguridad Super Admin
 - Estado Trello: Done (verificado 2026-12-20) · Fase: Done

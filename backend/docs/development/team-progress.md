@@ -19,7 +19,7 @@ Verificado en Trello el 2026-12-18. En Trello ambos integrantes figuran como mie
 |---|---|---|---|---|---|
 | HU-01 Registro de empresa | Done (verificado 2026-12-20) | Santiago Otalora | Revisión 3 APROBADA; test 61/61, test:int 37/37 (BD local), lint y build ✅; cumple Done salvo NIT real del backfill y mover en Trello | 2026-12-18 | 2026-12-18 |
 | HU-2.2 Auth y seguridad Super Admin | Done (verificado 2026-12-20) | Santiago Otalora | revisión 2 APROBADA; publicada; falta Trello y pendientes de equipo (B-15, RF-06, backfill) | 2026-12-18 | 2026-12-18 |
-| HU-3.1 Sedes y centros de costos | In Progress (movida por Santiago 2026-12-19) | Santiago Otalora | análisis (se rehace con la tarjeta leída el 2026-12-20) | 2026-12-20 | 2026-12-20 |
+| HU-3.1 Sedes y centros de costos | In Progress (movida por Santiago 2026-12-19) | Santiago Otalora | lista para Done (Revisión 2 APROBADA; test 266/266, test:int 115/115, lint, build ✅); falta mover Trello | 2026-12-20 | 2026-12-20 |
 | HU-05 Gestión de colaboradores | Sprint Backlog | — | sin iniciar | — | — |
 | HU-06 Registro y validación de turnos | Sprint Backlog | — | sin iniciar | — | — |
 | HU-07 Motor de cálculo CST | Sprint Backlog | — | sin iniciar | — | — |
@@ -47,6 +47,7 @@ Fases: sin iniciar → análisis → diseño → implementación → revisión �
 
 ## Trabajo sin integrar / riesgo de conflictos
 
+- **Aviso para Yesid (C-9, HU-3.1, 2026-12-20):** Santiago implementa sedes y cambia archivos comunes: `common/domain/location-policy.ts` (nuevo), `common/presentation/paginated.ts` (nuevo, clase `Paginated` para listas con `meta`), `response-envelope.interceptor.ts` (añade `meta` si el controller devuelve `Paginated`) y `api-envelope.ts` (`ApiPaginatedResponse`), más `app.module.ts` (importa `LocationsModule`). Sin cambios en `schema.prisma` ni migraciones. Si Yesid hace listas paginadas, debe usar `Paginated`. Coordinar antes de tocar esos archivos.
 - **Aviso para Yesid (B-22, HU-2.2, 2026-12-18):** Santiago implementa auth: cambian `common/` (errores, guards, decoradores, `PasswordHasher.compare`), `schema.prisma` (SUPER_ADMIN, tokenVersion, TOTP, RefreshToken, RecoveryCode, AuthRateLimit), `app.module.ts` y **todas las rutas pasan a estar protegidas por defecto** (`@Public()` para las públicas). Coordinar antes de tocar esos archivos.
 - **Aviso para Yesid (A-17):** no empezar a implementar ninguna HU hasta que la base técnica de HU-01 (Santiago) esté commiteada y publicada en `origin/feature/multi-tenant`; crea `package.json`, `schema.prisma`, `app.module.ts` y `common/`.
 
