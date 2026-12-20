@@ -10,9 +10,10 @@
 import { Nit } from '../modules/companies/domain/nit.js';
 import { arg, createPrisma } from './cli.js';
 
+// Location no está: usa 'default' (frontend) y se trata al decidir el backfill (ADR-004 R-4). Incluirla
+// dejaría al frontend sin sedes si alguien hiciera UPDATE a otro companyId.
 const TABLES = [
   'User',
-  'Location',
   'Employee',
   'WorkLog',
   'PayrollPeriod',

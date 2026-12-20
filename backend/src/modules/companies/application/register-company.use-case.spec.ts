@@ -4,7 +4,6 @@ import {
   AdminEmailTakenError,
   CompanyNitTakenError,
   InvalidNitError,
-  LocationNameTakenError,
 } from '../domain/company-errors.js';
 import type {
   CompanyRegistrationRepository,
@@ -72,12 +71,9 @@ describe('RegisterCompanyUseCase', () => {
     expect(result).toBe(registered);
   });
 
-  it.each([new CompanyNitTakenError(), new AdminEmailTakenError(), new LocationNameTakenError()])(
-    'propaga %o',
-    async (error) => {
-      const { repo, useCase } = setup();
-      repo.registerWithInitialAdmin.mockRejectedValue(error);
-      await expect(useCase.execute(command())).rejects.toBe(error);
-    },
-  );
+  it.each([new CompanyNitTakenError(), new AdminEmailTakenError()])('propaga %o', async (error) => {
+    const { repo, useCase } = setup();
+    repo.registerWithInitialAdmin.mockRejectedValue(error);
+    await expect(useCase.execute(command())).rejects.toBe(error);
+  });
 });

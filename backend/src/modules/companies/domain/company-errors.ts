@@ -23,11 +23,3 @@ export class AdminEmailTakenError extends DomainError {
     super('El correo ya está registrado');
   }
 }
-
-export class LocationNameTakenError extends DomainError {
-  readonly kind = 'CONFLICT';
-  readonly code = 'LOCATION_NAME_TAKEN';
-  constructor() {
-    super('Ya existe una sede con ese nombre; usa otro nombre');
-  }
-}

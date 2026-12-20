@@ -6,11 +6,7 @@ import {
   type NewCompanyRegistration,
   type RegisteredCompany,
 } from '../domain/company-registration.repository.js';
-import {
-  AdminEmailTakenError,
-  CompanyNitTakenError,
-  LocationNameTakenError,
-} from '../domain/company-errors.js';
+import { AdminEmailTakenError, CompanyNitTakenError } from '../domain/company-errors.js';
 
 function isUniqueViolation(e: unknown): boolean {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
@@ -24,7 +20,7 @@ export class PrismaCompanyRegistrationRepository extends CompanyRegistrationRepo
 
   registerWithInitialAdmin(data: NewCompanyRegistration): Promise<RegisteredCompany> {
     return this.prisma.$transaction(async (tx) => {
-      // P2002 se traduce según el paso que falla: cada insert solo puede violar un único.
+      // P2002 se traduce según el paso que falla: empresa (NIT) y administrador (correo).
       const company = await tx.company
         .create({
           data: data.company,
@@ -67,14 +63,11 @@ export class PrismaCompanyRegistrationRepository extends CompanyRegistrationRepo
           throw isUniqueViolation(e) ? new AdminEmailTakenError() : e;
         });
 
-      const location = await tx.location
-        .create({
-          data: { ...data.location, companyId: company.id },
-          select: { id: true, name: true, costCenterCode: true },
-        })
-        .catch((e: unknown) => {
-          throw isUniqueViolation(e) ? new LocationNameTakenError() : e;
-        });
+      // Empresa recién creada: no tiene sedes, así que el nombre de sede no puede chocar (ADR-004).
+      const location = await tx.location.create({
+        data: { ...data.location, companyId: company.id },
+        select: { id: true, name: true, costCenterCode: true },
+      });
 
       return { company, admin, location };
     });

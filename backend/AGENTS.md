@@ -64,7 +64,7 @@ Nunca escribas secretos, contraseñas, tokens ni valores reales de `.env` en `me
 | D-04 | **PostgreSQL + Prisma 7** (schema y migraciones propias en `backend/prisma/`). Nunca `prisma db push`; siempre migraciones versionadas. |
 | D-05 | Multitenancy: **schema compartido, modelo `Company` + `companyId`**, un usuario pertenece a **una** empresa; `SUPER_ADMIN` no pertenece a ninguna. |
 | D-06 | Arquitectura **modular por capas** (Domain / Application / Infrastructure / Presentation), §3. |
-| D-07 | Se usa la **BD PostgreSQL actual**, compartida con la app Next mientras conviva: migraciones solo aditivas y compatibles hacia atrás; desarrollo y tests en BD local o rama, nunca en producción. |
+| D-07 | Se usa la **BD PostgreSQL actual**, compartida con la app Next mientras conviva: migraciones solo aditivas y compatibles hacia atrás; desarrollo y tests en BD local o rama, nunca en producción. Historia de migraciones única y completa en `backend/prisma/migrations` (incluye las del frontend copiadas byte a byte); nombres nuevos `4_AAAAMMDDHHMMSS_<nombre>`; `Location.companyId` sin FK hasta el backfill (ADR-004). |
 | D-08 | El backend **no modifica el frontend**. Debe poder servir tanto a un cliente propio como a NextAuth usado como intermediario. |
 
 ### 1.3 Historias del backend (Trello) y estado de aprobación
@@ -192,7 +192,7 @@ El equipo backend es **junior** y cada integrante estudia y mantiene el código 
 9. Comentarios: explican el *porqué* en 1–2 líneas, en español.
 10. Formato: Prettier + ESLint del backend; ejecuta formato solo sobre lo que tocas.
 11. *(Propuesto, ADR-001)* Proyecto ESM (`"type": "module"`, `nodenext`): imports relativos con extensión `.js`. ESLint (`no-restricted-imports`) hace cumplir la regla de capas §3.2; no se desactiva por archivo.
-12. *(Propuesto, ADR-002)* Migraciones: `backend/prisma/migrations` es la única fuente de migraciones nuevas sobre la BD compartida; `migrate dev` solo contra una BD PostgreSQL local de desarrollo.
+12. *(ADR-004)* Migraciones: `backend/prisma/migrations` contiene la historia completa de la BD compartida. Las del frontend se copian byte a byte con el mismo nombre antes de aplicarlas; las nuevas se llaman `4_AAAAMMDDHHMMSS_<nombre>` (crear con `migrate dev --create-only` y renombrar). Nunca se edita una migración aplicada en la base real. `migrate dev`/`reset` solo en BD local; en la real, solo `migrate deploy` tras revisar `_prisma_migrations`.
 
 ---
 
@@ -227,6 +227,7 @@ El equipo backend es **junior** y cada integrante estudia y mantiene el código 
 
 ### 6.3 Aislamiento entre empresas
 - Toda tabla operativa tiene `companyId` NOT NULL con FK a `Company`; las unicidades son por empresa (`(companyId, documentNumber)`, `(companyId, name)`, `(companyId, periodCode)`...).
+- Excepción temporal: `Location.companyId` es NOT NULL con default `'default'` (frontend) y sin FK hasta el backfill de Action Fitness (ADR-004).
 - Los casos de uso reciben un `Actor { userId, role, companyId, employeeId }` construido en presentation desde el JWT.
 - **Todo método de repositorio de datos de empresa exige `companyId` como parámetro obligatorio** y lo aplica en el `where` (y en `create`). No hay métodos "sin tenant" salvo en `companies` para `SUPER_ADMIN` y en `auth` (búsqueda por correo, id/hash de token, contadores de intentos; tablas `RefreshToken`, `RecoveryCode`, `AuthRateLimit` sin `companyId`; B-13 de HU-2.2, ADR-003).
 - Las relaciones referenciadas en una petición (`locationId`, `employeeId`) se validan como pertenecientes al mismo `companyId`.

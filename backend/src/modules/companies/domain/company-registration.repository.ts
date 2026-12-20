@@ -34,7 +34,7 @@ export interface RegisteredCompany {
 export abstract class CompanyRegistrationRepository {
   /**
    * Crea en UNA transacción Company + User(ADMIN, ACTIVE, companyId) + Location(companyId).
-   * Todo o nada (RNF-05). Lanza CompanyNitTakenError | AdminEmailTakenError | LocationNameTakenError.
+   * Todo o nada (RNF-05). Lanza CompanyNitTakenError | AdminEmailTakenError.
    */
   abstract registerWithInitialAdmin(data: NewCompanyRegistration): Promise<RegisteredCompany>;
 }

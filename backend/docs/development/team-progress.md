@@ -1,6 +1,6 @@
 # Progreso del equipo backend
 
-Última actualización: 2026-12-18 · Rama: `feature/multi-tenant` (publicada en `origin` el 2026-12-18)
+Última actualización: 2026-12-20 · Rama: `feature/multi-tenant` (publicada en `origin` el 2026-12-18)
 
 ## Integrantes
 
@@ -17,9 +17,9 @@ Verificado en Trello el 2026-12-18. En Trello ambos integrantes figuran como mie
 
 | HU | Lista Trello | Responsable | Fase del flujo | Inicio | Última actualización |
 |---|---|---|---|---|---|
-| HU-01 Registro de empresa | Sprint Backlog (sin mover: falta acceso Trello) | Santiago Otalora | Revisión 3 APROBADA; test 61/61, test:int 37/37 (BD local), lint y build ✅; cumple Done salvo NIT real del backfill y mover en Trello | 2026-12-18 | 2026-12-18 |
-| HU-2.2 Auth y seguridad Super Admin | Sprint Backlog (sin mover: falta acceso Trello) | Santiago Otalora | revisión 2 APROBADA; publicada; falta Trello y pendientes de equipo (B-15, RF-06, backfill) | 2026-12-18 | 2026-12-18 |
-| HU-3.1 Sedes y centros de costos | Sprint Backlog | — | sin iniciar (cancelada 2026-12-19 por Santiago: falta leer la tarjeta de Trello; análisis previo en el expediente) | — | 2026-12-19 |
+| HU-01 Registro de empresa | Done (verificado 2026-12-20) | Santiago Otalora | Revisión 3 APROBADA; test 61/61, test:int 37/37 (BD local), lint y build ✅; cumple Done salvo NIT real del backfill y mover en Trello | 2026-12-18 | 2026-12-18 |
+| HU-2.2 Auth y seguridad Super Admin | Done (verificado 2026-12-20) | Santiago Otalora | revisión 2 APROBADA; publicada; falta Trello y pendientes de equipo (B-15, RF-06, backfill) | 2026-12-18 | 2026-12-18 |
+| HU-3.1 Sedes y centros de costos | In Progress (movida por Santiago 2026-12-19) | Santiago Otalora | análisis (se rehace con la tarjeta leída el 2026-12-20) | 2026-12-20 | 2026-12-20 |
 | HU-05 Gestión de colaboradores | Sprint Backlog | — | sin iniciar | — | — |
 | HU-06 Registro y validación de turnos | Sprint Backlog | — | sin iniciar | — | — |
 | HU-07 Motor de cálculo CST | Sprint Backlog | — | sin iniciar | — | — |
@@ -53,6 +53,8 @@ Fases: sin iniciar → análisis → diseño → implementación → revisión �
 - Santiago: todo commiteado y publicado en `origin/feature/multi-tenant` (2026-12-18). Yesid ya puede hacer pull.
 
 ## Inconsistencias detectadas
+
+- 2026-12-20: la conexión MCP de Trello vuelve a ser la cuenta de **Maryuris Aragón** (ve el tablero; solo lectura para el backend). HU-05/06/07 están en `Review` en Trello por el trabajo del frontend (Next.js), no del backend NestJS. Existe la tarjeta **HU-00 — Modelo de empresa (tenant) y ADR de multitenancy** (Sprint Backlog) sin registrar aquí; su alcance lo cubre en gran parte HU-01.
 
 - Ninguna HU de backend está en `To Do`; todas están en `Sprint Backlog` o `Product Backlog`.
 - Trello: desde 2026-12-19 Santiago mueve sus tarjetas manualmente; este archivo registra la lista indicada por él.

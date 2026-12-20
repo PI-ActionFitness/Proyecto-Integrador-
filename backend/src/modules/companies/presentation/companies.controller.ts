@@ -28,7 +28,7 @@ export class CompaniesController {
   @ApiResponse({ status: 400, description: 'Datos inválidos', type: ApiErrorResponseDto })
   @ApiResponse({
     status: 409,
-    description: 'NIT, correo o nombre de sede ya registrados',
+    description: 'NIT o correo ya registrados',
     type: ApiErrorResponseDto,
   })
   @ApiResponse({ status: 413, description: 'Cuerpo demasiado grande', type: ApiErrorResponseDto })

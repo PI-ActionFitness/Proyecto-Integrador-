@@ -16,7 +16,7 @@ describe.skipIf(!hasTestDb)('Compatibilidad con la app Next (integración)', () 
     await resetDatabase(prisma);
   });
 
-  it('INSERT sin companyId en las 7 tablas -> companyId NULL', async () => {
+  it("INSERT sin companyId: 6 tablas quedan en NULL y Location en 'default' (ADR-004)", async () => {
     const sql = [
       `INSERT INTO "Location"("id","name","costCenterCode","updatedAt") VALUES ('l1','CC Viva','075',now())`,
       `INSERT INTO "Employee"("id","name","baseSalary","updatedAt") VALUES ('e1','Ana',1300000,now())`,
@@ -27,29 +27,46 @@ describe.skipIf(!hasTestDb)('Compatibilidad con la app Next (integración)', () 
       `INSERT INTO "AiAuditCache"("id","cacheKey","kind","inputHash","payload","updatedAt") VALUES ('c1','k','audit','h','{}',now())`,
     ];
     for (const s of sql) await prisma.$executeRawUnsafe(s);
-    for (const t of [
-      'User',
-      'Location',
-      'Employee',
-      'WorkLog',
-      'PayrollPeriod',
-      'AuditLog',
-      'AiAuditCache',
-    ]) {
+    for (const t of ['User', 'Employee', 'WorkLog', 'PayrollPeriod', 'AuditLog', 'AiAuditCache']) {
       const rows = await prisma.$queryRawUnsafe<{ companyId: string | null }[]>(
         `SELECT "companyId" FROM "${t}"`,
       );
       expect(rows).toHaveLength(1);
       expect(rows[0]?.companyId).toBeNull();
     }
+    // Location: el frontend (1_) la deja en 'default' e isActive = true, sin FK a Company.
+    const loc = await prisma.$queryRawUnsafe<{ companyId: string; isActive: boolean }[]>(
+      `SELECT "companyId","isActive" FROM "Location"`,
+    );
+    expect(loc).toEqual([{ companyId: 'default', isActive: true }]);
+  });
+
+  it('ADR-004: INSERT en WorkLog y User al estilo Next -> isExtraDay y mustChangePassword en false', async () => {
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "Employee"("id","name","baseSalary","updatedAt") VALUES ('e9','Ana',1300000,now())`,
+    );
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "WorkLog"("id","employeeId","date","shiftType","startTime1","endTime1","authorizedBy","hoursWorked","totalPayment","updatedAt") VALUES ('w9','e9',now(),'AM','06:00','14:00','x',8,1000,now())`,
+    );
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "User"("id","email","password","updatedAt") VALUES ('u9','next9@x.co','$2b$x',now())`,
+    );
+    const w = await prisma.$queryRawUnsafe<{ isExtraDay: boolean }[]>(
+      `SELECT "isExtraDay" FROM "WorkLog"`,
+    );
+    const u = await prisma.$queryRawUnsafe<{ mustChangePassword: boolean }[]>(
+      `SELECT "mustChangePassword" FROM "User"`,
+    );
+    expect(w).toEqual([{ isExtraDay: false }]);
+    expect(u).toEqual([{ mustChangePassword: false }]);
   });
 
   it('borrar una Company con filas asociadas falla por FK (Restrict)', async () => {
     const c = await prisma.company.create({
       data: { name: 'X', nit: '900123456', verificationDigit: 8 },
     });
-    await prisma.location.create({
-      data: { name: 'S', costCenterCode: '1', companyId: c.id },
+    await prisma.employee.create({
+      data: { name: 'Ana', baseSalary: 1300000, companyId: c.id },
     });
     await expect(prisma.company.delete({ where: { id: c.id } })).rejects.toThrow();
   });

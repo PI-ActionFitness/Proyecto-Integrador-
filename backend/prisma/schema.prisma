@@ -3,10 +3,10 @@ datasource db {
 }
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
-  moduleFormat = "esm"
-  runtime = "nodejs"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  runtime             = "nodejs"
   importFileExtension = "js"
 }
 
@@ -44,20 +44,21 @@ enum PeriodStatus {
 }
 
 model User {
-  id            String          @id @default(uuid())
-  email         String          @unique
-  password      String
-  securityPin   String?         // PIN de seguridad para Admin (hasheado con bcrypt)
-  role          UserRole        @default(EMPLOYEE)
-  status        UserStatus      @default(PENDING)
-  employeeId    String?         @unique
-  employee      Employee?       @relation(fields: [employeeId], references: [id], onDelete: SetNull)
-  closedPeriods PayrollPeriod[] @relation("UserClosedPeriods")
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  id                 String          @id @default(uuid())
+  email              String          @unique
+  password           String
+  securityPin        String? // PIN de seguridad para Admin (hasheado con bcrypt)
+  role               UserRole        @default(EMPLOYEE)
+  status             UserStatus      @default(PENDING)
+  employeeId         String?         @unique
+  employee           Employee?       @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  closedPeriods      PayrollPeriod[] @relation("UserClosedPeriods")
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  mustChangePassword Boolean         @default(false) // columna del frontend (3_): reinicio de contraseña; el backend aún no la usa (ADR-004)
 
   // HU-2.2: sesiones y 2FA TOTP. securityPin se conserva (nulo en usuarios nuevos, D-1).
-  tokenVersion        Int       @default(0) // sube al revocar sesiones o reinscribir 2FA
+  tokenVersion        Int            @default(0) // sube al revocar sesiones o reinscribir 2FA
   totpSecretEncrypted String? // AES-256-GCM "v<n>.<iv>.<tag>.<ct>"; pendiente o activo
   totpEnabledAt       DateTime? // null = 2FA inactivo
   totpLastUsedStep    Int? // último paso TOTP aceptado (anti-replay)
@@ -66,39 +67,47 @@ model User {
 
   companyId String?
   company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
   @@index([companyId])
 }
 
+// ADR-004: Location sigue el formato de la BD compartida (lo escribe también el frontend). No cambiar
+// sin coordinar con el equipo frontend.
 model Location {
   id             String     @id @default(uuid())
-  name           String     @unique
-  costCenterCode String     // ej. '075', '046', '062', '077'
+  // BD compartida (ADR-004): el frontend escribe 'default'. Sin FK a Company hasta el backfill de Action Fitness.
+  // El backend SIEMPRE pasa el companyId del JWT; nunca depende de este default.
+  companyId      String     @default("default")
+  name           String // único por empresa (@@unique), ya no en toda la BD
+  costCenterCode String // centro de costos (ej. '075', '046'); único por empresa
+  isActive       Boolean    @default(true)
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
   employees      Employee[]
   workLogs       WorkLog[]
 
-  companyId String?
-  company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  @@unique([companyId, costCenterCode]) // "Location_companyId_costCenterCode_key" (creado por 1_)
+  @@unique([companyId, name]) // "Location_companyId_name_key" (creado por 1_)
   @@index([companyId])
 }
 
 model Employee {
-  id             String     @id @default(uuid())
+  id             String    @id @default(uuid())
   name           String
-  documentNumber String     @default("1000000000") // Cédula de ciudadanía
-  role           Role       @default(ASESOR)
+  documentNumber String    @default("1000000000") // Cédula de ciudadanía
+  role           Role      @default(ASESOR)
   baseSalary     Float
-  isActive       Boolean    @default(true)
+  isActive       Boolean   @default(true)
   locationId     String?
-  location       Location?  @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  location       Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
   user           User?
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
   workLogs       WorkLog[]
 
   companyId String?
   company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
   @@index([companyId])
 }
 
@@ -110,71 +119,72 @@ model WorkLog {
   location     Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
   date         DateTime
   shiftType    ShiftType
-  startTime1   String    // Bloque 1 - Hora inicio
-  endTime1     String    // Bloque 1 - Hora fin
-  startTime2   String?   // Bloque 2 - Hora inicio (opcional para PARTIDO)
-  endTime2     String?   // Bloque 2 - Hora fin (opcional para PARTIDO)
-  authorizedBy String    // Persona que autoriza
-  updatedBy    String?   // Auditoría: correo del usuario que creó o modificó el turno
-  hoursWorked  Float     // Total horas en decimal
+  startTime1   String // Bloque 1 - Hora inicio
+  endTime1     String // Bloque 1 - Hora fin
+  startTime2   String? // Bloque 2 - Hora inicio (opcional para PARTIDO)
+  endTime2     String? // Bloque 2 - Hora fin (opcional para PARTIDO)
+  authorizedBy String // Persona que autoriza
+  updatedBy    String? // Auditoría: correo del usuario que creó o modificó el turno
+  hoursWorked  Float // Total horas en decimal
   isHoliday    Boolean   @default(false)
   isClosed     Boolean   @default(false) // Indica si la quincena está cerrada/bloqueada
-  totalPayment Float     // Total liquidado en COP
+  isExtraDay   Boolean   @default(false) // columna del frontend (2_); la usará HU-06 (ADR-004)
+  totalPayment Float // Total liquidado en COP
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
 
   @@unique([employeeId, date, startTime1])
   @@index([employeeId, date])
   @@index([date, locationId])
-
-  companyId String?
-  company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
   @@index([companyId])
 }
 
 model PayrollPeriod {
-  id            String       @id @default(uuid())
-  periodCode    String       @unique // ej. "2026-10-Q1", "2026-10-Q2"
-  year          Int
-  month         Int
-  periodType    String       // "Q1", "Q2"
-  status        PeriodStatus @default(EN_CURSO)
+  id              String       @id @default(uuid())
+  periodCode      String       @unique // ej. "2026-10-Q1", "2026-10-Q2"
+  year            Int
+  month           Int
+  periodType      String // "Q1", "Q2"
+  status          PeriodStatus @default(EN_CURSO)
   closedAt        DateTime?
   closedById      String?
   closedBy        User?        @relation("UserClosedPeriods", fields: [closedById], references: [id], onDelete: SetNull)
-  closedByEmail   String?      // Auditoría: correo del usuario que ejecutó el cierre
-  reopenedAt      DateTime?    // Auditoría: fecha de última reapertura
-  reopenedByEmail String?      // Auditoría: correo del admin que ejecutó la reapertura
-  paidAt          DateTime?    // Auditoría: fecha en que se marcó como pagada
-  paidByEmail     String?      // Auditoría: correo del usuario que marcó como pagada
-  notes           String?      // Observaciones de cierre contable
-  totalAmount   Float?       // Snapshot de total liquidado en la quincena
-  shiftsCount   Int?         // Snapshot cantidad de turnos liquidados
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-
-  @@index([year, month, periodType])
+  closedByEmail   String? // Auditoría: correo del usuario que ejecutó el cierre
+  reopenedAt      DateTime? // Auditoría: fecha de última reapertura
+  reopenedByEmail String? // Auditoría: correo del admin que ejecutó la reapertura
+  paidAt          DateTime? // Auditoría: fecha en que se marcó como pagada
+  paidByEmail     String? // Auditoría: correo del usuario que marcó como pagada
+  notes           String? // Observaciones de cierre contable
+  totalAmount     Float? // Snapshot de total liquidado en la quincena
+  shiftsCount     Int? // Snapshot cantidad de turnos liquidados
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   companyId String?
   company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@index([year, month, periodType])
   @@index([companyId])
 }
 
 model AuditLog {
   id        String   @id @default(uuid())
-  userId    String?  // Correo o ID del usuario que realizó la acción
-  action    String   // ej. 'UPDATE_EMPLOYEE', 'UPDATE_WORKLOG', 'DELETE_WORKLOG', 'CLOSE_PERIOD'
-  resource  String   // ej. 'Employee:UUID', 'WorkLog:UUID'
-  oldValues Json?    // Snapshot previo
-  newValues Json?    // Snapshot nuevo
-  ipAddress String?  // Dirección IP de origen
+  userId    String? // Correo o ID del usuario que realizó la acción
+  action    String // ej. 'UPDATE_EMPLOYEE', 'UPDATE_WORKLOG', 'DELETE_WORKLOG', 'CLOSE_PERIOD'
+  resource  String // ej. 'Employee:UUID', 'WorkLog:UUID'
+  oldValues Json? // Snapshot previo
+  newValues Json? // Snapshot nuevo
+  ipAddress String? // Dirección IP de origen
   createdAt DateTime @default(now())
-
-  @@index([resource])
-  @@index([userId])
 
   companyId String?
   company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@index([resource])
+  @@index([userId])
   @@index([companyId])
 }
 
@@ -188,11 +198,11 @@ model AiAuditCache {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([kind])
-  @@index([expiresAt])
-
   companyId String?
   company   Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@index([kind])
+  @@index([expiresAt])
   @@index([companyId])
 }
 
@@ -217,7 +227,6 @@ model Company {
   updatedAt         DateTime   @updatedAt
 
   users          User[]
-  locations      Location[]
   employees      Employee[]
   workLogs       WorkLog[]
   payrollPeriods PayrollPeriod[]

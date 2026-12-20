@@ -3,6 +3,7 @@
 - **Estado:** Aceptada (Santiago Otalora, 2026-12-18); pendiente comunicar al equipo de frontend
 - **Fecha:** 2026-12-18
 - **HU:** HU-01
+- **Nota 2026-12-20:** ADR-004 (Aceptada 2026-12-20) reemplaza los puntos 1 y 3 (historia completa con las migraciones `1_`–`3_` del frontend y nueva regla de coordinación).
 - **Relacionado:** D-04, D-07 (`backend/AGENTS.md` §1.2); `backend/memory.md` → Pendientes (BD compartida); `backend/docs/hu/HU-01.md` §2
 
 ## Contexto

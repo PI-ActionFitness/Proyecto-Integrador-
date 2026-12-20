@@ -1,11 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../../../common/infrastructure/prisma/prisma.service.js';
 import { Prisma } from '../../../generated/prisma/client.js';
-import {
-  AdminEmailTakenError,
-  CompanyNitTakenError,
-  LocationNameTakenError,
-} from '../domain/company-errors.js';
+import { AdminEmailTakenError, CompanyNitTakenError } from '../domain/company-errors.js';
 import type { NewCompanyRegistration } from '../domain/company-registration.repository.js';
 import { PrismaCompanyRegistrationRepository } from './prisma-company-registration.repository.js';
 
@@ -86,9 +82,10 @@ describe('PrismaCompanyRegistrationRepository', () => {
     await expect(repo.registerWithInitialAdmin(data)).rejects.toThrow(AdminEmailTakenError);
   });
 
-  it('P2002 al crear la sede -> LocationNameTakenError', async () => {
-    const { repo } = setup({ location: p2002() });
-    await expect(repo.registerWithInitialAdmin(data)).rejects.toThrow(LocationNameTakenError);
+  it('P2002 al crear la sede se propaga como error inesperado (ADR-004: ya no hay único global de nombre)', async () => {
+    const dup = p2002();
+    const { repo } = setup({ location: dup });
+    await expect(repo.registerWithInitialAdmin(data)).rejects.toBe(dup);
   });
 
   it.each(['company', 'user', 'location'] as const)(

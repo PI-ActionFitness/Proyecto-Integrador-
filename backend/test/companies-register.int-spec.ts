@@ -154,14 +154,15 @@ describe.skipIf(!hasTestDb)('POST /companies/register (integración)', () => {
     expect(await counts()).toEqual(before);
   });
 
-  it('RNF-05: nombre de sede repetido -> 409 y rollback de empresa y administrador', async () => {
-    const first = validPayload();
-    await post(first).expect(201);
-    const before = await counts();
-    const second = validPayload({ location: { name: first.location.name, costCenterCode: '002' } });
-    const res = await post(second).expect(409);
-    expect(res.body.error).toBe('Ya existe una sede con ese nombre; usa otro nombre');
-    expect(await counts()).toEqual(before);
+  it('ADR-004: dos empresas con el mismo nombre y código de sede -> 201 y 201, cada sede con su companyId', async () => {
+    const location = { name: 'Sede Centro', costCenterCode: '001' };
+    const a = (await post(validPayload({ location })).expect(201)).body.data;
+    const b = (await post(validPayload({ location })).expect(201)).body.data;
+    expect(a.company.id).not.toBe(b.company.id);
+    for (const x of [a, b]) {
+      const sede = await prisma.location.findUniqueOrThrow({ where: { id: x.location.id } });
+      expect(sede).toMatchObject({ ...location, companyId: x.company.id, isActive: true });
+    }
   });
 
   it('CA-6: dos empresas quedan aisladas por companyId', async () => {

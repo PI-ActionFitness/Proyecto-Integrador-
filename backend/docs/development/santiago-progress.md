@@ -2,12 +2,27 @@
 
 - Trello: `santiagootalora5` · Git: `Otalora010`
 - Primera sesión registrada: 2026-12-18
-- Última sesión: 2026-12-19 (cerrada: HU-01 y HU-2.2 listas para Done salvo Trello; HU-3.1 cancelada; refactor del contador; regla AGENTS §3.4 y guía de estudio). Próximo: estudiar HU-2.2, mover Trello, traer la tarjeta de HU-3.1
+- Última sesión: 2026-12-20 (en curso)
 
 ## Historia actual
 
+### ADR-004 — Reconciliación de migraciones (tarea técnica, paso 0 de HU-3.1)
+- Fecha: 2026-12-20 · Fase: implementación hecha, verificación local pendiente de un paso.
+- Hecho: copiadas `1_`, `2_`, `3_` del frontend (checksums OK); borrada `20261217170000_add_ai_audit_cache`; propias renombradas a `4_…`; `add_company_tenancy` reescrita sin Location; schema alineado; ajustes de HU-01, legacy-compat y backfill; notas en AGENTS.md y memory.md.
+- Pruebas: test 201/201 ✅ · lint ✅ · build ✅ · simulación nomiflex_sim ✅ · integración 97/97 en BD desechable ✅.
+- Pendiente: Prisma bloquea `migrate reset` a agentes IA; Santiago debe confirmar el reset de nomiflex_dev (y `test:int`, que resetea nomiflex_test) en su propio mensaje; luego `db:check`, `migrate status`, `test:int`.
+- Commits: ninguno.
+
+### HU-3.1 — Sedes y centros de costos
+- Estado Trello: In Progress · Fase: análisis
+- Inicio: 2026-12-19 (cancelada ese día) · Retomada: 2026-12-20 · Última actualización: 2026-12-20
+- Expediente: backend/docs/hu/HU-3.1.md
+- Tarjeta leída el 2026-12-20: crear, consultar y editar sedes (sin eliminar) + centros de costos asociados, aislamiento por empresa.
+- Commits: ninguno.
+- Próximo paso recomendado: aprobar el análisis rehecho con la tarjeta real.
+
 ### HU-2.2 — Autenticación y seguridad Super Admin
-- Estado Trello: Sprint Backlog (sin mover: sin acceso al tablero) · Fase: lista para Done (Revisión 2 APROBADA; falta Trello)
+- Estado Trello: Done (verificado 2026-12-20) · Fase: Done
 - Inicio: 2026-12-18 · Última actualización: 2026-12-18
 - Expediente: backend/docs/hu/HU-2.2.md (§3 escrito)
 - Decisión previa: 2FA con Google Authenticator para SUPER_ADMIN y ADMIN, reemplaza al PIN en el login.
@@ -22,7 +37,7 @@
 - Próximo paso recomendado: lanzar backend-revisor sobre HU-2.2; después commit y push con confirmación (pull previo).
 
 ### HU-01 — Registro de empresa (lista para Done; solo falta Trello)
-- Estado Trello: Sprint Backlog (pendiente mover a In Progress: la conexión de Trello de Santiago no ve el tablero) · Fase: lista para Done (Revisión 3 APROBADA; falta Trello)
+- Estado Trello: Done (verificado 2026-12-20) · Fase: Done (pendiente: NIT real del backfill)
 - Inicio: 2026-12-18 · Última actualización: 2026-12-18
 - Expediente: backend/docs/hu/HU-01.md
 - Alcance acordado: incluye la fundación técnica del backend NestJS (sin tarjeta propia).
