@@ -103,6 +103,7 @@ Solo se implementa una HU cuando su expediente `backend/docs/hu/<HU>.md` tiene *
 | Docs API | `@nestjs/swagger` en `/api/docs` (deshabilitable en producción) | Propuesto |
 | Logs | `Logger` de Nest con request-id; logger estructurado (pino) si se aprueba | Propuesto |
 | Tests | Vitest (como el resto del proyecto) + `unplugin-swc` para decoradores; Supertest para integración | Cerrado (Vitest, HU-01 decisión 7); resto Propuesto (ADR-001) |
+| Git hooks | `husky` 9.1.7 desde `backend/` (`prepare`), `lint-staged` 17.7.1 (pre-commit: ESLint + Prettier), `@commitlint/*` 21.3.0 (commit-msg), pre-push con `lint` + `test` + `build`; solo actúan si el cambio toca `backend/`. Requiere Git for Windows completo. Guía: `docs/guias/husky-guia.md` | Cerrado (Yesid, 2026-12-20) |
 | BD de tests | PostgreSQL local (instalado en la máquina, sin Docker: ninguna HU lo pide), BD `*_test` vía `TEST_DATABASE_URL`, nunca la base real | Cerrado (2026-12-18, sustituye a HU-01 decisión 6 / A-14) |
 
 "Propuesto" = se confirma al aprobar ADR-001 (`backend/docs/adr/`) y el §2 de `backend/docs/hu/HU-01.md`. Ninguna dependencia se instala sin anotarla en `memory.md` con su motivo.
@@ -273,6 +274,7 @@ cierres no transaccionales, validaciones distintas entre crear y editar, búsque
 - **Inicio de sesión:** tras identificar al integrante, `git pull --ff-only origin feature/multi-tenant` antes de modificar nada (README de `development/` §2). Divergencia o conflicto ⇒ detenerse y preguntar.
 - **Fin de sesión / tarea:** commit y push a `origin feature/multi-tenant`, con confirmación del integrante y un `pull --ff-only` previo.
 - Nunca merge, rebase, `reset --hard` ni `push --force` por iniciativa propia.
+- Hooks de husky (`backend/.husky/`, se activan con `npm install` en `backend/`): pre-commit, commit-msg y pre-push. No se saltan con `--no-verify` salvo emergencia acordada; si un hook falla, se corrige la causa.
 
 ## 10. Equipo y seguimiento (dos integrantes)
 

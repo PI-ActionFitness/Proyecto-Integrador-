@@ -7,7 +7,7 @@
 | Integrante | Trello | Git (identidad conocida) | Archivo |
 |---|---|---|---|
 | Santiago Otalora | `santiagootalora5` | `Otalora010` | `santiago-progress.md` |
-| Yesid Palacio | `yesidpalacio` | (por registrar en su primera sesión) | `yesid-progress.md` |
+| Yesid Palacio | `yesidpalacio` | `hakus16` | `yesid-progress.md` |
 
 La distribución de historias la deciden los integrantes; aquí solo se registra lo decidido.
 
@@ -46,6 +46,8 @@ Fases: sin iniciar → análisis → diseño → implementación → revisión �
 | HU-9.1 / 10.1 / 11.1 | HU-08 | Analizan períodos y nómina |
 
 ## Trabajo sin integrar / riesgo de conflictos
+
+- **Aviso para Santiago (husky, Yesid, 2026-12-20):** Yesid añadió git hooks con husky desde `backend/`. Cambian `backend/package.json` (script `prepare`, bloque `lint-staged`, 4 devDependencies), `package-lock.json`, `.gitattributes`, `AGENTS.md` (§2 y §9) y se crean `backend/.husky/` y `commitlint.config.js`. **Tras el pull, ejecutar `npm install` en `backend/`** para activarlos. Desde entonces: pre-commit con ESLint + Prettier, mensaje validado con commitlint (scope `HU-x` permitido) y pre-push con lint + test + build. Requiere Git for Windows completo. Guía: `backend/docs/guias/husky-guia.md`.
 
 - **Aviso para Yesid (C-9, HU-3.1, 2026-12-20):** Santiago implementa sedes y cambia archivos comunes: `common/domain/location-policy.ts` (nuevo), `common/presentation/paginated.ts` (nuevo, clase `Paginated` para listas con `meta`), `response-envelope.interceptor.ts` (añade `meta` si el controller devuelve `Paginated`) y `api-envelope.ts` (`ApiPaginatedResponse`), más `app.module.ts` (importa `LocationsModule`). Sin cambios en `schema.prisma` ni migraciones. Si Yesid hace listas paginadas, debe usar `Paginated`. Coordinar antes de tocar esos archivos.
 - **Aviso para Yesid (B-22, HU-2.2, 2026-12-18):** Santiago implementa auth: cambian `common/` (errores, guards, decoradores, `PasswordHasher.compare`), `schema.prisma` (SUPER_ADMIN, tokenVersion, TOTP, RefreshToken, RecoveryCode, AuthRateLimit), `app.module.ts` y **todas las rutas pasan a estar protegidas por defecto** (`@Public()` para las públicas). Coordinar antes de tocar esos archivos.

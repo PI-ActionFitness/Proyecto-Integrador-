@@ -1,0 +1,25 @@
+# Hook pre-push (husky): se ejecuta al hacer "git push", antes de enviar nada a GitHub.
+# Si lo que se publica cambia archivos de backend/, ejecuta lint, tests unitarios y build (checklist de AGENTS.md §11).
+# test:int no se ejecuta aquí porque necesita PostgreSQL local.
+
+# git entrega por la entrada estándar una línea por rama que se publica:
+#   <ref local> <commit local> <ref remota> <commit remoto>
+# Un commit de puros ceros significa "no existe" (rama nueva en GitHub o rama que se borra).
+ceros=0000000000000000000000000000000000000000
+revisar_backend=no
+
+while read ref_local commit_local ref_remota commit_remoto; do
+  if [ "$commit_local" = "$ceros" ]; then
+    continue # se está borrando una rama remota: no hay código que revisar
+  fi
+  if [ "$commit_remoto" = "$ceros" ] || ! git cat-file -e "$commit_remoto" 2>/dev/null; then
+    revisar_backend=si # rama nueva o commit remoto desconocido: no hay con qué comparar, se revisa por seguridad
+  elif git diff --name-only "$commit_remoto" "$commit_local" -- backend/ | grep -q .; then
+    revisar_backend=si
+  fi
+done
+
+if [ "$revisar_backend" = si ]; then
+  echo "pre-push: hay cambios en backend/, ejecutando lint, test y build..."
+  cd backend && npm run lint && npm run test && npm run build
+fi

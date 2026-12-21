@@ -4,6 +4,11 @@ Más reciente arriba. Solo se añaden entradas; nunca se editan ni borran.
 Formato: `AAAA-MM-DD HH:MM (America/Bogota) — <Integrante> — <tipo> — <HU|—> — <descripción>`
 Tipos: `sesión`, `trello`, `análisis`, `diseño`, `implementación`, `revisión`, `pruebas`, `git`, `decisión`, `setup`.
 
+- 2026-12-20 — Yesid Palacio — implementación — — — Husky desde `backend/`: pre-commit (lint-staged: ESLint + Prettier), commit-msg (commitlint, scope HU-x permitido), pre-push (lint + test + build); omiten cambios fuera de backend/. Pruebas: 5 casos ✅, test 266/266, lint y build ✅. Guía en docs/guias/husky-guia.md; AGENTS §2/§9 y aviso a Santiago.
+- 2026-12-20 — Yesid Palacio — decisión — — — Husky con lint-staged (pre-commit), commitlint (commit-msg) y test+lint+build (pre-push), instalado desde backend/ sin tocar el package.json raíz del frontend.
+- 2026-12-20 — Yesid Palacio — setup — — — Instalados Node 24.22.3 y Git for Windows completo (antes MinGit sin bash: los hooks fallaban con code 127).
+- 2026-12-20 — Yesid Palacio — setup — — — Identidad git global configurada (`hakus16`) en su equipo personal; registrada en team-progress.md y yesid-progress.md.
+- 2026-12-20 — Yesid Palacio — sesión — — — Inicio de sesión (Yesid, primera sesión registrada). Pull fast-forward bc3e0b5..8ba9218 (ADR-004 y HU-3.1 de Santiago). Trello MCP conectado como Maryuris Aragón → solo lectura. Git sin `user.name` configurado en esta máquina.
 - 2026-12-20 — Santiago Otalora — sesión — — — Fin de sesión. ADR-004 publicado (bf9c861); HU-3.1 lista para Done salvo mover Trello (8b59e88); reporte diario en memory2.md. Commit y push de cierre.
 - 2026-12-20 — Santiago Otalora — git — HU-3.1 — Commit 8b59e88 feat(HU-3.1) y push a origin/feature/multi-tenant (autorizado por Santiago).
 - 2026-12-20 — Santiago Otalora — pruebas — HU-3.1 — Con el consentimiento escrito de Santiago, el orquestador ejecutó test:int: 115/115 ✅ (13 archivos, incluidos locations y locations-tenancy). HU-3.1 lista para Done salvo mover la tarjeta de Trello (a mano).

@@ -1,0 +1,6 @@
+# Hook pre-commit (husky): se ejecuta al hacer "git commit", antes de pedir el mensaje.
+# Pasa ESLint (--fix) y Prettier solo por los archivos .ts de backend/ que van en el commit (lint-staged).
+# Si el commit no incluye archivos de backend/ (p. ej. un commit del frontend), no hace nada.
+if git diff --cached --name-only | grep -q '^backend/'; then
+  cd backend && npx --no -- lint-staged
+fi
