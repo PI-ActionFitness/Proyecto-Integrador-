@@ -43,7 +43,11 @@ Un reporte por día y por integrante, el más reciente arriba, con la estructura
 - No se modificó nada del frontend ni de Trello.
 
 ## 5. Tiempo ahorrado (estimado)
-- (a completar por Yesid)
+*(Estimación propuesta por Claude a pedido de Yesid. La sesión con IA duró ~1 h 30 min.)*
+- Husky + lint-staged + commitlint en un repo con frontend en la raíz y backend en `backend/` (investigar la instalación desde subcarpeta, scripts de hooks con filtro por carpeta, `scope-case` para `HU-x`): sin IA ~3–4 h, con IA ~40 min.
+- Diagnosticar el fallo de MinGit (`bash` no encontrado, code 127) y preparar el equipo (Node 24 y Git for Windows): sin IA ~1–2 h, con IA ~15 min.
+- Pruebas de los 5 casos de hooks y documentación (guía, memory.md, AGENTS.md, seguimiento): sin IA ~2 h, con IA ~30 min.
+- **Total estimado:** sin IA ~6–8 h, con IA ~1 h 30 min → **ahorro de ~5–6 h**.
 
 ## 6. Bloqueadores / pendientes
 - Santiago debe hacer `npm install` en `backend/` tras el pull para activar los hooks (aviso por WhatsApp y en `team-progress.md`).
