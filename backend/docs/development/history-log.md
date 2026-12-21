@@ -4,6 +4,9 @@ Más reciente arriba. Solo se añaden entradas; nunca se editan ni borran.
 Formato: `AAAA-MM-DD HH:MM (America/Bogota) — <Integrante> — <tipo> — <HU|—> — <descripción>`
 Tipos: `sesión`, `trello`, `análisis`, `diseño`, `implementación`, `revisión`, `pruebas`, `git`, `decisión`, `setup`.
 
+- 2026-12-20 — Yesid Palacio — sesión — — — Fin de sesión. Husky en el backend publicado (1a35ce8); propuesta de husky para todo el proyecto en memory.md (pendiente 17); reporte diario en memory2.md. Commit y push de cierre.
+- 2026-12-20 — Yesid Palacio — decisión — — — Propuesta registrada en memory.md (Decisiones pendientes, punto 17): husky para todo el proyecto con un único `.husky/` en la raíz que revisa backend y frontend. Requiere aprobación de Santiago y del frontend, e implementarse en la rama `frontend` o `develop`.
+- 2026-12-20 — Yesid Palacio — git — — — Commit 1a35ce8 build(husky) y push a origin/feature/multi-tenant (autorizado por Yesid). El pre-push corrió de verdad: lint ✅, test 266/266 ✅, build ✅.
 - 2026-12-20 — Yesid Palacio — implementación — — — Husky desde `backend/`: pre-commit (lint-staged: ESLint + Prettier), commit-msg (commitlint, scope HU-x permitido), pre-push (lint + test + build); omiten cambios fuera de backend/. Pruebas: 5 casos ✅, test 266/266, lint y build ✅. Guía en docs/guias/husky-guia.md; AGENTS §2/§9 y aviso a Santiago.
 - 2026-12-20 — Yesid Palacio — decisión — — — Husky con lint-staged (pre-commit), commitlint (commit-msg) y test+lint+build (pre-push), instalado desde backend/ sin tocar el package.json raíz del frontend.
 - 2026-12-20 — Yesid Palacio — setup — — — Instalados Node 24.22.3 y Git for Windows completo (antes MinGit sin bash: los hooks fallaban con code 127).

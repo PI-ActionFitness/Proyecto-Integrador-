@@ -1,6 +1,6 @@
 # Progreso del equipo backend
 
-Última actualización: 2026-12-20 (cierre) · Rama: `feature/multi-tenant` (publicada en `origin` el 2026-12-18)
+Última actualización: 2026-12-20 (cierre de Yesid: husky en el backend, 1a35ce8) · Rama: `feature/multi-tenant` (publicada en `origin` el 2026-12-18)
 
 ## Integrantes
 

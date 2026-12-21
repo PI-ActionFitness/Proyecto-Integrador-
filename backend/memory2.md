@@ -4,6 +4,60 @@ Un reporte por día y por integrante, el más reciente arriba, con la estructura
 
 ---
 
+# Reporte Diario de Uso de IA — Yesid Palacio (Backend)
+**Fecha:** 2026-12-20
+**Herramienta:** Claude Code (CLI)
+**Modelo usado:** Claude Opus 5.5 (sesión principal, sin agentes: tarea técnica sin HU)
+
+---
+
+## 1. Tareas del día (Scrum)
+- [x] Primera sesión en el backend: protocolo de inicio, pull (trajo ADR-004 y HU-3.1 de Santiago), lectura de registros; Trello en solo lectura (cuenta de Maryuris)
+- [x] Identidad git global configurada (`hakus16`)
+- [x] Preparación del equipo: Node 24.22.3 y Git for Windows completo (había MinGit, sin `bash`)
+- [x] Husky en el backend: pre-commit (lint-staged: ESLint + Prettier), commit-msg (commitlint) y pre-push (lint + test + build), probado con 5 casos → commit `1a35ce8` publicado
+- [x] Guía `backend/docs/guias/husky-guia.md` y aviso a Santiago en `team-progress.md`
+- [x] Propuesta de husky para todo el proyecto registrada (memory.md, Decisiones pendientes 17)
+- [ ] Hablar la propuesta con Santiago y el frontend
+- [ ] Elegir mi primera HU
+
+## 2. Uso de IA — ¿Para qué la usé?
+| # | Prompt / Consulta | Objetivo | Resultado | ¿Verifiqué? |
+|---|-------------------|----------|-----------|-------------|
+| 1 | "Soy del backend" / "lee los agentes y contextualízate" | Iniciar sesión con el protocolo del equipo | Al principio respondió genérico; tras pedírselo, siguió el protocolo y presentó el estado del equipo | ✅ |
+| 2 | Configurar git con mi cuenta | Que los commits salgan a mi nombre | `user.name`/`user.email` globales | ✅ `git config --global` |
+| 3 | "Implementación de husky paso a paso" | Automatizar lint, formato, convención de commits y checklist | Detectó que la raíz es del frontend y lo instaló desde `backend/`; elegí lint-staged, commitlint y test+lint+build | ✅ Elegí las opciones |
+| 4 | Instalar Node y Git for Windows | Faltaba Node; MinGit no tiene bash y los hooks fallaban (code 127) | Instalados con winget | ✅ Autoricé cada instalación |
+| 5 | Pruebas de los hooks | Ver que funcionan de verdad | Mensaje inválido rechazado, `any` bloqueado, commit de frontend omitido, pre-push con lint/test/build | ✅ Vi la salida de cada caso |
+| 6 | "Husky para todo el proyecto" | Que también cubra al frontend | Explicó el límite de un solo `core.hooksPath` y la regla de no tocar el frontend; propuesta registrada | ✅ Decidí registrarla y no implementarla aún |
+| 7 | Commit y push | Publicar | `1a35ce8`; el pre-push pasó (266/266) | ✅ Revisé el título del commit |
+
+## 3. Archivos modificados
+- `backend/package.json`, `backend/package-lock.json`, `backend/commitlint.config.js` (nuevo), `backend/.husky/pre-commit`, `commit-msg`, `pre-push` (nuevos), `backend/.gitattributes`
+- `backend/AGENTS.md` (§2 y §9), `backend/memory.md`, `backend/memory2.md`, `backend/docs/guias/husky-guia.md` (nuevo), `docs/development/team-progress.md`, `yesid-progress.md`, `history-log.md`
+- Commits: `1a35ce8` (+ cierre) · Rama: `feature/multi-tenant` (publicada)
+
+## 4. ¿Qué NO usé de la IA y por qué?
+- Las decisiones (qué revisa cada hook, global vs local, no tocar la raíz del frontend, registrar la propuesta en vez de implementarla) las tomé yo.
+- Las instalaciones en mi equipo las autoricé una por una.
+- No se modificó nada del frontend ni de Trello.
+
+## 5. Tiempo ahorrado (estimado)
+- (a completar por Yesid)
+
+## 6. Bloqueadores / pendientes
+- Santiago debe hacer `npm install` en `backend/` tras el pull para activar los hooks (aviso por WhatsApp y en `team-progress.md`).
+- Propuesta de husky para todo el proyecto: requiere aprobación de Santiago y del frontend.
+- Mi equipo aún no tiene PostgreSQL local ni `.env`: no puedo ejecutar `test:int` ni levantar el backend hasta configurarlo.
+- Confirmar que la cuenta de GitHub guardada en el Credential Manager es la mía.
+
+## 7. Próximos pasos
+- Avisar a Santiago y hablar la propuesta de husky.
+- Configurar PostgreSQL local (`nomiflex_dev` y `nomiflex_test`) y el `.env` del backend.
+- Elegir mi primera HU (opciones libres: HU-07, HU-04, HU-05).
+
+---
+
 # Reporte Diario de Uso de IA — Santiago Otalora (Backend)
 **Fecha:** 2026-12-20
 **Herramienta:** Claude Code (CLI) con agentes propios (`.claude/agents/`)
