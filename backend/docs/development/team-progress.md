@@ -1,6 +1,6 @@
 # Progreso del equipo backend
 
-Última actualización: 2026-12-20 (cierre de Yesid: husky en el backend, 1a35ce8) · Rama: `feature/multi-tenant` (publicada en `origin` el 2026-12-18)
+Última actualización: 2026-12-22 (cierre de Yesid: husky para todo el proyecto en la rama `frontend`, 0afe4b5) · Rama: `feature/multi-tenant` (publicada en `origin` el 2026-12-18)
 
 ## Integrantes
 
@@ -47,6 +47,8 @@ Fases: sin iniciar → análisis → diseño → implementación → revisión �
 
 ## Trabajo sin integrar / riesgo de conflictos
 
+- **Aviso para Santiago (husky para todo el proyecto, Yesid, 2026-12-22):** con la aprobación de Santiago y del frontend, Yesid publicó en `origin/frontend` el commit `0afe4b5`: un único `.husky/` en la raíz para frontend y backend, y `backend/` excluido del ESLint, el `tsconfig` y el Vitest de la raíz. En `feature/multi-tenant` no cambia nada todavía. **Quien haga el merge que junte `frontend` con `feature/multi-tenant` (p. ej. en `develop`) debe, en ese mismo merge, quitar el husky de `backend/`** (pasos en `memory.md`, punto 17, "Pendiente — paso 3"); si no, los dos `prepare` se pisan el `core.hooksPath` en cada `npm install`. Comprobar con `git merge-base --is-ancestor 0afe4b5 HEAD`.
+- **Inconsistencias con Trello vistas por Yesid el 2026-12-22 (solo lectura, sin corregir la tabla):** HU-3.1 ya está en Done en Trello; HU-04, HU-10.1 y HU-11.1 están en Sprint Backlog; HU-00 está en To Do.
 - **Aviso para Santiago (husky, Yesid, 2026-12-20):** Yesid añadió git hooks con husky desde `backend/`. Cambian `backend/package.json` (script `prepare`, bloque `lint-staged`, 4 devDependencies), `package-lock.json`, `.gitattributes`, `AGENTS.md` (§2 y §9) y se crean `backend/.husky/` y `commitlint.config.js`. **Tras el pull, ejecutar `npm install` en `backend/`** para activarlos. Desde entonces: pre-commit con ESLint + Prettier, mensaje validado con commitlint (scope `HU-x` permitido) y pre-push con lint + test + build. Requiere Git for Windows completo. Guía: `backend/docs/guias/husky-guia.md`.
 
 - **Aviso para Yesid (C-9, HU-3.1, 2026-12-20):** Santiago implementa sedes y cambia archivos comunes: `common/domain/location-policy.ts` (nuevo), `common/presentation/paginated.ts` (nuevo, clase `Paginated` para listas con `meta`), `response-envelope.interceptor.ts` (añade `meta` si el controller devuelve `Paginated`) y `api-envelope.ts` (`ApiPaginatedResponse`), más `app.module.ts` (importa `LocationsModule`). Sin cambios en `schema.prisma` ni migraciones. Si Yesid hace listas paginadas, debe usar `Paginated`. Coordinar antes de tocar esos archivos.

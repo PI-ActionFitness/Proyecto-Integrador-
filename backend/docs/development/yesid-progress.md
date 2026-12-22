@@ -2,7 +2,7 @@
 
 - Trello: `yesidpalacio` · Git: `hakus16`
 - Primera sesión registrada: 2026-12-20
-- Última sesión: 2026-12-22 (en curso). Anterior: 2026-12-20 (cerrada: husky en el backend, commit 1a35ce8; propuesta de husky para todo el proyecto registrada). Próximo: configurar PostgreSQL local y `.env`, elegir la primera HU
+- Última sesión: 2026-12-22 (cerrada: PostgreSQL local y `.env` configurados, test:int 115/115; husky para todo el proyecto implementado en la rama `frontend`, commit 0afe4b5). Anterior: 2026-12-20 (husky en el backend, commit 1a35ce8). Próximo: avisar al frontend de husky, elegir la primera HU
 
 ## Historia actual
 
