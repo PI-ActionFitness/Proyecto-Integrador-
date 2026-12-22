@@ -1,0 +1,13 @@
+# Hook pre-commit (husky): se ejecuta al hacer "git commit", antes de pedir el mensaje.
+# lint-staged revisa solo los archivos que van en el commit, cada uno con la configuración más cercana:
+#   - frontend (raíz): bloque "lint-staged" del package.json raíz -> ESLint --fix.
+#   - backend/: bloque "lint-staged" de backend/package.json -> ESLint --fix y Prettier, con las herramientas de backend/.
+
+# Si el commit incluye archivos de backend/, hacen falta sus dependencias (npm install dentro de backend/).
+if git diff --cached --name-only | grep -q '^backend/' && [ ! -x backend/node_modules/.bin/eslint ]; then
+  echo "pre-commit: el commit incluye archivos de backend/ y faltan sus dependencias."
+  echo "Ejecuta 'npm install' dentro de backend/ y vuelve a hacer el commit."
+  exit 1
+fi
+
+npx --no -- lint-staged

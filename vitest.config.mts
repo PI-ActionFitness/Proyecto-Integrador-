@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
@@ -12,5 +12,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
+    // backend/ tiene sus propios tests y su propia configuración de Vitest.
+    exclude: [...configDefaults.exclude, "backend/**"],
   },
 });

@@ -26,6 +26,7 @@
 | `typecheck` | `tsc --noEmit` | Verificación de tipos sin emitir. |
 | `test` | `vitest run` | Suite completa (14 archivos / 113 tests al 2026-12-17). |
 | `postinstall` | `prisma generate` | Genera el cliente en `src/generated/prisma` (requiere `DIRECT_URL` en install/CI). |
+| `prepare` | `husky` | Activa los git hooks de `.husky/` al hacer `npm install` (ver §5). |
 | `db:reset-demo` | `npx tsx prisma/reset-demo.ts` | Limpia datos demo; protegido por `reset-demo-guard.ts` (bloquea en producción y exige `RESET_DEMO_CONFIRM`). |
 | `backup` / `restore` | `bash scripts/backup-db.sh` / `restore-db.sh` | Respaldo/restauración con `pg_dump`/`psql` (hay equivalentes `.ps1`). |
 
@@ -89,3 +90,20 @@ Nota: `npm ci` falla sin `DIRECT_URL` porque `postinstall` ejecuta `prisma gener
 - `npm run typecheck`: 0 errores.
 - `npm run lint`: 0 errores, 22 warnings (2026-12-17; principalmente `react-hooks/set-state-in-effect` y `react-hooks/exhaustive-deps`).
 - **Snapshots de caracterización:** `src/components/__tests__/characterization.test.tsx` compara el HTML de `PaySlipModal`, `QuincenalPayrollView` y `WorkLogForm` con fecha congelada. Un cambio intencionado de UI/cálculo exige revisar el diff y regenerar con `npx vitest run -u src/components/__tests__`.
+
+## 5. Git hooks (husky)
+
+Un único `.husky/` en la raíz para todo el proyecto (frontend y, en las ramas que lo incluyen, `backend/`). Se activa con `npm install` en la raíz (script `prepare`); comprobar con `git config --get core.hooksPath` → `.husky/_`. Requiere Git for Windows completo (los hooks son scripts de `sh`; con MinGit fallan con code 127).
+
+| Momento | Hook | Qué revisa | Si falla |
+|---|---|---|---|
+| `git commit` (antes del mensaje) | `pre-commit` | lint-staged sobre los archivos del commit. Frontend: `eslint --fix` (bloque `lint-staged` del `package.json` raíz). `backend/`: su propio bloque en `backend/package.json` (ESLint + Prettier) | No se crea el commit |
+| `git commit` (después del mensaje) | `commit-msg` | Conventional Commits con título ≤ 100 caracteres (`commitlint.config.js`; `scope-case` desactivado para `HU-3.1`, `ADR-004`) | No se crea el commit |
+| `git push` | `pre-push` | Frontend: `npm run lint`, `npm test`, `npm run build`. `backend/`: `lint`, `test` y `build` dentro de `backend/`. Solo la parte que cambia; los cambios de solo `.md` no se revisan | No se publica nada |
+
+- Mensajes válidos: `feat(locations): ...`, `fix(HU-3.1): ...`, `docs: ...`. Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`, `ci`, `perf`, `style`, `revert`.
+- `npm run build` en el pre-push necesita las variables de `.env` (`DATABASE_URL`, `DIRECT_URL`, `NEXTAUTH_*`), igual que en local.
+- Si un commit toca `backend/`, hace falta `npm install` también dentro de `backend/`.
+- `.husky/*` va con finales de línea LF (`.gitattributes`). `.husky/_` lo genera husky y no se sube.
+- Saltarse los hooks (`--no-verify`) solo en una emergencia acordada; en ese caso ejecutar a mano lint, test y build.
+- `backend/`, si está presente, queda fuera del ESLint, `tsconfig` y Vitest de la raíz: tiene sus propias configuraciones.

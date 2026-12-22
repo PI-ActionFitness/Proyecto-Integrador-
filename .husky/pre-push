@@ -1,0 +1,43 @@
+# Hook pre-push (husky): se ejecuta al hacer "git push", antes de enviar nada a GitHub.
+# Mira qué archivos cambia lo que se publica y revisa solo la parte afectada:
+#   - frontend (todo lo que no está en backend/): npm run lint, npm test y npm run build (next build).
+#   - backend/: npm run lint, npm run test y npm run build dentro de backend/ (test:int no, necesita PostgreSQL).
+# Si solo cambian archivos .md (documentación), esa parte no se revisa.
+
+# git entrega por la entrada estándar una línea por rama que se publica:
+#   <ref local> <commit local> <ref remota> <commit remoto>
+# Un commit de puros ceros significa "no existe" (rama nueva en GitHub o rama que se borra).
+ceros=0000000000000000000000000000000000000000
+revisar_frontend=no
+revisar_backend=no
+
+while read ref_local commit_local ref_remota commit_remoto; do
+  if [ "$commit_local" = "$ceros" ]; then
+    continue # se está borrando una rama remota: no hay código que revisar
+  fi
+  if [ "$commit_remoto" = "$ceros" ] || ! git cat-file -e "$commit_remoto" 2>/dev/null; then
+    # Rama nueva o commit remoto desconocido: no hay con qué comparar, se revisa todo por seguridad.
+    revisar_frontend=si
+    revisar_backend=si
+    continue
+  fi
+  # Archivos que cambian, sin contar los .md.
+  cambios=$(git diff --name-only "$commit_remoto" "$commit_local" | grep -v '\.md$')
+  if echo "$cambios" | grep -q '^backend/'; then
+    revisar_backend=si
+  fi
+  if echo "$cambios" | grep -v '^backend/' | grep -q .; then
+    revisar_frontend=si
+  fi
+done
+
+if [ "$revisar_frontend" = si ]; then
+  echo "pre-push: hay cambios en el frontend, ejecutando lint, test y build..."
+  npm run lint && npm test && npm run build || exit 1
+fi
+
+# La carpeta backend/ solo existe en las ramas que incluyen el backend (p. ej. develop).
+if [ "$revisar_backend" = si ] && [ -d backend ]; then
+  echo "pre-push: hay cambios en backend/, ejecutando lint, test y build..."
+  (cd backend && npm run lint && npm run test && npm run build) || exit 1
+fi

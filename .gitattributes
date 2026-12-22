@@ -1,0 +1,2 @@
+# Hooks de husky: son scripts de sh y se rompen con finales de línea CRLF de Windows.
+.husky/* text eol=lf

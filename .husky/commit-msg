@@ -1,0 +1,4 @@
+# Hook commit-msg (husky): revisa que el mensaje siga Conventional Commits, p. ej. "feat(HU-3.1): ...".
+# Aplica a todos los commits (frontend y backend). Las reglas están en commitlint.config.js (raíz).
+# "$1" es el archivo temporal donde git guarda el mensaje que escribiste.
+npx --no -- commitlint --edit "$1"

@@ -14,7 +14,11 @@
     "db:reset-demo": "npx tsx prisma/reset-demo.ts",
     "backup": "bash scripts/backup-db.sh",
     "restore": "bash scripts/restore-db.sh",
-    "db:adjust-salaries": "tsx prisma/adjust-salaries.ts"
+    "db:adjust-salaries": "tsx prisma/adjust-salaries.ts",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,mjs,cjs}": "eslint --fix --no-warn-ignored"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",
@@ -34,6 +38,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.2",
@@ -45,7 +51,9 @@
     "dotenv": "^18.0.10",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.1",
+    "husky": "^9.1.7",
     "jsdom": "^29.0.1",
+    "lint-staged": "^17.7.1",
     "postcss": "^8.5.35",
     "prisma": "^7.10.1",
     "tailwindcss": "^4.3.5",

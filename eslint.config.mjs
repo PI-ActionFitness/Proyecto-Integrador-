@@ -23,5 +23,7 @@ export default defineConfig([
     "next-env.d.ts",
     "src/generated/prisma/**",
     ".opencode/**",
+    // backend/ tiene su propio ESLint (backend/eslint.config.mjs).
+    "backend/**",
   ]),
 ]);
