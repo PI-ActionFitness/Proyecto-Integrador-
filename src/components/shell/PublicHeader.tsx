@@ -19,6 +19,7 @@ interface PublicHeaderProps {
 export function PublicHeader({ links }: PublicHeaderProps) {
   const [isOpen, setIsOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const allLinks = [...links, { href: "/login", label: "Iniciar sesión" }];
 
   const close = (restoreFocus = false) => {
     setIsOpen(false);
@@ -27,78 +28,42 @@ export function PublicHeader({ links }: PublicHeaderProps) {
 
   return (
     <header
-      className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur"
       onKeyDown={(event) => {
         if (event.key === "Escape" && isOpen) close(true);
       }}
     >
-      <div className="page-shell flex h-16 items-center gap-6">
-        <Link href="/" className="rounded-md text-ink" onClick={() => close()}>
-          <NomiflexMark />
+      <div className="page-shell flex h-20 items-center gap-2">
+        <Link href="/" className="mr-auto inline-flex rounded-md" onClick={() => close()}>
+          <NomiflexMark size={32} tone="public" />
         </Link>
-
-        <nav aria-label="Secciones de la página" className="hidden flex-1 gap-6 text-sm font-medium md:flex">
-          {links.map((link) => (
-            <a key={link.href} href={link.href} className="text-ink-2 hover:text-ink">
+        <nav aria-label="Principal" className="hidden items-center gap-9 pr-5 font-semibold md:flex">
+          {allLinks.map((link) => (
+            <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center underline-offset-8 hover:underline">
               {link.label}
-            </a>
+            </Link>
           ))}
         </nav>
-
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
-          <ThemeToggle className="border border-line text-ink-2 hover:bg-surface-2" />
-          <Link
-            href="/login"
-            className="hidden min-h-11 items-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2 sm:inline-flex"
-          >
-            Iniciar sesión
-          </Link>
-          <Link
-            href="/register"
-            className="hidden min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover sm:inline-flex"
-          >
-            Crear cuenta
-          </Link>
-          <button
-            ref={toggleRef}
-            type="button"
-            onClick={() => setIsOpen((open) => !open)}
-            aria-expanded={isOpen}
-            aria-controls="public-menu"
-            aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-line text-ink hover:bg-surface-2 md:hidden"
-          >
-            {isOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
-          </button>
-        </div>
+        <ThemeToggle className="hover:bg-current/10" />
+        <button
+          ref={toggleRef}
+          type="button"
+          onClick={() => setIsOpen((open) => !open)}
+          aria-expanded={isOpen}
+          aria-controls="public-menu"
+          aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-current/10 md:hidden"
+        >
+          {isOpen ? <X className="h-6 w-6" aria-hidden="true" /> : <Menu className="h-6 w-6" aria-hidden="true" />}
+        </button>
       </div>
 
-      <div id="public-menu" hidden={!isOpen} className="border-t border-line bg-surface md:hidden">
+      <div id="public-menu" hidden={!isOpen} className="bg-surface md:hidden">
         <nav aria-label="Menú" className="page-shell flex flex-col py-3">
-          {links.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              onClick={() => close()}
-              className="flex min-h-12 items-center rounded-lg px-2 text-base font-medium text-ink hover:bg-surface-2"
-            >
+          {allLinks.map((link) => (
+            <Link key={link.href} href={link.href} onClick={() => close()} className="flex min-h-13 items-center text-lg font-semibold">
               {link.label}
-            </a>
+            </Link>
           ))}
-          <div className="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:hidden">
-            <Link
-              href="/login"
-              className="inline-flex min-h-12 items-center justify-center rounded-lg border border-line text-sm font-semibold text-ink hover:bg-surface-2"
-            >
-              Iniciar sesión
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex min-h-12 items-center justify-center rounded-lg bg-accent text-sm font-semibold text-white hover:bg-accent-hover"
-            >
-              Crear cuenta
-            </Link>
-          </div>
         </nav>
       </div>
     </header>

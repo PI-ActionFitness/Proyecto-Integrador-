@@ -12,7 +12,7 @@ import { isNextDayHolidayOrSunday } from "./constants";
 export function generatePayrollPDF(
   workLogs: PdfWorkLog[],
   monthLabel: string = "Octubre 2026",
-  locationTitle: string = "ACTION FITNESS BARRANQUILLA"
+  locationTitle: string = "TODAS LAS SEDES"
 ) {
   // Orientación horizontal (landscape) para acomodar cómodamente las 15 columnas
   const doc = new jsPDF({
@@ -39,7 +39,7 @@ export function generatePayrollPDF(
   doc.setTextColor(148, 163, 184); // slate-400
   doc.text(`Fecha de emisión: ${new Date().toLocaleDateString("es-CO")}`, 40, 62);
 
-  // 15 Columnas exactas de la planilla manual de Action Fitness
+  // 15 Columnas exactas de la planilla manual
   const tableHeaders = [
     [
       "Fecha",
@@ -197,6 +197,6 @@ export function generatePayrollPDF(
     margin: { top: 35, right: 25, bottom: 35, left: 25 },
   });
 
-  const fileName = `${(locationTitle || "ACTION_FITNESS").replace(/\s+/g, "_")}_Trabajo_Suplementario_${monthLabel.replace(/\s+/g, "_")}.pdf`;
+  const fileName = `${(locationTitle || "TODAS_LAS_SEDES").replace(/\s+/g, "_")}_Trabajo_Suplementario_${monthLabel.replace(/\s+/g, "_")}.pdf`;
   doc.save(fileName);
 }

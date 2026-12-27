@@ -59,7 +59,7 @@ La rama documental debe integrarse primero mediante PR revisable. La estabilizac
 
 - El proyecto declara Next.js `^16.5.1`, React/React DOM `^19.3.1`, TypeScript `^6.0.2`, Prisma `^7.10.1`, NextAuth `^4.24.15`, Tailwind CSS `^4.3.5` y Zod `^4.6.7` en `package.json`. Son rangos declarados, no versiones exactas resueltas por lockfile.
 - Prisma usa PostgreSQL. El esquema contiene `User`, `Location`, `Employee`, `WorkLog`, `PayrollPeriod` y `AuditLog`; no contiene modelos `Company`, `Organization` ni `Membership`.
-- `src/lib/tenant.ts` define `CURRENT_TENANT` estáticamente como Action Fitness, Barranquilla.
+- `src/lib/tenant.ts` solo define `PLATFORM_NAME` (Nomiflex); la app no muestra el nombre de ningún gimnasio hasta tener `Organization`.
 - `src/proxy.ts` usa NextAuth middleware, aplica rate limit en memoria a POST de registro/autenticación y protege rutas según sesión/rol. El rate limit en memoria debe evaluarse para despliegues con múltiples instancias.
 - `src/app/globals.css` contiene tokens CSS para tema claro/oscuro y un mapeo semántico Tailwind mediante `@theme inline`. La identidad declarada usa azul `#1263aa`, ámbar `#F59E0B`, marrón `#302b27` y verdes para valores monetarios.
 - La base de documentación antigua describía Nomiflex como SaaS multitenant objetivo, pero la implementación inspeccionada sigue siendo single-tenant.

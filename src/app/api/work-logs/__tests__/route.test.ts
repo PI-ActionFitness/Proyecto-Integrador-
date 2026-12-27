@@ -35,7 +35,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
     asMock(getServerSession).mockResolvedValue({
       user: {
         id: "admin-1",
-        email: "admin@actionfitness.com",
+        email: "admin@nomiflex.com",
         role: "ADMIN",
       },
     });
@@ -77,7 +77,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
         shiftType: "AM",
         startTime1: "05:00",
         endTime1: "13:00",
-        authorizedBy: "Gerencia Action Fitness",
+        authorizedBy: "Gerencia",
       }),
     });
 
@@ -96,7 +96,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
     asMock(getServerSession).mockResolvedValue({
       user: {
         id: "admin-1",
-        email: "admin@actionfitness.com",
+        email: "admin@nomiflex.com",
         role: "ADMIN",
       },
     });
@@ -114,7 +114,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
       id: "period-1",
       periodCode: "2026-10-Q1",
       status: "CERRADA",
-      closedByEmail: "gerente@actionfitness.com",
+      closedByEmail: "gerente@nomiflex.com",
     });
 
     const request = new Request("http://localhost:3000/api/work-logs", {
@@ -126,7 +126,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
         shiftType: "AM",
         startTime1: "05:00",
         endTime1: "13:00",
-        authorizedBy: "Gerencia Action Fitness",
+        authorizedBy: "Gerencia",
       }),
     });
 
@@ -142,7 +142,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
     asMock(getServerSession).mockResolvedValue({
       user: {
         id: "admin-1",
-        email: "admin@actionfitness.com",
+        email: "admin@nomiflex.com",
         role: "ADMIN",
       },
     });
@@ -181,7 +181,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
         shiftType: "INTERMEDIO",
         startTime1: "10:00",
         endTime1: "18:00",
-        authorizedBy: "Gerencia Action Fitness",
+        authorizedBy: "Gerencia",
       }),
     });
 
@@ -194,7 +194,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
 
   it("4) Validación Zod en Backend: debe retornar HTTP 400 si el payload viola el esquema", async () => {
     asMock(getServerSession).mockResolvedValue({
-      user: { id: "admin-1", email: "admin@actionfitness.com", role: "ADMIN" },
+      user: { id: "admin-1", email: "admin@nomiflex.com", role: "ADMIN" },
     });
 
     const request = new Request("http://localhost:3000/api/work-logs", {
@@ -220,7 +220,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
 
   it("5) Bloqueo de doble registro (Race Condition P2002): debe retornar HTTP 400 controlado", async () => {
     asMock(getServerSession).mockResolvedValue({
-      user: { id: "admin-1", email: "admin@actionfitness.com", role: "ADMIN" },
+      user: { id: "admin-1", email: "admin@nomiflex.com", role: "ADMIN" },
     });
 
     asMock(prisma.employee.findUnique).mockResolvedValue({
@@ -245,7 +245,7 @@ describe("POST /api/work-logs - Pruebas de Integración de Endpoint", () => {
         shiftType: "AM",
         startTime1: "05:00",
         endTime1: "13:00",
-        authorizedBy: "Gerencia Action Fitness",
+        authorizedBy: "Gerencia",
       }),
     });
 

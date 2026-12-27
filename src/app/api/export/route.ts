@@ -97,10 +97,10 @@ export async function GET(request: Request) {
       ? `${locationObj.name.toUpperCase()} (C.C. ${locationObj.costCenterCode})`
       : "TODAS LAS SEDES (BARRANQUILLA)";
 
-    let safeFilename = `${(locationObj?.name || "ACTION_FITNESS").replace(/\s+/g, "_")}_Trabajo_Suplementario_${monthLabel.replace(/\s+/g, "_")}.xlsx`;
+    let safeFilename = `${(locationObj?.name || "TODAS_LAS_SEDES").replace(/\s+/g, "_")}_Trabajo_Suplementario_${monthLabel.replace(/\s+/g, "_")}.xlsx`;
 
     if (session.user.role === "EMPLOYEE" && employeeData) {
-      locationPrefix = `${employeeData.name.toUpperCase()} - ${employeeData.location?.name || "ACTION FITNESS"}`;
+      locationPrefix = `${employeeData.name.toUpperCase()} - ${employeeData.location?.name || "SIN SEDE"}`;
       safeFilename = `Planilla_${employeeData.name.replace(/\s+/g, "_")}_${monthLabel.replace(/\s+/g, "_")}.xlsx`;
     }
 

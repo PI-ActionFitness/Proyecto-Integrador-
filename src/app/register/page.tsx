@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { NomiflexMark, ThemeToggle } from "@/components/shell";
-import { CURRENT_TENANT } from "@/lib/tenant";
 import {
   User,
   CreditCard,
@@ -89,9 +88,6 @@ export default function RegisterPage() {
           <h1 className="flex justify-center text-white">
             <NomiflexMark size={36} className="[&>span:last-child]:text-3xl" />
           </h1>
-          <p className="text-sm text-white/80">
-            Espacio de trabajo: <span className="font-semibold text-white">{CURRENT_TENANT.name}</span>
-          </p>
           <p className="text-sm text-white/80 max-w-sm mx-auto">
             Crea tu cuenta de colaborador para registrar turnos y consultar tus desprendibles. La gerencia la aprueba antes de tu primer turno.
           </p>
@@ -231,7 +227,7 @@ export default function RegisterPage() {
                   id="email"
                   type="email"
                   required
-                  placeholder="tu.correo@actionfitness.com"
+                  placeholder="tu.correo@ejemplo.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white shadow-xs"

@@ -40,7 +40,7 @@ describe("E1.1 — sin autoseed ni PIN por defecto", () => {
     asMock(prisma.user.count).mockResolvedValue(0);
     asMock(prisma.user.findUnique).mockResolvedValue(null);
 
-    await expect(authorize({ email: "admin@actionfitness.com", password: "admin123" })).rejects.toThrow();
+    await expect(authorize({ email: "admin@nomiflex.com", password: "admin123" })).rejects.toThrow();
     expect(prisma.user.upsert).not.toHaveBeenCalled();
     expect(prisma.user.create).not.toHaveBeenCalled();
     expect(prisma.employee.create).not.toHaveBeenCalled();
@@ -49,7 +49,7 @@ describe("E1.1 — sin autoseed ni PIN por defecto", () => {
   it("un administrador sin PIN configurado no entra y no se le asigna uno", async () => {
     asMock(prisma.user.findUnique).mockResolvedValue({
       id: "u-1",
-      email: "admin@actionfitness.com",
+      email: "admin@nomiflex.com",
       password: await bcrypt.hash("clave-segura", 4),
       securityPin: null,
       role: "ADMIN",
@@ -59,7 +59,7 @@ describe("E1.1 — sin autoseed ni PIN por defecto", () => {
     });
 
     await expect(
-      authorize({ email: "admin@actionfitness.com", password: "clave-segura", pin: "2828" }),
+      authorize({ email: "admin@nomiflex.com", password: "clave-segura", pin: "2828" }),
     ).rejects.toThrow(/código de seguridad configurado/);
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
@@ -132,7 +132,7 @@ describe("E1.3 — cambio de contraseña obligatorio en la sesión", () => {
   it("authorize devuelve el flag del usuario", async () => {
     asMock(prisma.user.findUnique).mockResolvedValue({
       id: "u-2",
-      email: "coach@actionfitness.com",
+      email: "coach@nomiflex.com",
       password: await bcrypt.hash("1127595941", 4),
       securityPin: null,
       role: "EMPLOYEE",
@@ -141,7 +141,7 @@ describe("E1.3 — cambio de contraseña obligatorio en la sesión", () => {
       employeeId: "e-1",
       employee: { name: "Coach", isActive: true },
     });
-    const user = (await authorize({ email: "coach@actionfitness.com", password: "1127595941" })) as {
+    const user = (await authorize({ email: "coach@nomiflex.com", password: "1127595941" })) as {
       mustChangePassword: boolean;
     };
     expect(user.mustChangePassword).toBe(true);

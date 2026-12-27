@@ -52,7 +52,8 @@ Toda escritura/borrado rechaza con HTTP `403` turnos cuya fecha pertenezca a una
 
 `src/proxy.ts` (convención Next 16 en lugar de `middleware.ts`) protege páginas y rutas usando el token JWT de NextAuth (`withAuth`):
 
-- Públicas: `/` (landing Nomiflex), `/login`, `/register`, `/api/auth/*`, `/api/register`.
+- Públicas: `/` (landing Nomiflex), `/login`, `/register`, `/registrar-gimnasio`, `/api/auth/*`, `/api/register`.
+- `/registrar-gimnasio` llama al backend NestJS solo si existe `NEXT_PUBLIC_API_URL`. Se fija al compilar: quitarla exige volver a desplegar. **No definirla en producción** hasta que esta app filtre los datos por empresa, y no asignar PIN a esos administradores: verían la nómina de Action Fitness.
 - Si hay sesión en `/`, `/login` o `/register`, redirige a `/admin` (ADMIN) o `/dashboard` (resto).
 - `/admin` exige rol `ADMIN`; un `EMPLOYEE` se redirige a `/login?error=AccessDenied`.
 - Las demás rutas protegidas exigen token válido.
@@ -91,6 +92,6 @@ No incluir contraseñas, PIN reales ni valores de conexión en documentación, i
 - **E1.5:** `Employee.documentNumber` no único, default `"1000000000"`.
 - **I9/E1.6:** datos personales reales en seed/auth; reemplazar por ficticios.
 - **I10:** revisar/rotar `.env` real si hubo exposición.
-- Sin aislamiento multitenant (`CURRENT_TENANT` fijo a Action Fitness).
+- Sin aislamiento multitenant (una sola empresa para todos).
 - Cobertura de auditoría parcial: cierres/reaperturas/pagos no llaman a `logAudit()` (E2.6).
 - Sin política documentada de rotación de secretos ni retención de auditoría.

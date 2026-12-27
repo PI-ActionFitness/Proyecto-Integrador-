@@ -3,7 +3,7 @@ import { prisma } from "../src/lib/prisma";
 import { evaluateResetGuard } from "./reset-demo-guard";
 
 /**
- * SCRIPT DE RESET POST-DEMO ACTION FITNESS
+ * SCRIPT DE RESET POST-DEMO NOMIFLEX
  * --------------------------------------------------------------------------
  * Este script se ejecutará ÚNICAMENTE después de la presentación con la Gerente.
  *
@@ -20,7 +20,7 @@ import { evaluateResetGuard } from "./reset-demo-guard";
 
 async function resetDemoData() {
   console.log("\n============================================================");
-  console.log("   ACTION FITNESS • RESET DE BASE DE DATOS (POST-DEMO)");
+  console.log("   NOMIFLEX • RESET DE BASE DE DATOS (POST-DEMO)");
   console.log("============================================================\n");
 
   try {

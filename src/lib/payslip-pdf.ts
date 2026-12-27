@@ -1,3 +1,4 @@
+import { PAYROLL_EMPLOYER } from "@/lib/payroll-employer";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { formatMultiplier } from "./legal-parameters";
@@ -58,7 +59,7 @@ export interface PaySlipData {
   netPay: number; // Total Devengado - Total Deducciones
 }
 
-export function generateActionFitnessPaySlipPDF(data: PaySlipData) {
+export function generatePaySlipPDF(data: PaySlipData) {
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "pt",
@@ -67,7 +68,7 @@ export function generateActionFitnessPaySlipPDF(data: PaySlipData) {
 
   const pageWidth = doc.internal.pageSize.getWidth(); // 595.28 pt
 
-  // 1. BANNER INSTITUCIONAL ACTION FITNESS
+  // 1. BANNER INSTITUCIONAL
   doc.setFillColor(15, 23, 42); // slate-900
   doc.rect(0, 0, pageWidth, 75, "F");
 
@@ -79,7 +80,7 @@ export function generateActionFitnessPaySlipPDF(data: PaySlipData) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
   doc.setTextColor(255, 255, 255);
-  doc.text("ACTION FITNESS", 40, 42);
+  doc.text(PAYROLL_EMPLOYER.name, 40, 42);
 
   const locName = data.location?.name || "CC Viva";
   const costCode = data.location?.costCenterCode || "046";
@@ -87,7 +88,7 @@ export function generateActionFitnessPaySlipPDF(data: PaySlipData) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(203, 213, 225); // slate-300
-  doc.text(`SEDE ${locName.toUpperCase()} • NIT: 900.852.147-3`, 40, 58);
+  doc.text(`SEDE ${locName.toUpperCase()} • NIT: ${PAYROLL_EMPLOYER.nit}`, 40, 58);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
@@ -209,7 +210,7 @@ export function generateActionFitnessPaySlipPDF(data: PaySlipData) {
     ]);
   }
 
-  // Regla Real Action Fitness: Siempre incluir fila COMPLETAR TURNO (por defecto "15.00" y "$0.00")
+  // Regla real: Siempre incluir fila COMPLETAR TURNO (por defecto "15.00" y "$0.00")
   const ctHoursVal = parseFloat(String(data.earnings.completarTurnoHours ?? "")) || 15;
   const ctHoursLabel = Number.isInteger(ctHoursVal) ? `${ctHoursVal}.00` : ctHoursVal.toFixed(2);
   const ctVal = data.earnings.completarTurno || 0;
@@ -359,7 +360,7 @@ export function generateActionFitnessPaySlipPDF(data: PaySlipData) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
   doc.setTextColor(15, 23, 42);
-  doc.text("ACTION FITNESS", 150, signY + 14, { align: "center" });
+  doc.text(PAYROLL_EMPLOYER.name, 150, signY + 14, { align: "center" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);

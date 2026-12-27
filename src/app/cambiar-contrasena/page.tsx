@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { KeyRound, Loader2 } from "lucide-react";
 import { NomiflexMark } from "@/components/shell";
-import { CURRENT_TENANT } from "@/lib/tenant";
+import { PLATFORM_NAME } from "@/lib/tenant";
 import { PASSWORD_MIN_LENGTH } from "@/lib/validations";
 
 const INPUT =
@@ -63,7 +63,7 @@ export default function ChangePasswordPage() {
             </h1>
             <p className="mt-1 text-sm text-ink-2">
               {mustChange
-                ? `Tu contraseña de ${CURRENT_TENANT.name} fue restablecida a tu número de cédula. Crea una nueva para continuar.`
+                ? `Tu contraseña de ${PLATFORM_NAME} fue restablecida a tu número de cédula. Crea una nueva para continuar.`
                 : "Crea una nueva contraseña para tu cuenta."}
             </p>
           </div>

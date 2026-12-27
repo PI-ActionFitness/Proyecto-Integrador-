@@ -1,6 +1,6 @@
 # Documentación del proyecto
 
-Documentación técnica y funcional de Nomiflex, producto de Action Fitness.
+Documentación técnica y funcional de Nomiflex.
 
 ## Propósito
 

@@ -130,7 +130,7 @@ Consulta la [auditoría API y seguridad](../audits/backend/2026-12-17-api-securi
 
 - Las rutas administrativas revalidan sesión y rol en el Route Handler; el proxy no sustituye la autorización del endpoint.
 - Las operaciones sensibles usan la sesión server-side y nunca confían en `employeeId`, `role` o estado de período enviados por el cliente.
-- La autorización actual no incluye multitenancy (single-tenant Action Fitness).
+- La autorización actual no incluye multitenancy (single-tenant).
 - Extender Zod a todos los inputs y crear servicios/repositorios + `requireSession`/`requireRole` son deudas E3.1/E3.2.
 
 ## Cambios verificados el 2026-12-18 (`frontend @ 11b1782`)

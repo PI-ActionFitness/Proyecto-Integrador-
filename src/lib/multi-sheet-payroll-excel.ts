@@ -1,3 +1,4 @@
+import { PAYROLL_EMPLOYER } from "@/lib/payroll-employer";
 import * as XLSX from "xlsx-js-style";
 import { formatMultiplier, getSundayHolidayMultiplier } from "./legal-parameters";
 import { Employee, WorkLog } from "@/types/payroll";
@@ -23,7 +24,7 @@ export function generateCompanyPayrollMultiSheetExcel(
   // PESTAÑA 1: RESUMEN GENERAL DE NÓMINA
   // ==========================================
   const summaryTitle = [
-    `ACTION FITNESS - SEDE VIVA BARRANQUILLA (NIT: 900.852.147-3)`,
+    `${PAYROLL_EMPLOYER.name} - SEDE VIVA BARRANQUILLA (NIT: ${PAYROLL_EMPLOYER.nit})`,
   ];
   const summarySub = [
     `CONSOLIDADO GENERAL DE NÓMINA QUINCENAL • ${periodInfo.label.toUpperCase()}`,
@@ -221,7 +222,7 @@ export function generateCompanyPayrollMultiSheetExcel(
     const empRows: (string | number)[][] = [];
 
     // Encabezado del empleado
-    empRows.push([`ACTION FITNESS • COMPROBANTE Y DETALLE DE TURNO INDIVIDUAL`]);
+    empRows.push([`${PAYROLL_EMPLOYER.name} • COMPROBANTE Y DETALLE DE TURNO INDIVIDUAL`]);
     empRows.push([
       `Empleado: ${emp.name} | C.C.: ${emp.documentNumber} | Cargo: ${emp.role}`,
     ]);

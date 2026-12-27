@@ -20,7 +20,7 @@ export const authOptions: NextAuthOptions = {
     CredentialsProvider({
       name: "Credenciales",
       credentials: {
-        email: { label: "Correo o Cédula", type: "text", placeholder: "correo@actionfitness.com o Cédula" },
+        email: { label: "Correo o Cédula", type: "text", placeholder: "correo@ejemplo.com o cédula" },
         password: { label: "Contraseña", type: "password" },
         pin: { label: "Código de Seguridad (PIN)", type: "password" },
       },

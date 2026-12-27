@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Brain, RefreshCw } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import { useModalA11y } from "@/hooks/useModalA11y";
-import { generateActionFitnessPaySlipPDF } from "@/lib/payslip-pdf";
+import { generatePaySlipPDF } from "@/lib/payslip-pdf";
 import {
   getLegalParameters,
   getPeriodSundayHolidayMultiplier,
@@ -119,7 +119,7 @@ export function PaySlipModal({
     });
 
     toast.success("Descargando desprendible...");
-    generateActionFitnessPaySlipPDF(paySlipPayload);
+    generatePaySlipPDF(paySlipPayload);
   };
 
   const handleExplainPayslip = async () => {
@@ -167,7 +167,7 @@ export function PaySlipModal({
         {...dialogA11y.dialogProps}
         className="bg-white rounded-2xl shadow-2xl w-[95vw] sm:w-full sm:max-w-4xl max-h-[90vh] overflow-hidden flex flex-col"
       >
-        {/* Cabecera del Modal Action Fitness */}
+        {/* Cabecera del modal */}
         <PaySlipHeader
           employee={employee}
           onClose={onClose}

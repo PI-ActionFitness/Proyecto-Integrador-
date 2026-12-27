@@ -8,7 +8,7 @@
  * (superficies oscuras, overlays y foco). Por eso varios nombres de color
  * "normales" de Tailwind resuelven a la paleta del tema activo.
  *
- * Paleta Action Fitness: azul #1263aa como color principal (brand), ámbar
+ * Paleta Nomiflex: azul #1263aa como color principal (brand), ámbar
  * #F59E0B para detalles (bordes, foco y hover), marrón #302b27 para textos y
  * superficies oscuras, y verdes #63d471 / #63a46c para devengados. El cian
  * #69fff1 se usa como acento de alto contraste en el tema oscuro.
@@ -604,6 +604,217 @@ textarea[class] {
 .tabular-nums,
 table {
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * --- Páginas públicas (landing, registro de gimnasio y login) ---
+ * Redefine los tokens semánticos dentro de .public-theme: celeste en claro, azul noche en oscuro.
+ */
+.public-theme {
+  --bg-canvas: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #edf4ff;
+  --color-warning: #ffc21a;
+  --text-primary: #0a1a3f;
+  --text-secondary: #44557f;
+  --border-subtle: #cfdcf3;
+  --border-input: #7083ad;
+  --border-focus: #1746b8;
+  --color-brand-text: #1746b8;
+  --overlay-backdrop: rgba(10, 26, 63, 0.55);
+
+  --public-hero: #d8e7ff;
+  --public-plans: #ffc21a;
+  --public-rule: #0a1a3f;
+  --public-cta: #0a1a3f;
+  --public-cta-hover: #1a3270;
+  --public-cta-ink: #ffffff;
+  --public-footer: #0a1a3f;
+}
+
+[data-theme="dark"] .public-theme {
+  --bg-canvas: #071230;
+  --bg-surface: #0f2150;
+  --bg-surface-elevated: #0f2150;
+  --text-primary: #ffffff;
+  --text-secondary: #b5c4e6;
+  --border-subtle: #243a70;
+  --border-input: #6d83b8;
+  --border-focus: #ffc21a;
+  --color-brand-text: #9dbdff;
+  --overlay-backdrop: rgba(3, 8, 22, 0.75);
+
+  --public-hero: #0d1f4d;
+  --public-plans: #0d1f4d;
+  --public-rule: #ffc21a;
+  --public-cta: #ffc21a;
+  --public-cta-hover: #ffd35c;
+  --public-cta-ink: #0a1a3f;
+  --public-footer: #050d24;
+}
+
+.public-hero {
+  background-color: var(--public-hero);
+}
+
+.public-plans {
+  --border-focus: var(--public-rule);
+  background-color: var(--public-plans);
+}
+
+.public-footer {
+  --border-focus: #ffc21a;
+  background-color: var(--public-footer);
+  color: #ffffff;
+}
+
+.public-cta {
+  background-color: var(--public-cta);
+  color: var(--public-cta-ink);
+}
+
+.public-cta:hover:not(:disabled, [aria-disabled="true"]) {
+  background-color: var(--public-cta-hover);
+}
+
+.display-title {
+  font-family: var(--font-display), var(--font-sans);
+  font-stretch: 125%;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* Las barras del logo entran una tras otra al cargar. */
+@keyframes landing-bar {
+  from {
+    transform: translateX(var(--bar-from, 60vw));
+  }
+}
+
+.landing-bar {
+  animation: landing-bar 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--bar-order) * 110ms) backwards;
+}
+
+/* Velo azul noche para leer el texto sobre la foto. */
+.gym-moment {
+  background-color: #0a1a3f;
+  color: #ffffff;
+}
+
+.gym-moment::after {
+  position: absolute;
+  inset: 0;
+  z-index: -10;
+  background: linear-gradient(to top, rgb(7 18 48 / 0.94) 0%, rgb(7 18 48 / 0.78) 38%, rgb(7 18 48 / 0) 78%);
+  content: "";
+}
+
+.footer-wordmark {
+  container-type: inline-size;
+  margin-top: 2.5rem;
+}
+
+/* 18.7cqw hace que "Nomiflex" ocupe justo el ancho del contenido. */
+.footer-wordmark > p {
+  margin-bottom: -0.2em;
+  margin-left: -0.07em;
+  color: #ffc21a;
+  font-size: 18.7cqw;
+  line-height: 0.95;
+  white-space: nowrap;
+}
+
+/* --- Login: el formulario son las tres barras del logo --- */
+.login-photo {
+  --bar-from: -60vw;
+}
+
+.login-photo .landing-bar {
+  transition: translate 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* La barra de la foto se acerca al campo en el que se escribe. */
+.login-stage:has(#email:focus) .landing-bar:nth-child(1),
+.login-stage:has(#password:focus) .landing-bar:nth-child(2),
+.login-stage:has(.login-bar-submit:is(:hover, :focus-visible)) .landing-bar:nth-child(3) {
+  translate: 9% 0;
+}
+
+@keyframes login-busy {
+  to {
+    translate: 9% 0;
+  }
+}
+
+.login-stage:has(form[aria-busy="true"]) .landing-bar {
+  /* landing-bar se mantiene en la lista para que la entrada no se repita al terminar. */
+  animation:
+    landing-bar 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--bar-order) * 110ms) backwards,
+    login-busy 0.7s ease-in-out calc(var(--bar-order) * 140ms) infinite alternate;
+}
+
+.login-bar {
+  position: relative;
+  display: flex;
+  min-height: 5rem;
+  flex-direction: column;
+  justify-content: center;
+  border: 2px solid var(--text-primary);
+  border-radius: 9999px;
+  padding: 0.5rem 2rem;
+}
+
+.login-bar:has(input:focus-visible) {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 3px;
+}
+
+.login-bar-user {
+  width: 86%;
+  background-color: var(--bg-surface);
+}
+
+.login-bar-password {
+  width: 86%;
+  margin-left: 14%;
+  border-color: #ffc21a;
+  background-color: #ffc21a;
+  color: #0a1a3f;
+}
+
+.login-bar-password input {
+  color: #0a1a3f;
+}
+
+.login-bar-submit {
+  width: max(64%, 13.5rem);
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--text-primary);
+  color: var(--public-hero);
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.login-bar-submit:disabled {
+  cursor: wait;
+}
+
+/* El foco se dibuja en la barra completa, no en el campo que lleva dentro. */
+.login-bar input:is(:focus, :focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+}
+
+/* El autocompletado del navegador no debe pintar un rectángulo dentro de la barra. */
+.login-bar input:autofill {
+  -webkit-text-fill-color: currentColor;
+  transition: background-color 9999s;
 }
 
 @media (prefers-reduced-motion: reduce) {

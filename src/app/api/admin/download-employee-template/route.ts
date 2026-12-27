@@ -17,21 +17,21 @@ export async function GET() {
       {
         "Nombre": "Milton Daniel Escamilla",
         "Cédula": "1127595941",
-        "Correo": "milton@actionfitness.com",
+        "Correo": "milton@ejemplo.com",
         "Rol": "COACH",
         "Salario Base": 1750905,
       },
       {
         "Nombre": "María Elena Gómez",
         "Cédula": "1140892341",
-        "Correo": "maria.aseo@actionfitness.com",
+        "Correo": "maria.aseo@ejemplo.com",
         "Rol": "ASEADOR",
         "Salario Base": 1600000,
       },
       {
         "Nombre": "Andrés Felipe Torres",
         "Cédula": "1045678912",
-        "Correo": "andres.asesor@actionfitness.com",
+        "Correo": "andres.asesor@ejemplo.com",
         "Rol": "ASESOR",
         "Salario Base": 1900000,
       },
@@ -58,7 +58,7 @@ export async function GET() {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "Content-Disposition":
-          'attachment; filename="Plantilla_Carga_Masiva_ActionFitness.xlsx"',
+          'attachment; filename="Plantilla_Carga_Masiva_Nomiflex.xlsx"',
       },
     });
   } catch (error) {

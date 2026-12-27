@@ -122,7 +122,7 @@ export function evaluateWorkLog(draft: WorkLogDraft, sameDayShifts: ExistingShif
     return {
       ok: false,
       error:
-        "Regla operativa Action Fitness: Los sábados, domingos y festivos no hay servicio de coach en la tarde (gimnasio libre). El turno permitido es AM (07:00 a 13:00). Para registrar turno PM debe autorizarse como novedad por evento especial.",
+        "Regla operativa: Los sábados, domingos y festivos no hay servicio de coach en la tarde (gimnasio libre). El turno permitido es AM (07:00 a 13:00). Para registrar turno PM debe autorizarse como novedad por evento especial.",
     };
   }
 

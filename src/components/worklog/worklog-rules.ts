@@ -2,7 +2,7 @@ import { calculateShiftWithTimes, emptyShiftMinutes } from "@/lib/calculations";
 import { isPartidoAllowedOnDate, PAYROLL_CONSTANTS } from "@/lib/constants";
 import type { WorkLogFormData } from "@/lib/validations";
 
-export const DEFAULT_AUTHORIZER = "Gerencia / Coordinación Action Fitness";
+export const DEFAULT_AUTHORIZER = "Gerencia / Coordinación";
 
 export type ShiftPreview = ReturnType<typeof calculateShiftWithTimes>;
 

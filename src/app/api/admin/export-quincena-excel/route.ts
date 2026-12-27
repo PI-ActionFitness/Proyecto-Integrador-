@@ -64,7 +64,7 @@ export async function GET(request: Request) {
       label: periodLabel,
     });
 
-    const filename = `Nomina_ActionFitness_${isQ1 ? "Q1" : "Q2"}_${monthName}_${year}.xlsx`;
+    const filename = `Nomina_Nomiflex_${isQ1 ? "Q1" : "Q2"}_${monthName}_${year}.xlsx`;
 
     return new Response(Buffer.from(excelBuffer), {
       status: 200,

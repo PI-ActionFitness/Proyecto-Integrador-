@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CURRENT_TENANT } from "@/lib/tenant";
+import { PLATFORM_NAME } from "@/lib/tenant";
 import { useSession } from "next-auth/react";
 import { Employee, WorkLog } from "@/types/payroll";
 import { WorkLogForm } from "@/components/worklog";
@@ -232,7 +232,7 @@ export default function Home() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="text-sm text-ink-3">
-              {CURRENT_TENANT.name} <span aria-hidden="true">/</span> {isAdmin ? "Gerencia" : user?.name || "Colaborador"}
+              {PLATFORM_NAME} <span aria-hidden="true">/</span> {isAdmin ? "Gerencia" : user?.name || "Colaborador"}
             </p>
             <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-ink">
               {isAdmin ? "Turnos del equipo" : "Mis turnos"}

@@ -85,14 +85,14 @@ export function getBaseSalaryByRole(role: string, year: number = currentLegalYea
   return Math.max(scaled, smmlv);
 }
 
-// Sedes de Action Fitness Barranquilla y Centros de Costo
-export interface ActionFitnessLocation {
+// Sedes iniciales y centros de costo
+export interface GymLocation {
   name: string;
   costCenterCode: string;
   label: string;
 }
 
-export const ACTION_FITNESS_LOCATIONS: ActionFitnessLocation[] = [
+export const GYM_LOCATIONS: GymLocation[] = [
   { name: "Plaza Campestre", costCenterCode: "075", label: "075 - Plaza Campestre" },
   { name: "CC Viva", costCenterCode: "046", label: "046 - CC Viva" },
   { name: "Altos Prado", costCenterCode: "062", label: "062 - Altos Prado" },
@@ -235,7 +235,7 @@ export const COLOMBIAN_HOLIDAYS_2025_2026: ColombianHoliday[] = [
 
 /**
  * Función que detecta si una fecha es festivo oficial en Colombia o día domingo/sábado.
- * IMPORTANTE (Regla Operativa Action Fitness):
+ * IMPORTANTE (regla operativa):
  * - Los domingos y festivos oficiales se liquidan con recargo dominical/festivo (1.90x).
  * - Devuelve isHoliday: true si es festivo oficial o domingo.
  */
@@ -340,7 +340,7 @@ export function isNextDayHolidayOrSunday(dateInput: string | Date): boolean {
 
 /**
  * Valida si un turno PARTIDO es permitido en la fecha dada.
- * Regla de negocio de Action Fitness:
+ * Regla de negocio:
  * "Los turnos partidos solo se laboran de lunes a viernes"
  * Se bloquea si la fecha cae en Sábado, Domingo o es un día Festivo oficial.
  */
@@ -360,7 +360,7 @@ export function isPartidoAllowedOnDate(dateInput: string | Date): {
 
 /**
  * Retorna el horario predeterminado para un tipo de turno y una fecha específica.
- * Regla operativa de Action Fitness:
+ * Regla operativa:
  * - En días hábiles (lunes a viernes no festivos):
  *   - Turno AM: 05:00 a 13:00 (8 horas).
  *   - Turno PM: 13:00 a 21:00 (8 horas).
