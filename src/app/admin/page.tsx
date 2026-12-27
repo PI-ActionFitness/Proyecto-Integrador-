@@ -32,7 +32,7 @@ import { EditWorkLogModal } from "@/components/EditWorkLogModal";
 import { EmployeeProfile360Modal } from "@/components/EmployeeProfile360Modal";
 import { ExecutiveAnalyticsDashboard } from "@/components/ExecutiveAnalyticsDashboard";
 import { useToast } from "@/components/ToastProvider";
-import { CURRENT_TENANT } from "@/lib/tenant";
+import { PLATFORM_NAME } from "@/lib/tenant";
 import { EmployeeMetric } from "@/types/admin";
 import { useAdminConsolidated } from "@/hooks/useAdminConsolidated";
 import { PayrollPeriodControlBar } from "@/components/admin/PayrollPeriodControlBar";
@@ -206,7 +206,7 @@ export default function AdminPage() {
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="min-w-0">
             <p className="text-sm text-ink-3">
-              {CURRENT_TENANT.name} <span aria-hidden="true">/</span> {selectedLocationName}
+              {PLATFORM_NAME} <span aria-hidden="true">/</span> {selectedLocationName}
             </p>
             <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-ink">Nómina y equipo</h1>
             <p className="text-sm text-ink-2">{monthLabel}</p>

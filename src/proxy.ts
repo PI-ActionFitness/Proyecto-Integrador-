@@ -2,6 +2,8 @@ import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 import { CHANGE_PASSWORD_PATH, passwordGate } from "@/lib/password-gate";
 
+const COMPANY_REGISTRATION_PATH = "/registrar-gimnasio";
+
 interface RateLimitRecord {
   count: number;
   resetAt: number;
@@ -98,6 +100,9 @@ export default withAuth(
       return NextResponse.next();
     }
 
+    // Registro de empresa: público, no usa la sesión de esta app.
+    if (pathname === COMPANY_REGISTRATION_PATH) return NextResponse.next();
+
     if (pathname.startsWith("/admin") && token?.role !== "ADMIN") {
       const url = new URL("/login", req.url);
       url.searchParams.set("callbackUrl", "/admin");
@@ -136,6 +141,7 @@ export default withAuth(
           pathname === "/" ||
           pathname === "/login" ||
           pathname === "/register" ||
+          pathname === COMPANY_REGISTRATION_PATH ||
           pathname.startsWith("/api/auth") ||
           pathname.startsWith("/api/register")
         ) {

@@ -103,7 +103,7 @@ describe("Employee Dashboard UX (RTL)", () => {
         user: {
           id: "u-emp-1",
           name: "Juan Coach",
-          email: "coach.juan@actionfitness.com",
+          email: "coach.juan@nomiflex.com",
           role: "EMPLOYEE",
           employeeId: "emp-1",
         },

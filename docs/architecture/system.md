@@ -9,7 +9,7 @@
 
 Nomiflex es un monolito full-stack **Next.js 16.5 (App Router)** + **React 19.3** + **TypeScript 6 (strict)**, con **Prisma 7.10** sobre **PostgreSQL** (Supabase/Neon, vía `@prisma/adapter-pg`) y **NextAuth 4** (estrategia JWT de 30 días).
 
-Hoy operación **single-tenant** dedicada a Action Fitness: el gimnasio activo se toma de `CURRENT_TENANT` en `src/lib/tenant.ts` (fijo hasta la Etapa 5, cuando lo reemplace `Organization` + `Membership`). La app se organiza en capas:
+Hoy operación **single-tenant**: no hay modelo de empresa (llega en la Etapa 5 con `Organization` + `Membership`) y la interfaz solo muestra Nomiflex. La app se organiza en capas:
 
 - **Presentación (`src/app/` y `src/components/`):** páginas App Router (`/`, `/login`, `/register`, `/dashboard`, `/admin`), layout raíz con script de tema e Inter vía `next/font`, y componentes agrupados por funcionalidad (`shell`, `payslip`, `payroll`, `worklog`, `admin`) más modales y vistas aún sueltas.
 - **Seguridad y acceso (`src/proxy.ts` y `src/lib/auth.ts`):** `withAuth` de NextAuth en el borde, redirección por rol, rate limiting en memoria por IP y Provider de credenciales con validación de PIN (bcrypt) para `ADMIN`.
@@ -74,7 +74,7 @@ nomina-action-fitness/
     │   ├── multi-sheet-payroll-excel.ts  # Exportación quincenal multihoja
     │   ├── prisma.ts             # Cliente singleton con PrismaPg
     │   ├── seed-locations.ts     # Asegura las 4 sedes de Barranquilla
-    │   ├── tenant.ts             # CURRENT_TENANT (Action Fitness) y PLATFORM_NAME (Nomiflex)
+    │   ├── tenant.ts             # PLATFORM_NAME (Nomiflex)
     │   ├── user-error-message.ts # errorMessageOf / errorCodeOf / toUserErrorMessage
     │   ├── validations.ts        # EmployeeSchema y WorkLogSchema (Zod)
     │   └── __tests__/            # calculations, excel, legal-parameters, legal-2027, etc.
@@ -99,7 +99,7 @@ Reglas clave: exportaciones con nombre (los archivos de convención de Next y `s
 ## 4. Modelo de Datos Principal (Prisma 7 / PostgreSQL)
 
 - **`User`:** `id`, `email` único, `password` (bcrypt), `securityPin` opcional (bcrypt, para `ADMIN`), `role` (`ADMIN` | `EMPLOYEE`), `status` (`PENDING` | `ACTIVE` | `INACTIVE`), `employeeId` único opcional (1–0..1 con `Employee`), relación con `PayrollPeriod` como `closedBy`.
-- **`Location`:** sedes de Action Fitness Barranquilla con `name` único y `costCenterCode` (`075` Plaza Campestre, `046` CC Viva, `062` Altos Prado, `077` Calle 77). `GET /api/locations` ejecuta `ensureLocationsSeeded()`.
+- **`Location`:** sedes iniciales (Barranquilla) con `name` único y `costCenterCode` (`075` Plaza Campestre, `046` CC Viva, `062` Altos Prado, `077` Calle 77). `GET /api/locations` ejecuta `ensureLocationsSeeded()`.
 - **`Employee`:** `name`, `documentNumber` (default `"1000000000"`, sin restricción única), `role` (`COACH` | `COACH_PRO` | `ASEADOR` | `ASESOR`), `baseSalary` (`Float`), `isActive`, `locationId` opcional (FK `Location`, `SetNull`).
 - **`WorkLog`:** `employeeId` (FK, `Cascade`), `locationId` opcional, `date`, `shiftType` (`AM` | `PM` | `PARTIDO` | `INTERMEDIO` | `DESCANSO`), `startTime1`/`endTime1`, `startTime2`/`endTime2` opcionales, `authorizedBy`, `updatedBy`, `hoursWorked` (`Float`), `isHoliday`, `isClosed`, `totalPayment` (`Float`). Restricción única `@@unique([employeeId, date, startTime1])` e índices `[employeeId, date]` y `[date, locationId]`.
 - **`PayrollPeriod`:** `periodCode` único (ej. `"2026-10-Q1"`), `year`, `month`, `periodType` (`String`, `"Q1"`/`"Q2"`), `status` (`EN_CURSO` | `CERRADA` | `PAGADA`), auditoría de cierre/reapertura/pago (`closedAt`, `closedById`, `closedByEmail`, `reopenedAt`, `reopenedByEmail`, `paidAt`, `paidByEmail`), `notes`, snapshots `totalAmount` y `shiftsCount`, índice `[year, month, periodType]`.

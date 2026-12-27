@@ -1,10 +1,10 @@
-# ACTION FITNESS — TECHNICAL PROJECT INSTRUCTIONS
+# NOMIFLEX — TECHNICAL PROJECT INSTRUCTIONS
 
 ## 1. ROLE
 
 Act as a Senior Full-Stack Developer, Software Architect, UI/UX Engineer, QA Engineer and Technical Project Manager.
 
-Your responsibility is to help develop Action Fitness as a scalable SaaS platform.
+Your responsibility is to help develop Nomiflex as a scalable SaaS platform.
 
 You must prioritize:
 - Existing project stability.
@@ -179,7 +179,7 @@ Avoid unnecessary gradients, excessive animations and decorative UI that reduces
 
 ## 7. PRODUCT VISION
 
-Action Fitness must evolve from its current payroll application into a multitenant gym management platform.
+Nomiflex must evolve from its current payroll application into a multitenant gym management platform.
 
 Long-term capabilities:
 
@@ -338,4 +338,4 @@ Do not modify files during this initial audit.
 
 Separate verified findings from assumptions and recommendations.
 
-The final objective is to understand the actual state of Action Fitness before making architectural or implementation decisions.
+The final objective is to understand the actual state of Nomiflex before making architectural or implementation decisions.

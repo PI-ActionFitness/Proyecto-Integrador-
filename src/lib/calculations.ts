@@ -235,7 +235,7 @@ export function calculateNightSurcharge(
 }
 
 /**
- * Calcula el valor del trabajo en Dominical o Festivo (factor 1.90x legal Action Fitness / CST Art. 179):
+ * Calcula el valor del trabajo en Dominical o Festivo (factor 1.90x legal / CST Art. 179):
  * Aplica el valor hora con 4 decimales: (holidayHours * calculateHourlyRate(baseSalary) * 1.90)
  * Redondeo final al entero más cercano en pesos COP.
  */
@@ -525,7 +525,7 @@ export interface DetailedShiftHours {
 }
 
 /**
- * Desglosa las horas de un turno en las 8 columnas legales de la planilla manual de Action Fitness:
+ * Desglosa las horas de un turno en las 8 columnas legales de la planilla manual:
  * - HORA EXTRA DIURNA
  * - HORA EXTRA NOCTURNA
  * - HORA EXTRA DIURNA FESTIVA

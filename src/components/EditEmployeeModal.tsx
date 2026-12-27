@@ -261,7 +261,7 @@ export function EditEmployeeModal({
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="colaborador@actionfitness.com"
+              placeholder="colaborador@ejemplo.com"
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs"
             />
           </div>

@@ -6,12 +6,11 @@ import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { Briefcase, CalendarClock, KeyRound, LogOut, MapPin, Menu, X } from "lucide-react";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
-import { CURRENT_TENANT } from "@/lib/tenant";
 import { NomiflexMark } from "./NomiflexMark";
 import { ThemeToggle } from "./ThemeToggle";
 
 // Rutas sin barra lateral; /cambiar-contrasena bloquea la navegación hasta cambiar la clave.
-const PUBLIC_ROUTES = new Set(["/", "/login", "/register", "/cambiar-contrasena"]);
+const PUBLIC_ROUTES = new Set(["/", "/login", "/register", "/registrar-gimnasio", "/cambiar-contrasena"]);
 const DESKTOP_QUERY = "(min-width: 64rem)";
 
 interface NavItem {
@@ -104,8 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
         <NomiflexMark size={24} />
-        <span className="ml-auto truncate text-sm font-semibold text-shell-ink-2">{CURRENT_TENANT.name}</span>
-        <ThemeToggle className="text-shell-ink-2 hover:bg-shell-hover hover:text-shell-ink" />
+        <ThemeToggle className="ml-auto text-shell-ink-2 hover:bg-shell-hover hover:text-shell-ink" />
       </div>
 
       {isMenuOpen && (
@@ -143,18 +141,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        {/* Gimnasio activo: con una sola organización todavía no se puede cambiar */}
-        <div className="mx-3 flex items-center gap-3 rounded-xl border border-shell-line px-3 py-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-live text-sm font-extrabold text-[var(--bg-brand-surface)]">
-            {CURRENT_TENANT.shortName}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">{CURRENT_TENANT.name}</span>
-            <span className="block truncate text-xs text-shell-ink-2">Gimnasio, {CURRENT_TENANT.city}</span>
-          </span>
-        </div>
-
-        <nav aria-label="Secciones" className="mt-6 flex-1 overflow-y-auto px-3">
+        <nav aria-label="Secciones" className="mt-2 flex-1 overflow-y-auto px-3">
           <p className="px-3 pb-2 text-xs font-medium text-shell-ink-2">Operación</p>
           <ul className="space-y-1">
             {navItems.map(({ href, label, icon: Icon }) => {

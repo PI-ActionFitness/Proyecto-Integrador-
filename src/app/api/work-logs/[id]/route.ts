@@ -172,7 +172,7 @@ export async function PUT(
         locationId: locationId || null,
         hoursWorked: calculation.hoursWorked,
         totalPayment: calculation.totalPayment,
-        updatedBy: session.user.email || "admin@actionfitness.com",
+        updatedBy: session.user.email || "Gerencia",
       },
       include: {
         employee: {

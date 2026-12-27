@@ -327,7 +327,6 @@ export function ExecutiveAnalyticsDashboard({
             </div>
             <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2 font-medium">
               <span>Entrenadores & Coaches</span>
-              <span className="text-blue-400 font-bold">Action Fitness</span>
             </div>
           </div>
 

@@ -52,7 +52,7 @@ interface PayslipResult {
 }
 
 /**
- * Motor de liquidación fiel para comprobantes de pago de Action Fitness
+ * Motor de liquidación fiel para comprobantes de pago
  * (migrado de test_all_payslips.ts para suite de pruebas de QA automatizada)
  */
 function calculatePayslip(input: PayslipInput): PayslipResult {
@@ -69,7 +69,7 @@ function calculatePayslip(input: PayslipInput): PayslipResult {
   const nightHours = input.nightHours || 0;
   const nightSurcharge = Math.round(nightHours * hourlyRate * PAYROLL_CONSTANTS.NIGHT_SURCHARGE_RATE);
 
-  // Dominical / Festivo: 1.90x legal de Action Fitness
+  // Dominical / Festivo: 1.90x legal
   const holidayHours = input.holidayHours || 0;
   const holidayPay = Math.round(holidayHours * hourlyRate * PAYROLL_CONSTANTS.HOLIDAY_MULTIPLIER);
 
@@ -266,7 +266,7 @@ describe("Motor Matemático de Nómina y Horas Extras (Colombia 2026)", () => {
     });
   });
 
-  describe("Reglas Operativas de Turnos Action Fitness", () => {
+  describe("Reglas Operativas de Turnos", () => {
     it("debe permitir turno PARTIDO de lunes a viernes y bloquearlo en fin de semana", () => {
       // 2026-10-05 es Lunes
       expect(isPartidoAllowedOnDate("2026-10-05").allowed).toBe(true);
@@ -337,7 +337,7 @@ describe("Motor Matemático de Nómina y Horas Extras (Colombia 2026)", () => {
   });
 });
 
-describe("Suite QA de Simulación: 11 Volantes Reales de Nómina Action Fitness", () => {
+describe("Suite QA de Simulación: 11 Volantes Reales de Nómina", () => {
   const BASE_SALARY = 1750905;
 
   describe("Casos Reales de Milton Daniel Escamilla (6 Quincenas)", () => {

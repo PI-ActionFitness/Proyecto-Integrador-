@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Loader2, MapPin, Plus, RotateCcw } from "lucide-react";
-import { CURRENT_TENANT } from "@/lib/tenant";
+import { PLATFORM_NAME } from "@/lib/tenant";
 import {
   DeleteLocationDialog,
   EditLocationModal,
@@ -56,7 +56,7 @@ export default function AdminLocationsPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <p className="text-sm text-ink-3">
-              {CURRENT_TENANT.name} <span aria-hidden="true">/</span> Configuración
+              {PLATFORM_NAME} <span aria-hidden="true">/</span> Configuración
             </p>
             <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-ink">Sedes y centros de costos</h1>
             <p className="text-sm text-ink-2">

@@ -51,7 +51,7 @@ Este documento contiene acuerdos aprobados que **no deben revertirse ni modifica
 - **Motivo:** `toISOString()`/UTC adelantaban el día desde las 19:00 hora Colombia (E2.7 corregido). El año legal de un período usa la fecha de Colombia.
 
 ## 9. Marca y Tenant Activo
-- **Decisión:** **Nomiflex** es la plataforma y **Action Fitness** es el gimnasio cliente activo. El gimnasio activo se lee siempre de `CURRENT_TENANT` (`src/lib/tenant.ts`); las sedes, de `ACTION_FITNESS_LOCATIONS` (`constants.ts`). Ningún componente nuevo escribe el nombre del gimnasio a mano.
+- **Decisión (actualizada 2026-12-26):** la aplicación solo muestra **Nomiflex**; se retiró `CURRENT_TENANT` y el bloque del gimnasio activo. El nombre de cada gimnasio volverá a mostrarse cuando salga de la base (`Organization`). La razón social del empleador en desprendibles y Excel vive en `src/lib/payroll-employer.ts`; las sedes, en `GYM_LOCATIONS` (`constants.ts`).
 - **Motivo:** Preparar la Etapa 5 (`Organization` + `Membership`) sin un selector de gimnasio falso mientras no exista multiempresa real. El valor es fijo hasta esa etapa.
 
 ## 10. Modularización de Componentes y Red de Seguridad

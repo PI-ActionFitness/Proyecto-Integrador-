@@ -37,6 +37,14 @@ El bloque `@theme inline` conecta variables CSS con utilidades semánticas, entr
 
 Ejemplos de clases: `bg-canvas`, `bg-surface`, `text-ink`, `bg-accent`, `text-money`, `bg-shell`.
 
+## Páginas públicas
+
+La landing, `/registrar-gimnasio` y `/login` usan `.public-theme` (globals.css), que redefine los tokens semánticos dentro de esas páginas. **Claro:** portada celeste `#d8e7ff`, fondo blanco, texto y botones azul noche `#0a1a3f`, planes en amarillo `#ffc21a`. **Oscuro:** azul oscuro `#0d1f4d` y `#071230`, botones y detalles en amarillo. Los titulares van en **Archivo** expandida (`.display-title`); el resto sigue en Inter. `/registrar-gimnasio` usa `PublicSplitLayout`. En `/login` el formulario son las tres barras del logo (`.login-bar`) y cada barra de la foto se acerca al campo activo (`.login-stage`). Ambas tienen botón "Cerrar" para volver al inicio.
+
+La pieza de identidad es `PhotoBars`: una foto vista a través de las tres barras del logo. Las fotos están en `src/components/landing/photos` y vienen de Unsplash (uso comercial gratuito): `coach` 1571019614242-c5c5dee9f50b, `manana` 1518611012118-696072aa579a, `noche` 1534367610401-9f5ed68180aa, `quincena` 1454165804606-c3d57bc86b40.
+
+Las funciones se cuentan como tres momentos del gimnasio (`GymMoments`); si cambia el inicio del recargo nocturno en `constants.ts`, hay que cambiar la hora. El pie (`PublicFooter`) cierra con el nombre a todo el ancho.
+
 ## Reglas para cambios de UI
 
 1. Revisar primero los tokens existentes antes de introducir colores o escalas nuevas.

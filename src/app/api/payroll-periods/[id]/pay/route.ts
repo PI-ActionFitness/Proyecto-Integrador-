@@ -51,7 +51,7 @@ export async function POST(
       data: {
         status: "PAGADA",
         paidAt: now,
-        paidByEmail: session.user.email || "admin@actionfitness.com",
+        paidByEmail: session.user.email || "Gerencia",
       },
     });
 

@@ -23,7 +23,7 @@ const reset = () =>
 describe("Reinicio de contraseña (E1.3 / C6)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    asMock(getServerSession).mockResolvedValue({ user: { id: "admin", email: "admin@actionfitness.com", role: "ADMIN" } });
+    asMock(getServerSession).mockResolvedValue({ user: { id: "admin", email: "admin@nomiflex.com", role: "ADMIN" } });
   });
 
   it("deja la cédula como temporal, obliga a cambiarla y audita", async () => {

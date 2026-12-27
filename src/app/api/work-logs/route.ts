@@ -160,9 +160,9 @@ export async function POST(request: Request) {
     // Seguridad en Persona que Autoriza: Si la petición viene de un empleado, queda bloqueado estrictamente en el backend
     let finalAuthorizedBy = authorizedBy
       ? String(authorizedBy).trim()
-      : "Gerencia / Coordinación Action Fitness";
+      : "Gerencia / Coordinación";
     if (session.user.role === "EMPLOYEE") {
-      finalAuthorizedBy = "Gerencia / Coordinación Action Fitness";
+      finalAuthorizedBy = "Gerencia / Coordinación";
     }
     if (authorizedNovedad && isWeekendOrHoliday && shiftType === "PM") {
       if (!finalAuthorizedBy.includes("Novedad")) {
@@ -180,7 +180,7 @@ export async function POST(request: Request) {
         authorizedBy: finalAuthorizedBy,
         updatedBy:
           session.user.email ||
-          (session.user.role === "ADMIN" ? "admin@actionfitness.com" : null),
+          (session.user.role === "ADMIN" ? "Gerencia" : null),
         hoursWorked: calculation.hoursWorked,
         isHoliday: resolvedIsHoliday,
         isExtraDay,

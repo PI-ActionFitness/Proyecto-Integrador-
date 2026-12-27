@@ -12,7 +12,7 @@ export function PartidoRestrictionAlert({
       <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
       <div>
         <p className="font-bold text-sm text-red-900">
-          Restricción Operativa Action Fitness
+          Restricción operativa
         </p>
         <p className="text-xs text-red-700 mt-1 font-semibold leading-relaxed">
           Los turnos partidos solo se laboran de lunes a viernes.

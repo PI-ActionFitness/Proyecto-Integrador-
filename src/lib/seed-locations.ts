@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { ACTION_FITNESS_LOCATIONS } from "@/lib/constants";
+import { GYM_LOCATIONS } from "@/lib/constants";
 
 export async function ensureLocationsSeeded(companyId: string = "default") {
-  for (const loc of ACTION_FITNESS_LOCATIONS) {
+  for (const loc of GYM_LOCATIONS) {
     await prisma.location.upsert({
       where: {
         companyId_name: {

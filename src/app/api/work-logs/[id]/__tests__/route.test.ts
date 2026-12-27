@@ -49,7 +49,7 @@ describe("PUT /api/work-logs/[id] — mismas reglas que el POST (E2.3)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     asMock(getServerSession).mockResolvedValue({
-      user: { id: "admin-1", email: "admin@actionfitness.com", role: "ADMIN" },
+      user: { id: "admin-1", email: "admin@nomiflex.com", role: "ADMIN" },
     });
     asMock(prisma.workLog.findUnique).mockResolvedValue(storedLog);
     asMock(prisma.employee.findUnique).mockResolvedValue({
